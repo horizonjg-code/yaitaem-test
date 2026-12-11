@@ -69,7 +69,7 @@
       justify-content: center;
       gap: 10px;
       width: 100%;
-      padding: 0 54px;
+      padding: 0 76px;
     }
 
     h1 {
@@ -96,33 +96,50 @@
       50% { opacity: 0.45; transform: scale(0.85); }
     }
 
-    /* ปุ่มไอคอนตั้งค่ามุมขวาบน (เอาแค่ icon) */
-    .btn-settings-corner {
+    /* กลุ่มไอคอนมุมขวาบนแบบไร้กรอบตามรูปตัวอย่าง */
+    .corner-icons-group {
       position: absolute;
       top: 16px;
       right: 16px;
-      width: 40px;
-      height: 40px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-icon-plain {
+      width: 34px;
+      height: 34px;
       padding: 0;
-      border-radius: 50%;
-      border: 1.5px solid var(--border);
-      background: var(--surface-alt);
-      color: var(--text-primary);
+      border: none;
+      background: transparent;
+      color: #b0b0b6;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: all 0.15s ease;
+      border-radius: 50%;
+      transition: color 0.15s ease, transform 0.15s ease;
     }
 
-    .btn-settings-corner:active {
-      transform: scale(0.94);
+    .btn-icon-plain:hover {
+      color: var(--text-secondary);
     }
 
-    .btn-settings-corner.is-open {
-      background: var(--text-primary);
-      border-color: var(--text-primary);
-      color: #ffffff;
+    .btn-icon-plain:active {
+      transform: scale(0.9);
+    }
+
+    .btn-icon-plain.is-open {
+      color: var(--text-primary);
+    }
+
+    @keyframes spinOnce {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .btn-icon-plain.is-spinning svg {
+      animation: spinOnce 0.55s ease;
     }
 
     /* กล่องแถบปรับเสียงและแถบความเร็ว */
@@ -579,16 +596,19 @@
         padding: 14px 12px;
       }
       .brand-row {
-        padding: 0 46px;
+        padding: 0 68px;
       }
       h1 {
         font-size: 18px;
       }
-      .btn-settings-corner {
-        top: 12px;
-        right: 12px;
-        width: 36px;
-        height: 36px;
+      .corner-icons-group {
+        top: 11px;
+        right: 10px;
+        gap: 2px;
+      }
+      .btn-icon-plain {
+        width: 30px;
+        height: 30px;
       }
       .orders-grid {
         grid-template-columns: 1fr;
@@ -609,12 +629,23 @@
 <body>
   <div class="container">
     <div class="topbar">
-      <button type="button" id="settingsCornerBtn" class="btn-settings-corner" onclick="toggleSettingsPanel()" title="ตั้งค่า" aria-label="ตั้งค่า">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="3"></circle>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-        </svg>
-      </button>
+      <!-- ไอคอนมุมขวาบนแบบไร้กรอบตามแบบหน้าหลัก -->
+      <div class="corner-icons-group">
+        <button type="button" id="refreshCornerBtn" class="btn-icon-plain" onclick="manualRefreshOrders()" title="รีเฟรชรายการ" aria-label="รีเฟรชรายการ">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+        </button>
+
+        <button type="button" id="settingsCornerBtn" class="btn-icon-plain" onclick="toggleSettingsPanel()" title="ตั้งค่า" aria-label="ตั้งค่า">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
 
       <div class="brand-row">
         <h1>จอครัว - ร้านยายแต้ม</h1>
@@ -705,6 +736,16 @@
       if (Math.abs(r - 1.0) < 0.05) return "ปกติ (1.0x)";
       if (r < 1.0) return "ช้า (" + r.toFixed(1) + "x)";
       return "เร็ว (" + r.toFixed(1) + "x)";
+    }
+
+    function manualRefreshOrders() {
+      var btn = document.getElementById("refreshCornerBtn");
+      if (btn) {
+        btn.classList.remove("is-spinning");
+        void btn.offsetWidth;
+        btn.classList.add("is-spinning");
+      }
+      fetchOrdersFromFirebase();
     }
 
     function toggleSettingsPanel() {
