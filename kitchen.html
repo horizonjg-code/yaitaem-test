@@ -146,6 +146,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
     }
 
     .customer-tag {
@@ -154,10 +155,31 @@
       color: #ffc72c;
     }
 
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .time-tag {
       font-size: 14px;
       color: #d1d1d6;
       font-weight: 600;
+    }
+
+    .btn-speak-card {
+      background: #2c2c32;
+      color: #ffffff;
+      border: 1px solid #3a3a42;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-speak-card:active {
+      background: #484852;
     }
 
     .card-body {
@@ -299,11 +321,11 @@
 
     <div class="filter-group">
       <button type="button" class="filter-btn active" onclick="setCookFilter('all', this)">ทั้งหมด</button>
-      <button type="button" class="filter-btn" onclick="setCookFilter('cook1', this)">ก๋วยเตี๋ยว (ครัว 1)</button>
-      <button type="button" class="filter-btn" onclick="setCookFilter('cook2', this)">ตามสั่ง (ครัว 2)</button>
+      <button type="button" class="filter-btn" onclick="setCookFilter('cook1', this)">ก๋วยเตี๋ยว (เจ๊สม)</button>
+      <button type="button" class="filter-btn" onclick="setCookFilter('cook2', this)">ตามสั่ง (เจ๊ลี่)</button>
     </div>
 
-    <button type="button" id="soundToggleBtn" class="sound-btn" onclick="enableSoundAlert()">🔔 แตะเปิดเสียงเตือน</button>
+    <button type="button" id="soundToggleBtn" class="sound-btn" onclick="enableSoundAlert()">🔔 แตะเปิดเสียงพูด</button>
   </div>
 
   <div id="orderBoard" class="board">
@@ -319,6 +341,23 @@
     var audioCtx = null;
     var knownBatchIds = {};
     var isInitialLoad = true;
+    var thaiVoice = null;
+
+    // โหลดเสียงพูดภาษาไทยของเครื่อง
+    function loadThaiVoice() {
+      if (!("speechSynthesis" in window)) return;
+      var voices = window.speechSynthesis.getVoices();
+      for (var i = 0; i < voices.length; i++) {
+        if (voices[i].lang && voices[i].lang.toLowerCase().indexOf("th") !== -1) {
+          thaiVoice = voices[i];
+          break;
+        }
+      }
+    }
+    if ("speechSynthesis" in window) {
+      loadThaiVoice();
+      window.speechSynthesis.onvoiceschanged = loadThaiVoice;
+    }
 
     function enableSoundAlert() {
       try {
@@ -326,10 +365,16 @@
         if (!audioCtx) audioCtx = new AudioContext();
         if (audioCtx.state === "suspended") audioCtx.resume();
         soundEnabled = true;
+
         var btn = document.getElementById("soundToggleBtn");
-        btn.innerText = "🔊 เปิดเสียงเตือนแล้ว";
+        btn.innerText = "🔊 เปิดเสียงพูดแล้ว";
         btn.classList.add("enabled");
+
+        loadThaiVoice();
         playDingDong();
+        setTimeout(function() {
+          speakText("เปิดเสียงแจ้งเตือนออเดอร์ร้านยายแต้มแล้วค่ะ");
+        }, 550);
       } catch (e) {}
     }
 
@@ -361,6 +406,94 @@
       } catch (e) {}
     }
 
+    function speakText(text) {
+      if (!soundEnabled || !("speechSynthesis" in window) || !text) return;
+      try {
+        var utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "th-TH";
+        if (thaiVoice) utter.voice = thaiVoice;
+        utter.rate = 0.95; // ความเร็วกำลังดี ฟังชัด
+        utter.pitch = 1.05;
+        utter.volume = 1.0;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    // แปลงข้อมูลบิลเป็นประโยคภาษาพูดธรรมชาติสำหรับแม่ครัว
+    function buildOrderSpeechText(order) {
+      if (!order || !Array.isArray(order.items)) return "";
+
+      var cook1Items = [];
+      var cook2Items = [];
+
+      for (var i = 0; i < order.items.length; i++) {
+        var it = order.items[i];
+        if (!it) continue;
+        var itemCook = it.cook || (it.cat === "noodle" ? "cook1" : "cook2");
+        if (currentFilter !== "all" && itemCook !== currentFilter) continue;
+
+        var rawName = (it.dishCoreLabel || it.menuLabel || "")
+          .replace(/\(/g, " ")
+          .replace(/\)/g, " ")
+          .replace(/\+/g, " เพิ่ม ")
+          .replace(/·/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+
+        var qty = it.qty || 1;
+        var unit = it.unitWord || "รายการ";
+        var orderType = (it.orderTypeSuffix || "").replace(/\(/g, " ").replace(/\)/g, " ").trim();
+        var hasNote = it.note && it.note.trim() !== "" && it.note.trim() !== "-";
+        var notePhrase = hasNote ? (" หมายเหตุ " + it.note.trim()) : "";
+
+        var sentence = rawName + " " + qty + " " + unit + (orderType ? (" " + orderType) : "") + notePhrase;
+
+        if (itemCook === "cook1") {
+          cook1Items.push(sentence);
+        } else {
+          cook2Items.push(sentence);
+        }
+      }
+
+      if (cook1Items.length === 0 && cook2Items.length === 0) return "";
+
+      var customerName = (order.customer || "ไม่ระบุโต๊ะ").replace(/\(/g, " ").replace(/\)/g, " ").trim();
+      var parts = ["ออเดอร์ใหม่ " + customerName];
+
+      if (cook1Items.length > 0) {
+        parts.push("ก๋วยเตี๋ยว เจ๊สม ... " + cook1Items.join(" ... "));
+      }
+      if (cook2Items.length > 0) {
+        parts.push("ตามสั่ง เจ๊ลี่ ... " + cook2Items.join(" ... "));
+      }
+
+      return parts.join(" ... ");
+    }
+
+    function announceNewOrder(order) {
+      if (!soundEnabled || !order) return;
+      var speech = buildOrderSpeechText(order);
+      if (!speech) return; // ไม่เตือนถ้าไม่ใช่ฝั่งแม่ครัวที่เปิดหน้าจออยู่
+
+      playDingDong();
+      setTimeout(function() {
+        speakText(speech);
+      }, 650);
+    }
+
+    function replayOrderSpeech(batchId) {
+      var order = ordersMap[batchId];
+      if (!order) return;
+      if (!soundEnabled) {
+        enableSoundAlert();
+      }
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      var speech = buildOrderSpeechText(order);
+      if (speech) speakText(speech);
+    }
+
     function setCookFilter(filter, btnEl) {
       currentFilter = filter;
       var btns = document.querySelectorAll(".filter-btn");
@@ -383,14 +516,12 @@
         if (payload.path === "/") {
           ordersMap = payload.data || {};
           var keys = Object.keys(ordersMap);
-          var hasNew = false;
           for (var i = 0; i < keys.length; i++) {
             if (!knownBatchIds[keys[i]]) {
               knownBatchIds[keys[i]] = true;
-              hasNew = true;
+              if (!isInitialLoad) announceNewOrder(ordersMap[keys[i]]);
             }
           }
-          if (!isInitialLoad && hasNew) playDingDong();
           isInitialLoad = false;
         } else {
           var parts = payload.path.split("/").filter(Boolean);
@@ -402,7 +533,7 @@
               ordersMap[bId] = payload.data;
               if (!knownBatchIds[bId]) {
                 knownBatchIds[bId] = true;
-                if (!isInitialLoad) playDingDong();
+                if (!isInitialLoad) announceNewOrder(payload.data);
               }
             }
           } else if (parts.length === 3 && parts[1] === "items") {
@@ -421,7 +552,7 @@
             ordersMap[k] = payload.data[k];
             if (!knownBatchIds[k]) {
               knownBatchIds[k] = true;
-              playDingDong();
+              announceNewOrder(payload.data[k]);
             }
           }
           renderBoard();
@@ -508,7 +639,7 @@
         for (var m = 0; m < cardData.items.length; m++) {
           var entry = cardData.items[m];
           var it = entry.data;
-          var cookLabel = entry.cook === "cook1" ? "ครัว 1 · ก๋วยเตี๋ยว" : "ครัว 2 · ตามสั่ง";
+          var cookLabel = entry.cook === "cook1" ? "ก๋วยเตี๋ยว (เจ๊สม)" : "ตามสั่ง (เจ๊ลี่)";
           var isTakeaway = (it.orderTypeSuffix || it.menuLabel || "").indexOf("กลับบ้าน") !== -1;
           var typeBadge = isTakeaway
             ? "<span class='takeaway-pill'>🥡 " + (it.orderTypeSuffix || "กลับบ้าน") + "</span>"
@@ -535,7 +666,10 @@
         card.innerHTML =
           "<div class='card-header'>" +
             "<span class='customer-tag'>" + (ord.customer || "ไม่ระบุโต๊ะ") + "</span>" +
-            "<span class='time-tag'>สั่งเมื่อ " + (ord.time || "") + "</span>" +
+            "<div class='header-right'>" +
+              "<span class='time-tag'>" + (ord.time || "") + "</span>" +
+              "<button type='button' class='btn-speak-card' onclick='replayOrderSpeech(\"" + cardData.batchId + "\")' title='อ่านบิลซ้ำ'>🔊 อ่าน</button>" +
+            "</div>" +
           "</div>" +
           "<div class='card-body'>" + itemsHTML + "</div>" +
           "<div class='card-footer'>" +
