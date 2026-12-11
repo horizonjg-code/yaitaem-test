@@ -2088,7 +2088,6 @@
       { key: "kai", label: "ไก่", ingIds: ["kai"] },
       { key: "kaicheek", label: "ไก่ฉีก", isKaicheekToggle: true },
       { key: "neuasap", label: "เนื้อสับ", ingIds: ["neuasap"] },
-      { key: "neuasod", label: "เนื้อสด", ingIds: ["neuasod"] },
       { key: "neuapuey", label: "เนื้อเปื่อย", ingIds: ["neuapuey"] },
       { key: "kung", label: "กุ้ง", ingIds: ["kung"] },
       { key: "muk", label: "ปลาหมึก", ingIds: ["muk"] },
@@ -2452,8 +2451,8 @@
         defaultImg: "images/noodle-tomyum-moo.jpeg"
       },
       {
-        id: "noodle-clear",
-        name: "ก๋วยเตี๋ยวน้ำใส",
+        id: "noodle-pork",
+        name: "ก๋วยเตี๋ยวหมู",
         cat: "noodle",
         cook: "cook1",
         isKaprao: false,
@@ -2464,45 +2463,13 @@
         condimentType: "noodle_only",
         spicy: false,
         hasSize: true,
-        maxMix: 2,
-        namePattern: "noodle_soup",
-        soupSuffix: "น้ำใส",
-        imgPrefix: "noodle-clear",
+        maxMix: 1,
+        ingredientTitle: 'เลือกน้ำซุป <span class="sub-hint">(กรุณาเลือก)</span>',
+        namePattern: "full_label",
         defaultImg: "images/noodle-clear-moo.jpeg",
         ingredients: [
-          { id: "moo", label: "หมู", img: "images/noodle-clear-moo.jpeg" },
-          { id: "neuasod", label: "เนื้อสด", group: "beef", hideWhenKaicheekActive: true, img: "images/noodle-clear-neuasod.jpeg" },
-          { id: "neuapuey", label: "เนื้อเปื่อย", group: "beef", hideWhenKaicheekActive: true, img: "images/noodle-clear-neuapuey.jpeg" }
-        ],
-        specialCombos: [
-          { ids: ["neuasod", "neuapuey"], label: "ก๋วยเตี๋ยวเนื้อสด + เนื้อเปื่อยน้ำใส", img: "images/noodle-clear-neua-mix.jpeg" }
-        ]
-      },
-      {
-        id: "noodle-namtok",
-        name: "ก๋วยเตี๋ยวน้ำตก",
-        cat: "noodle",
-        cook: "cook1",
-        isKaprao: false,
-        hasNoodle: true,
-        noodleOptions: DEFAULT_NOODLES,
-        canAsDish: false,
-        toppingType: "none",
-        condimentType: "noodle_only",
-        spicy: false,
-        hasSize: true,
-        maxMix: 2,
-        namePattern: "noodle_soup",
-        soupSuffix: "น้ำตก",
-        imgPrefix: "noodle-namtok",
-        defaultImg: "images/noodle-namtok-moo.jpeg",
-        ingredients: [
-          { id: "moo", label: "หมู", img: "images/noodle-namtok-moo.jpeg" },
-          { id: "neuasod", label: "เนื้อสด", group: "beef", hideWhenKaicheekActive: true, img: "images/noodle-namtok-neuasod.jpeg" },
-          { id: "neuapuey", label: "เนื้อเปื่อย", group: "beef", hideWhenKaicheekActive: true, img: "images/noodle-namtok-neuapuey.jpeg" }
-        ],
-        specialCombos: [
-          { ids: ["neuasod", "neuapuey"], label: "ก๋วยเตี๋ยวเนื้อสด + เนื้อเปื่อยน้ำตก", img: "images/noodle-namtok-neua-mix.jpeg" }
+          { id: "clear", label: "น้ำใส", fullLabel: "ก๋วยเตี๋ยวหมูน้ำใส", img: "images/noodle-clear-moo.jpeg" },
+          { id: "namtok", label: "น้ำตก", fullLabel: "ก๋วยเตี๋ยวหมูน้ำตก", img: "images/noodle-namtok-moo.jpeg" }
         ]
       },
       {
@@ -3166,7 +3133,7 @@
       for (var i = 0; i < ingChips.length; i++) {
         var inp = ingChips[i].querySelector('input');
         var ids = inp ? (inp.getAttribute('data-ing-ids') || '') : '';
-        if (ids === 'neuasod' || ids === 'neuapuey') {
+        if (ids === 'neuapuey') {
           ingChips[i].style.display = 'inline-flex';
           ingChips[i].classList.toggle('is-kaicheek-dimmed', Boolean(kaicheekActive));
           if (inp) inp.disabled = Boolean(kaicheekActive);
@@ -3177,7 +3144,7 @@
       for (var j = 0; j < menuChips.length; j++) {
         var mInp = menuChips[j].querySelector('input');
         var ingId = mInp ? (mInp.getAttribute('data-ing-id') || '') : '';
-        if (ingId === 'neuasod' || ingId === 'neuapuey') {
+        if (ingId === 'neuapuey') {
           menuChips[j].style.display = 'inline-flex';
           menuChips[j].classList.toggle('is-kaicheek-dimmed', Boolean(kaicheekActive));
           if (mInp) mInp.disabled = Boolean(kaicheekActive);
