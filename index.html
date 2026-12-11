@@ -25,7 +25,7 @@
       --radius-sm: 10px;
     }
 
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
     html, body {
       overflow-x: hidden;
@@ -312,6 +312,7 @@
       display: inline-block;
       font-family: inherit;
     }
+
     /* แถวหัวข้อเลือกเมนู + ปุ่มสุ่ม */
     .menu-header-row {
       display: flex;
@@ -2735,7 +2736,7 @@
     var currentPreviewImgUrl = "";
     var adminSyncTimer = null;
 
-    // ==================== จัดการสถานะปุ่มบันทึกการตั้งค่า (กดแล้วปิดใช้งาน จนกว่าจะแก้ไขใหม่) ====================
+    // ==================== จัดการสถานะปุ่มบันทึกการตั้งค่า ====================
     function setAdminSaveButtonDirty(isDirty) {
       var saveBtn = document.getElementById('btnSaveAdminSettings');
       if (!saveBtn) return;
@@ -3214,12 +3215,6 @@
       var errEl = document.getElementById('adminPassErrorMsg');
       if (input) input.classList.remove('input-error');
       if (errEl) errEl.style.display = 'none';
-    }
-
-    function adjustLoginModalForKeyboard() {
-      var modal = document.getElementById('adminLoginModal');
-      if (!modal || modal.style.display !== 'flex') return;
-      modal.style.paddingTop = '6vh';
     }
 
     function openAdminLoginModal() {
@@ -3705,7 +3700,6 @@
           var parsed = JSON.parse(raw);
           selectedTable = parsed.table || "";
           customCustomerName = parsed.name || "";
-          // บังคับให้มีค่าได้เพียงอย่างใดอย่างหนึ่ง หากค้างอยู่ทั้งคู่ให้ยึดชื่อเป็นหลัก
           if (customCustomerName.trim().length > 0) {
             selectedTable = "";
           }
@@ -3760,20 +3754,15 @@
 
     // ==================== ระบบล็อคคำหยาบ ====================
     var PROFANITY_WORDS = [
-      // คำหยาบทั่วไป & คำด่าภาษาไทย
       "ควย", "เหี้ย", "สัส", "สัตว์", "เย็ด", "หี", "แตด", "กระหรี่", "กะหรี่",
       "ตอแหล", "ส้นตีน", "ระยำ", "จัญไร", "ชิบหาย", "ไอ้สัตว์", "ไอ้เหี้ย", "ไอ้ควย",
       "ควาย", "ควายเอ้ย", "ไอ้ควาย", "สถุน", "กวนตีน", "ตีน", "หน้าด้าน", "หน้าตัวเมีย",
       "ขี้ข้า", "ขี้คุก", "สารเลว", "ชั่ว", "เลว", "เปรต", "นรก", "ห่า", "ฟาย",
       "อีตัว", "อีแก่", "อีบ้า", "อีเพี้ยน", "อีดอก", "ดอกทอง", "ตอปิโด", "ถ่อย",
       "เห็บ", "หมัด", "ปลิง", "หมา", "หมาหมู่", "ไอ้หมา", "อีหมา", "ขี้หมา",
-
-      // คำเลี่ยงสะกด / คำย่อ / คำพ้องเสียงที่พบบ่อย
-      "ค ว ย", "ค.ว.ย", "ควยย", "ควย", "เหีย", "เหี้ยย", "หยัง", "สัสส", "สัด",
+      "ค ว ย", "ค.ว.ย", "ควยย", "เหีย", "เหี้ยย", "หยัง", "สัสส", "สัด",
       "เยด", "เย็ดด", "หีี", "แตดด", "ตอแหง", "ส้นตรีน", "ตรีน", "ชิบผาย", "ฉิบหาย",
       "จังไร", "กวนตรีน", "ฟวย", "พ่อง", "แม่มึง", "พ่อมึง", "มึง", "กู",
-
-      // คำภาษาอังกฤษและคำสแลงที่พบบ่อย
       "fuck", "fucking", "fucker", "fck", "fuk", "shit", "bullshit", "bitch",
       "asshole", "ass", "dick", "cock", "pussy", "whore", "slut", "bastard", "idiot", "stupid"
     ];
@@ -5729,6 +5718,11 @@
       }
       var portionSize = (hasSize && sizeEl) ? sizeEl.value : "ธรรมดา";
 
+      var noteInputEl = document.getElementById('note');
+      if (sanitizeProfanityInput(noteInputEl, 'noteInlineNotice', 'noteSection', 'หมายเหตุ')) {
+        return;
+      }
+
       var composedMenuName = computeComposedDishName(selectedMenuObj, selectedIngs);
       var imgCandidates = resolveStrictPreviewImageCandidates(selectedMenuObj, selectedIngs);
       var primaryImg = currentPreviewImgUrl || (imgCandidates.length > 0 ? imgCandidates[0] : selectedMenuObj.defaultImg);
@@ -5775,16 +5769,12 @@
         previewImg: primaryImg
       };
 
-      var noteInputEl = document.getElementById('note');
-      if (sanitizeProfanityInput(noteInputEl, 'noteInlineNotice', 'noteSection', 'หมายเหตุ')) {
-        return;
-      }
-
       var dishCoreLabel = buildDishCoreLabel(itemParams);
       var orderTypeSuffix = buildOrderTypeSuffix(itemParams);
       var menuLabel = buildMenuBaseLabel(itemParams);
       var detailLabel = buildDetailBaseLabel(itemParams);
       var noteText = noteInputEl.value.trim() || "-";
+      var itemSignature = menuLabel + "||" + noteText;
 
       var newItemObj = {
         signature: itemSignature,
@@ -5940,7 +5930,7 @@
         var noteHTML = hasNote ? "<div class='cart-item-note'>หมายเหตุ: " + item.note + "</div>" : "";
         var minusDisabledAttr = qtyNum <= 1 ? " disabled" : "";
         var thumbSrc = resolveCartItemImage(item);
-        var shortAlt = item.baseMenu || displayTitle;
+        var shortAlt = (item.baseMenu || displayTitle).replace(/'/g, "");
 
         var div = document.createElement('div');
         div.className = 'cart-item' + (editingCartIndex === i ? ' is-editing' : '');
@@ -6414,4 +6404,4 @@
     }
   </script>
 </body>
-</html
+</html>
