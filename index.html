@@ -1399,8 +1399,8 @@
       overflow-y: auto;
     }
     #adminLoginModal.thai-modal-backdrop {
-      align-items: flex-start;
-      padding-top: 12vh;
+      align-items: center;
+      padding-top: 16px;
     }
     .thai-modal-box {
       background: #ffffff;
@@ -3227,12 +3227,10 @@
       var input = document.getElementById('adminPasswordInput');
       input.value = "";
       clearAdminPassError();
-      modal.style.paddingTop = '12vh';
       modal.style.display = 'flex';
       setTimeout(function() {
         input.focus();
-        adjustLoginModalForKeyboard();
-      }, 80);
+      }, 50);
     }
 
     function closeAdminLoginModal() {
