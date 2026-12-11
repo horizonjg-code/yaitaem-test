@@ -47,8 +47,9 @@
       margin: 0 auto;
     }
 
-    /* แถบหัวข้อด้านบน จัดกึ่งกลาง 2 แถว */
+    /* แถบหัวข้อด้านบน */
     .topbar {
+      position: relative;
       background: var(--surface);
       border-radius: var(--radius-lg);
       padding: 18px 20px;
@@ -68,11 +69,12 @@
       justify-content: center;
       gap: 10px;
       width: 100%;
+      padding: 0 54px;
     }
 
     h1 {
       margin: 0;
-      font-size: clamp(22px, 2.6vw, 28px);
+      font-size: clamp(21px, 2.6vw, 28px);
       font-weight: 800;
       letter-spacing: -0.02em;
       white-space: nowrap;
@@ -94,13 +96,91 @@
       50% { opacity: 0.45; transform: scale(0.85); }
     }
 
-    /* แถวปุ่มควบคุมเสียง 3 ปุ่มเรียงกึ่งกลาง */
+    /* ปุ่มไอคอนตั้งค่ามุมขวาบน (เอาแค่ icon) */
+    .btn-settings-corner {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-settings-corner:active {
+      transform: scale(0.94);
+    }
+
+    .btn-settings-corner.is-open {
+      background: var(--text-primary);
+      border-color: var(--text-primary);
+      color: #ffffff;
+    }
+
+    /* กล่องแถบปรับเสียงและแถบความเร็ว */
+    .settings-popover {
+      display: none;
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface-alt);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      margin-top: 2px;
+      text-align: left;
+    }
+
+    .settings-popover.is-visible {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .slider-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .slider-val-badge {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-dark);
+    }
+
+    .range-bar {
+      width: 100%;
+      accent-color: var(--accent-dark);
+      height: 6px;
+      cursor: pointer;
+    }
+
+    /* แถวปุ่มเปิดเสียงปุ่มเดียวตรงกลาง */
     .sound-row {
       display: flex;
       align-items: center;
       justify-content: center;
-      flex-wrap: wrap;
-      gap: 10px;
       width: 100%;
     }
 
@@ -109,7 +189,7 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 9px 18px;
+      padding: 9px 22px;
       border-radius: 999px;
       border: 1.5px solid var(--border);
       font-size: 15px;
@@ -120,8 +200,7 @@
       white-space: nowrap;
     }
 
-    .btn-sound:active,
-    .btn-voice-opt:active {
+    .btn-sound:active {
       transform: scale(0.96);
     }
 
@@ -135,24 +214,6 @@
       background: #fff2f0;
       border-color: #ffccc7;
       color: #cf1322;
-    }
-
-    .btn-voice-opt {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      padding: 9px 16px;
-      border-radius: 999px;
-      border: 1.5px solid var(--border);
-      background: var(--surface-alt);
-      color: var(--text-primary);
-      font-size: 14.5px;
-      font-weight: 700;
-      cursor: pointer;
-      font-family: inherit;
-      transition: all 0.15s ease;
-      white-space: nowrap;
     }
 
     /* แถบตัวกรอง 2 หัวข้อ: กำลังทำ / ทำเสร็จแล้ว */
@@ -219,6 +280,12 @@
     .order-card.is-done .dish-name {
       text-decoration: line-through;
       color: var(--text-secondary);
+    }
+
+    /* ล็อกไม่ให้กดเมนูย่อยได้เมื่อบิลทำเสร็จแล้ว */
+    .order-card.is-done .dish-row {
+      pointer-events: none;
+      cursor: default;
     }
 
     .order-card-header {
@@ -503,10 +570,25 @@
       margin-bottom: 10px;
     }
 
-    @media (max-width: 480px) {
+    @media (max-width: 560px) {
       body {
         padding: 10px 10px 44px 10px;
         font-size: 16px;
+      }
+      .topbar {
+        padding: 14px 12px;
+      }
+      .brand-row {
+        padding: 0 46px;
+      }
+      h1 {
+        font-size: 18px;
+      }
+      .btn-settings-corner {
+        top: 12px;
+        right: 12px;
+        width: 36px;
+        height: 36px;
       }
       .orders-grid {
         grid-template-columns: 1fr;
@@ -527,20 +609,41 @@
 <body>
   <div class="container">
     <div class="topbar">
+      <button type="button" id="settingsCornerBtn" class="btn-settings-corner" onclick="toggleSettingsPanel()" title="ตั้งค่า" aria-label="ตั้งค่า">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+
       <div class="brand-row">
         <h1>จอครัว - ร้านยายแต้ม</h1>
         <span class="live-dot-only" title="เชื่อมต่อข้อมูลออเดอร์สด"></span>
       </div>
+
       <div class="sound-row">
         <button type="button" id="soundToggleBtn" class="btn-sound is-off" onclick="toggleKitchenSound()">
-          🔇 เปิดเสียง / ทดสอบ
+          🔇 เปิดเสียง
         </button>
-        <button type="button" id="speedToggleBtn" class="btn-voice-opt" onclick="cycleSpeechSpeed()">
-          ⚡ ความเร็ว: ปกติ
-        </button>
-        <button type="button" id="genderToggleBtn" class="btn-voice-opt" onclick="toggleSpeechGender()">
-          👩 เสียง: หญิง
-        </button>
+      </div>
+
+      <!-- แถบตั้งค่า: แถบเสียง & แถบความเร็ว -->
+      <div id="settingsPanel" class="settings-popover">
+        <div class="slider-group">
+          <div class="slider-header">
+            <span>เสียง</span>
+            <span id="volumeLabel" class="slider-val-badge">100%</span>
+          </div>
+          <input type="range" id="volumeSlider" class="range-bar" min="0" max="100" step="5" value="100" oninput="onVolumeSliderInput(this.value)" onchange="previewVoiceSetting('ทดสอบระดับเสียง')">
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <span>ความเร็ว</span>
+            <span id="speedLabel" class="slider-val-badge">ปกติ (1.0x)</span>
+          </div>
+          <input type="range" id="speedSlider" class="range-bar" min="0.6" max="1.5" step="0.1" value="1.0" oninput="onSpeedSliderInput(this.value)" onchange="previewVoiceSetting('ทดสอบความเร็วเสียง')">
+        </div>
       </div>
     </div>
 
@@ -576,82 +679,72 @@
     var activeHoldBtn = null;
     var activeHoldDefaultText = "";
 
-    // ตั้งค่าความเร็วเสียงพูด
-    var speechSpeedModes = [
-      { label: "⚡ ความเร็ว: ปกติ", rate: 1.0 },
-      { label: "🚀 ความเร็ว: เร็ว", rate: 1.25 },
-      { label: "🐢 ความเร็ว: ช้า", rate: 0.82 }
-    ];
-    var speechSpeedIdx = Number(localStorage.getItem("yt_kitchen_speed_idx") || 0) % speechSpeedModes.length;
+    // ค่าความดังเสียง (0.0 - 1.0) และความเร็วเสียงพูด (0.6 - 1.5)
+    var speechVolume = Number(localStorage.getItem("yt_kitchen_volume") || "1");
+    if (isNaN(speechVolume) || speechVolume < 0 || speechVolume > 1) speechVolume = 1;
 
-    // ตั้งค่าเสียง หญิง / ชาย
-    var speechGender = localStorage.getItem("yt_kitchen_voice_gender") || "female";
-    var availableThaiVoices = [];
+    var speechRate = Number(localStorage.getItem("yt_kitchen_rate") || "1");
+    if (isNaN(speechRate) || speechRate < 0.6 || speechRate > 1.5) speechRate = 1;
 
-    function loadThaiVoices() {
+    function initSettingsUI() {
+      var volSlider = document.getElementById("volumeSlider");
+      var volLabel = document.getElementById("volumeLabel");
+      var spdSlider = document.getElementById("speedSlider");
+      var spdLabel = document.getElementById("speedLabel");
+
+      var volPct = Math.round(speechVolume * 100);
+      if (volSlider) volSlider.value = volPct;
+      if (volLabel) volLabel.innerText = volPct + "%";
+
+      if (spdSlider) spdSlider.value = speechRate.toFixed(1);
+      if (spdLabel) spdLabel.innerText = formatSpeedLabel(speechRate);
+    }
+
+    function formatSpeedLabel(rateVal) {
+      var r = Number(rateVal);
+      if (Math.abs(r - 1.0) < 0.05) return "ปกติ (1.0x)";
+      if (r < 1.0) return "ช้า (" + r.toFixed(1) + "x)";
+      return "เร็ว (" + r.toFixed(1) + "x)";
+    }
+
+    function toggleSettingsPanel() {
+      var panel = document.getElementById("settingsPanel");
+      var btn = document.getElementById("settingsCornerBtn");
+      if (!panel || !btn) return;
+      var isOpen = panel.classList.toggle("is-visible");
+      btn.classList.toggle("is-open", isOpen);
+    }
+
+    function onVolumeSliderInput(val) {
+      var pct = Number(val);
+      speechVolume = Math.max(0, Math.min(1, pct / 100));
+      localStorage.setItem("yt_kitchen_volume", String(speechVolume));
+      var volLabel = document.getElementById("volumeLabel");
+      if (volLabel) volLabel.innerText = pct + "%";
+    }
+
+    function onSpeedSliderInput(val) {
+      speechRate = Math.max(0.6, Math.min(1.5, Number(val)));
+      localStorage.setItem("yt_kitchen_rate", String(speechRate));
+      var spdLabel = document.getElementById("speedLabel");
+      if (spdLabel) spdLabel.innerText = formatSpeedLabel(speechRate);
+    }
+
+    function previewVoiceSetting(sampleText) {
+      if (!soundEnabled) unlockAudioCore(false);
       if (!("speechSynthesis" in window)) return;
-      var voices = window.speechSynthesis.getVoices() || [];
-      availableThaiVoices = voices.filter(function(v) {
-        return (v.lang || "").toLowerCase().indexOf("th") !== -1;
-      });
-    }
+      try {
+        speechQueue = [];
+        isSpeakingQueueActive = false;
+        window.speechSynthesis.cancel();
+        speakingOrderKey = null;
 
-    if ("speechSynthesis" in window) {
-      loadThaiVoices();
-      window.speechSynthesis.onvoiceschanged = loadThaiVoices;
-    }
-
-    function applyGenderVoiceToUtterance(utter) {
-      utter.lang = "th-TH";
-      if (availableThaiVoices.length === 0) {
-        loadThaiVoices();
-      }
-
-      var chosenVoice = null;
-      if (availableThaiVoices.length > 0) {
-        if (speechGender === "male") {
-          for (var i = 0; i < availableThaiVoices.length; i++) {
-            var nameLow = (availableThaiVoices[i].name || "").toLowerCase();
-            if (nameLow.indexOf("pattara") !== -1 || nameLow.indexOf("niwat") !== -1 || nameLow.indexOf("male") !== -1 || nameLow.indexOf("man") !== -1) {
-              chosenVoice = availableThaiVoices[i];
-              break;
-            }
-          }
-          if (!chosenVoice && availableThaiVoices.length > 1) {
-            chosenVoice = availableThaiVoices[1];
-          }
-        } else {
-          for (var j = 0; j < availableThaiVoices.length; j++) {
-            var fNameLow = (availableThaiVoices[j].name || "").toLowerCase();
-            if (fNameLow.indexOf("kanya") !== -1 || fNameLow.indexOf("narisa") !== -1 || fNameLow.indexOf("premwadee") !== -1 || fNameLow.indexOf("female") !== -1) {
-              chosenVoice = availableThaiVoices[j];
-              break;
-            }
-          }
-          if (!chosenVoice) {
-            chosenVoice = availableThaiVoices[0];
-          }
-        }
-      }
-
-      if (chosenVoice) {
-        utter.voice = chosenVoice;
-      }
-
-      if (speechGender === "male") {
-        utter.pitch = 0.78;
-      } else {
-        utter.pitch = 1.08;
-      }
-    }
-
-    function initVoiceOptionButtons() {
-      var speedBtn = document.getElementById("speedToggleBtn");
-      var genderBtn = document.getElementById("genderToggleBtn");
-      if (speedBtn) speedBtn.innerText = speechSpeedModes[speechSpeedIdx].label;
-      if (genderBtn) {
-        genderBtn.innerText = (speechGender === "male") ? "👨 เสียง: ชาย" : "👩 เสียง: หญิง";
-      }
+        var utter = new SpeechSynthesisUtterance(sampleText);
+        utter.lang = "th-TH";
+        utter.volume = speechVolume;
+        utter.rate = speechRate;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
     }
 
     // ==================== ระบบเสียงแจ้งเตือน & ปลดล็อกออโต้ ====================
@@ -718,41 +811,6 @@
     document.addEventListener("pointerdown", handleFirstScreenInteraction, { passive: true });
     document.addEventListener("touchstart", handleFirstScreenInteraction, { passive: true });
 
-    function cycleSpeechSpeed() {
-      if (!soundEnabled) unlockAudioCore(false);
-      speechSpeedIdx = (speechSpeedIdx + 1) % speechSpeedModes.length;
-      localStorage.setItem("yt_kitchen_speed_idx", String(speechSpeedIdx));
-      var btn = document.getElementById("speedToggleBtn");
-      if (btn) btn.innerText = speechSpeedModes[speechSpeedIdx].label;
-      previewVoiceSetting("ทดสอบความเร็วเสียง");
-    }
-
-    function toggleSpeechGender() {
-      if (!soundEnabled) unlockAudioCore(false);
-      speechGender = (speechGender === "female") ? "male" : "female";
-      localStorage.setItem("yt_kitchen_voice_gender", speechGender);
-      var btn = document.getElementById("genderToggleBtn");
-      if (btn) {
-        btn.innerText = (speechGender === "male") ? "👨 เสียง: ชาย" : "👩 เสียง: หญิง";
-      }
-      previewVoiceSetting(speechGender === "male" ? "ทดสอบเสียงผู้ชายครับ" : "ทดสอบเสียงผู้หญิงค่ะ");
-    }
-
-    function previewVoiceSetting(sampleText) {
-      if (!("speechSynthesis" in window)) return;
-      try {
-        speechQueue = [];
-        isSpeakingQueueActive = false;
-        window.speechSynthesis.cancel();
-        speakingOrderKey = null;
-
-        var utter = new SpeechSynthesisUtterance(sampleText);
-        applyGenderVoiceToUtterance(utter);
-        utter.rate = speechSpeedModes[speechSpeedIdx].rate;
-        window.speechSynthesis.speak(utter);
-      } catch (e) {}
-    }
-
     function stopSpeakingNow() {
       speechQueue = [];
       isSpeakingQueueActive = false;
@@ -775,12 +833,12 @@
         btn.innerText = "🔊 เปิดเสียงแล้ว";
       } else {
         btn.className = "btn-sound is-off";
-        btn.innerText = "🔇 เปิดเสียง / ทดสอบ";
+        btn.innerText = "🔇 เปิดเสียง";
       }
     }
 
     function playPleasantChime(onFinishedCallback) {
-      if (!soundEnabled) {
+      if (!soundEnabled || speechVolume <= 0) {
         if (typeof onFinishedCallback === "function") onFinishedCallback();
         return;
       }
@@ -795,10 +853,11 @@
         }
 
         var now = ctx.currentTime;
+        var volScale = speechVolume;
         var notes = [
-          { freq: 659.25, start: 0.00, dur: 0.42, vol: 0.30 },
-          { freq: 830.61, start: 0.15, dur: 0.50, vol: 0.32 },
-          { freq: 987.77, start: 0.30, dur: 0.80, vol: 0.36 }
+          { freq: 659.25, start: 0.00, dur: 0.42, vol: 0.30 * volScale },
+          { freq: 830.61, start: 0.15, dur: 0.50, vol: 0.32 * volScale },
+          { freq: 987.77, start: 0.30, dur: 0.80, vol: 0.36 * volScale }
         ];
 
         for (var i = 0; i < notes.length; i++) {
@@ -810,7 +869,7 @@
           osc.frequency.setValueAtTime(n.freq, now + n.start);
 
           gain.gain.setValueAtTime(0.0001, now + n.start);
-          gain.gain.exponentialRampToValueAtTime(n.vol, now + n.start + 0.025);
+          gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, n.vol), now + n.start + 0.025);
           gain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
 
           osc.connect(gain);
@@ -899,8 +958,9 @@
         }
 
         var utter = new SpeechSynthesisUtterance(fullText);
-        applyGenderVoiceToUtterance(utter);
-        utter.rate = speechSpeedModes[speechSpeedIdx].rate;
+        utter.lang = "th-TH";
+        utter.volume = speechVolume;
+        utter.rate = speechRate;
 
         var safetyTimeout = setTimeout(function() {
           processNextSpeechQueue();
@@ -1089,7 +1149,7 @@
       }
     }
 
-    // ==================== กดทำเสร็จทีละเมนู ====================
+    // ==================== กดทำเสร็จทีละเมนู (ล็อกเมื่อบิลทำเสร็จแล้ว) ====================
     function toggleDishDone(orderKey, itemIndex) {
       var targetOrder = null;
       for (var i = 0; i < allOrders.length; i++) {
@@ -1098,7 +1158,9 @@
           break;
         }
       }
-      if (!targetOrder || !Array.isArray(targetOrder.items) || !targetOrder.items[itemIndex]) return;
+      // ถ้าบิลทำเสร็จแล้ว ห้ามกดเปลี่ยนสถานะเมนูย่อย (ต้องกดค้าง "ย้อนกลับ" ก่อนเท่านั้น)
+      if (!targetOrder || targetOrder.status === "done") return;
+      if (!Array.isArray(targetOrder.items) || !targetOrder.items[itemIndex]) return;
 
       var nextItemDone = !Boolean(targetOrder.items[itemIndex].done);
       targetOrder.items[itemIndex].done = nextItemDone;
@@ -1139,7 +1201,7 @@
       }
     }
 
-    // ==================== กดทำเสร็จทั้งออเดอร์ / ดึงกลับ ====================
+    // ==================== กดทำเสร็จทั้งออเดอร์ / ย้อนกลับ ====================
     function markOrderStatus(orderKey, nextStatus) {
       var targetOrder = null;
       for (var i = 0; i < allOrders.length; i++) {
@@ -1235,9 +1297,10 @@
           var unit = it.unitWord || "รายการ";
           var isItemDone = Boolean(it.done) || isDoneCard;
           var hasNote = it.note && it.note.trim() !== "" && it.note.trim() !== "-";
+          var clickAttr = isDoneCard ? '' : ' onclick="toggleDishDone(\'' + ord._key + '\', ' + j + ')" title="แตะเพื่อติ๊กเสร็จเฉพาะเมนูนี้"';
 
           dishesHTML +=
-            '<div class="dish-row' + (isItemDone ? ' is-item-done' : '') + '" onclick="toggleDishDone(\'' + ord._key + '\', ' + j + ')" title="แตะเพื่อติ๊กเสร็จเฉพาะเมนูนี้">' +
+            '<div class="dish-row' + (isItemDone ? ' is-item-done' : '') + '"' + clickAttr + '>' +
               '<div class="dish-top-line">' +
                 '<div class="dish-left-check">' +
                   '<span class="dish-check-circle">✓</span>' +
@@ -1259,7 +1322,7 @@
             '</button>';
 
         var defaultDoneText = "✓ ทำเสร็จแล้ว";
-        var defaultReopenText = "↩ ดึงกลับมากำลังทำ";
+        var defaultReopenText = "↩ ย้อนกลับ";
 
         var actionBtnHTML = isDoneCard
           ? '<button type="button" class="btn-hold-action btn-hold-reopen" ' +
@@ -1299,7 +1362,7 @@
       }
     }
 
-    initVoiceOptionButtons();
+    initSettingsUI();
     fetchOrdersFromFirebase();
     setInterval(function() {
       if (!document.hidden) {
