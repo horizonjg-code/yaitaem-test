@@ -79,7 +79,7 @@
       border: none;
       background: transparent;
       color: #aeaeb2;
-      padding: 8px 14px;
+      padding: 8px 16px;
       border-radius: 9px;
       font-size: 15px;
       font-weight: 700;
@@ -321,8 +321,8 @@
 
     <div class="filter-group">
       <button type="button" class="filter-btn active" onclick="setCookFilter('all', this)">ทั้งหมด</button>
-      <button type="button" class="filter-btn" onclick="setCookFilter('cook1', this)">ก๋วยเตี๋ยว (เจ๊สม)</button>
-      <button type="button" class="filter-btn" onclick="setCookFilter('cook2', this)">ตามสั่ง (เจ๊ลี่)</button>
+      <button type="button" class="filter-btn" onclick="setCookFilter('cook1', this)">ก๋วยเตี๋ยว</button>
+      <button type="button" class="filter-btn" onclick="setCookFilter('cook2', this)">ตามสั่ง</button>
     </div>
 
     <button type="button" id="soundToggleBtn" class="sound-btn" onclick="enableSoundAlert()">🔔 แตะเปิดเสียงพูด</button>
@@ -343,7 +343,6 @@
     var isInitialLoad = true;
     var thaiVoice = null;
 
-    // โหลดเสียงพูดภาษาไทยของเครื่อง
     function loadThaiVoice() {
       if (!("speechSynthesis" in window)) return;
       var voices = window.speechSynthesis.getVoices();
@@ -412,14 +411,13 @@
         var utter = new SpeechSynthesisUtterance(text);
         utter.lang = "th-TH";
         if (thaiVoice) utter.voice = thaiVoice;
-        utter.rate = 0.95; // ความเร็วกำลังดี ฟังชัด
+        utter.rate = 0.95;
         utter.pitch = 1.05;
         utter.volume = 1.0;
         window.speechSynthesis.speak(utter);
       } catch (e) {}
     }
 
-    // แปลงข้อมูลบิลเป็นประโยคภาษาพูดธรรมชาติสำหรับแม่ครัว
     function buildOrderSpeechText(order) {
       if (!order || !Array.isArray(order.items)) return "";
 
@@ -461,10 +459,10 @@
       var parts = ["ออเดอร์ใหม่ " + customerName];
 
       if (cook1Items.length > 0) {
-        parts.push("ก๋วยเตี๋ยว เจ๊สม ... " + cook1Items.join(" ... "));
+        parts.push("ก๋วยเตี๋ยว ... " + cook1Items.join(" ... "));
       }
       if (cook2Items.length > 0) {
-        parts.push("ตามสั่ง เจ๊ลี่ ... " + cook2Items.join(" ... "));
+        parts.push("ตามสั่ง ... " + cook2Items.join(" ... "));
       }
 
       return parts.join(" ... ");
@@ -473,7 +471,7 @@
     function announceNewOrder(order) {
       if (!soundEnabled || !order) return;
       var speech = buildOrderSpeechText(order);
-      if (!speech) return; // ไม่เตือนถ้าไม่ใช่ฝั่งแม่ครัวที่เปิดหน้าจออยู่
+      if (!speech) return;
 
       playDingDong();
       setTimeout(function() {
@@ -639,7 +637,7 @@
         for (var m = 0; m < cardData.items.length; m++) {
           var entry = cardData.items[m];
           var it = entry.data;
-          var cookLabel = entry.cook === "cook1" ? "ก๋วยเตี๋ยว (เจ๊สม)" : "ตามสั่ง (เจ๊ลี่)";
+          var cookLabel = entry.cook === "cook1" ? "ก๋วยเตี๋ยว" : "ตามสั่ง";
           var isTakeaway = (it.orderTypeSuffix || it.menuLabel || "").indexOf("กลับบ้าน") !== -1;
           var typeBadge = isTakeaway
             ? "<span class='takeaway-pill'>🥡 " + (it.orderTypeSuffix || "กลับบ้าน") + "</span>"
