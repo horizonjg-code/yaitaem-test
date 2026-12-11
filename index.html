@@ -2612,7 +2612,7 @@
     var currentPreviewImgUrl = "";
     var adminSyncTimer = null;
 
-    // ==================== ข้อ 3: ปุ่มรีเฟรชล้างแคช (คงข้อมูลตะกร้า) ====================
+    // ==================== ข้อ 3: ปุ่มรีเฟรชโหลดหน้าเว็บใหม่ทั้งหน้า (Hard Reload) คงตะกร้าและประวัติไว้ครบ ====================
     function refreshAppCachePreserveCart() {
       var btn = document.getElementById('btnRefreshCache');
       if (btn) {
@@ -2621,33 +2621,32 @@
         btn.classList.add('is-spinning');
       }
 
-      // เก็บข้อมูลตะกร้าและชื่อลูกค้าไว้ก่อน
+      // 1. บันทึกตะกร้า ชื่อผู้สั่ง/โต๊ะ ประวัติการสั่ง และคิวออเดอร์ไว้ใน localStorage ให้ครบก่อนรีโหลด
       persistCart();
       saveCustomerState();
+      persistAllHistory();
+      saveAdminConfigToStorage();
 
-      // ล้างแคชใน Cache Storage / Service Worker (ถ้ามี) โดยไม่แตะต้อง localStorage ตะกร้า
+      // 2. ล้าง Cache Storage และบังคับโหลดหน้าเว็บใหม่ทั้งหน้าแบบข้ามแคช (Hard Reload)
+      var doHardReload = function() {
+        try {
+          var url = new URL(window.location.href);
+          url.searchParams.set('_r', Date.now());
+          window.location.replace(url.toString());
+        } catch (e) {
+          window.location.reload(true);
+        }
+      };
+
       if (typeof caches !== "undefined" && caches.keys) {
         caches.keys().then(function(names) {
-          for (var i = 0; i < names.length; i++) {
-            caches.delete(names[i]);
-          }
-        }).catch(function() {});
+          return Promise.all(names.map(function(name) {
+            return caches.delete(name);
+          }));
+        }).then(doHardReload).catch(doHardReload);
+      } else {
+        setTimeout(doHardReload, 150);
       }
-
-      // รีเซ็ตสถานะหน้าเลือกเมนูย่อยกลับสู่หน้าเริ่มต้น และอัปเดตข้อมูลล่าสุด
-      hideAllInlineNotices();
-      currentCategory = "all";
-      var catBtns = document.querySelectorAll('.cat-btn');
-      for (var c = 0; c < catBtns.length; c++) {
-        catBtns[c].classList.toggle('active', c === 0);
-      }
-
-      deselectMenuToInitial(false, true);
-      syncAdminConfigFromServer();
-      renderMenuGrid();
-      renderCart();
-      renderHistory();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     // ==================== ฟังก์ชันคำนวณหน่วยภาชนะ (ชาม / จาน / ถุง / กล่อง) ====================
