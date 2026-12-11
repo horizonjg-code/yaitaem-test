@@ -1460,6 +1460,30 @@
       color: var(--text-primary);
     }
 
+    /* แถบแจ้งเตือนบันทึกตั้งค่า (Toast ไม่ต้องกดตกลง) */
+    .save-toast-banner {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: #1d1d1f;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14.5px;
+      font-weight: 600;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+      z-index: 10000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      white-space: nowrap;
+    }
+    .save-toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
     /* รายการในป๊อปอัปยืนยันก่อนส่งเข้าครัว */
     .confirm-customer-pill {
       display: inline-block;
@@ -1626,6 +1650,23 @@
       border: 2px solid var(--accent-dark);
       color: #047a35;
       font-weight: 700;
+    }
+    .admin-ing-chip.is-kaicheek-dimmed,
+    .admin-menu-chip.is-kaicheek-dimmed {
+      opacity: 0.42;
+      background: #f4f4f6;
+      color: #8e8e93;
+      pointer-events: none;
+    }
+    .admin-kaicheek-tag {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #8e8e93;
+      background: #e5e5ea;
+      padding: 1px 5px;
+      border-radius: 999px;
+      margin-left: auto;
+      flex-shrink: 0;
     }
     .admin-ing-chip input,
     .admin-menu-chip input {
@@ -1929,6 +1970,9 @@
       <button type="button" class="thai-modal-btn" onclick="closeThaiAlert()">ตกลง</button>
     </div>
   </div>
+
+  <!-- แถบแจ้งเตือนบันทึกตั้งค่า (ไม่ต้องกดตกลง) -->
+  <div id="saveToastBanner" class="save-toast-banner">บันทึกการตั้งค่าเรียบร้อย</div>
 
   <!-- ป๊อปอัปยืนยันรายการก่อนส่งเข้าครัวอีกครั้ง -->
   <div id="confirmOrderModal" class="thai-modal-backdrop" onclick="closeConfirmOrderModal()">
@@ -2611,6 +2655,19 @@
     var isFlushingQueue = false;
     var currentPreviewImgUrl = "";
     var adminSyncTimer = null;
+    var saveToastTimer = null;
+
+    // ==================== แถบแจ้งเตือนบันทึกตั้งค่า (ไม่ต้องกดป๊อปอัพ) ====================
+    function showSaveToast(message) {
+      var toast = document.getElementById('saveToastBanner');
+      if (!toast) return;
+      toast.innerText = "✓ " + (message || "บันทึกการตั้งค่าเรียบร้อย");
+      toast.classList.add('show');
+      if (saveToastTimer) clearTimeout(saveToastTimer);
+      saveToastTimer = setTimeout(function() {
+        toast.classList.remove('show');
+      }, 2200);
+    }
 
     // ==================== ปุ่มรีเฟรชโหลดหน้าเว็บใหม่ทั้งหน้า (Hard Reload) คงตะกร้าและประวัติไว้ครบ ====================
     function refreshAppCachePreserveCart() {
@@ -2775,8 +2832,17 @@
       return Boolean(map[menuId + ":" + ingId]);
     }
 
+    function isIngredientBlockedByKaicheek(ing) {
+      if (!ing) return false;
+      return Boolean(ing.hideWhenKaicheekActive && isKaicheekActiveToday());
+    }
+
     function isIngredientOutOfStockForMenu(menuId, ing) {
       if (!ing) return false;
+      if (isIngredientBlockedByKaicheek(ing)) {
+        return true;
+      }
+
       var disabledIngs = adminConfig.disabledIngredients || {};
 
       if (isDishVariantDisabled(menuId, ing.id)) {
@@ -2821,6 +2887,7 @@
       for (var i = 0; i < visibleIngs.length; i++) {
         var ing = visibleIngs[i];
         if (ing.isExtraSide) continue;
+        if (isIngredientBlockedByKaicheek(ing)) continue;
         var isOut = false;
         if (map[ing.id] || vMap[menuObj.id + ":" + ing.id]) isOut = true;
         if (Array.isArray(ing.includes)) {
@@ -2834,18 +2901,10 @@
       return false;
     }
 
+    // ข้อ 1: ไม่ลบรายการเนื้อสด/เนื้อเปื่อยออก แต่ส่งคืนทั้งหมดเพื่อแสดงแบบจางๆ
     function getVisibleIngredients(menuObj) {
       if (!menuObj || !Array.isArray(menuObj.ingredients)) return [];
-      var kaicheekActive = isKaicheekActiveToday();
-      var list = [];
-      for (var i = 0; i < menuObj.ingredients.length; i++) {
-        var ing = menuObj.ingredients[i];
-        if (ing.hideWhenKaicheekActive && kaicheekActive) {
-          continue;
-        }
-        list.push(ing);
-      }
-      return list;
+      return menuObj.ingredients.slice();
     }
 
     function buildAllConcreteAdminDishes() {
@@ -3093,7 +3152,9 @@
         var inp = ingChips[i].querySelector('input');
         var ids = inp ? (inp.getAttribute('data-ing-ids') || '') : '';
         if (ids === 'neuasod' || ids === 'neuapuey') {
-          ingChips[i].style.display = kaicheekActive ? 'none' : 'inline-flex';
+          ingChips[i].style.display = 'inline-flex';
+          ingChips[i].classList.toggle('is-kaicheek-dimmed', Boolean(kaicheekActive));
+          if (inp) inp.disabled = Boolean(kaicheekActive);
         }
       }
 
@@ -3102,7 +3163,21 @@
         var mInp = menuChips[j].querySelector('input');
         var ingId = mInp ? (mInp.getAttribute('data-ing-id') || '') : '';
         if (ingId === 'neuasod' || ingId === 'neuapuey') {
-          menuChips[j].style.display = kaicheekActive ? 'none' : 'inline-flex';
+          menuChips[j].style.display = 'inline-flex';
+          menuChips[j].classList.toggle('is-kaicheek-dimmed', Boolean(kaicheekActive));
+          if (mInp) mInp.disabled = Boolean(kaicheekActive);
+
+          var oldTag = menuChips[j].querySelector('.admin-kaicheek-tag');
+          if (kaicheekActive) {
+            if (!oldTag) {
+              var tag = document.createElement('span');
+              tag.className = 'admin-kaicheek-tag';
+              tag.innerText = 'งด';
+              menuChips[j].appendChild(tag);
+            }
+          } else if (oldTag) {
+            oldTag.remove();
+          }
         }
       }
     }
@@ -3323,6 +3398,9 @@
         if (ingChecks[c].getAttribute('data-is-kaicheek') === '1') {
           continue;
         }
+        if (ingChecks[c].disabled) {
+          continue;
+        }
         if (!ingChecks[c].checked) {
           var idsStr = ingChecks[c].getAttribute('data-ing-ids') || "";
           var ids = idsStr.split(',');
@@ -3336,6 +3414,9 @@
 
       for (var j = 0; j < menuChecks.length; j++) {
         var chk = menuChecks[j];
+        if (chk.disabled) {
+          continue;
+        }
         var mId = chk.getAttribute('data-menu-id');
         var ingId = chk.getAttribute('data-ing-id') || "";
         if (!chk.checked) {
@@ -3364,9 +3445,10 @@
         }
       }
 
+      // ข้อ 2 และ 3: ปิดหน้าต่างตั้งค่าทันทีและแสดงแถบแจ้งเตือนเล็กๆ ไม่ต้องมีป๊อปอัพ
       closeAdminPanelModal();
       applyShopClosedUI();
-      showThaiAlert("บันทึกการตั้งค่าหลังบ้านเรียบร้อย");
+      showSaveToast("บันทึกการตั้งค่าเรียบร้อย");
     }
 
     function resetAdminDraftToAllOpen() {
@@ -4592,6 +4674,7 @@
 
       for (var i = 0; i < visibleIngs.length; i++) {
         var ing = visibleIngs[i];
+        var blockedByKaicheek = isIngredientBlockedByKaicheek(ing);
         var outOfStock = isIngredientOutOfStockForMenu(menuObj.id, ing);
         var label = document.createElement('label');
         label.className = 'chip' + (ing.wide ? ' ingredient-chip-wide' : '') + (outOfStock ? ' is-out-of-stock' : '');
@@ -4615,7 +4698,7 @@
         if (outOfStock) {
           var badge = document.createElement('span');
           badge.className = 'out-of-stock-tag';
-          badge.innerText = 'หมด';
+          badge.innerText = blockedByKaicheek ? 'งด' : 'หมด';
           label.appendChild(badge);
         }
         container.appendChild(label);
