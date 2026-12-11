@@ -2063,6 +2063,7 @@
 
   <script>
     var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzkvyDA_DmR77QLnwnXOC7-gEKd02AUkTiyqyTHqf3v7lS-rwPawmgYTsE-WQ8h77ygVQ/exec";
+        var FIREBASE_DB_URL = "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app";
 
     var PROMO_BANNERS = [
       { src: "images/promo-banner-1.jpeg", targetMenu: "" },
@@ -6038,7 +6039,23 @@
           });
         }
       }
-
+          // ส่งบิลขึ้น Firebase เข้าจอครัวทันที
+      if (typeof FIREBASE_DB_URL !== "undefined" && FIREBASE_DB_URL.indexOf("http") === 0) {
+        fetch(FIREBASE_DB_URL + "/orders/" + batchId + ".json", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            batchId: batchId,
+            deviceId: getOrCreateDeviceId(),
+            orderDate: todayKey,
+            createdAt: Date.now(),
+            time: timeStr,
+            customer: customer,
+            items: itemsToSend
+          }),
+          keepalive: true
+        }).catch(function(err) { console.error(err); });
+      }
       var queue = getPendingQueue();
       queue.push({
         batchId: batchId,
