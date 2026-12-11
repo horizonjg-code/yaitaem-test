@@ -237,7 +237,7 @@
       outline: none; background: var(--surface); border-color: var(--accent-dark);
     }
 
-    /* โซนเลือกโต๊ะ 1-6 (2 แถว 6 ปุ่ม) + ช่องพิมพ์ชื่อพร้อมปุ่มล้าง */
+    /* โซนเลือกโต๊ะ 1-6 (2 แถว 6 ปุ่ม) + ช่องพิมพ์ชื่อพร้อมปุ่มล้าง (เลือกได้อย่างใดอย่างหนึ่ง) */
     .table-grid-6 {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -263,6 +263,13 @@
       color: #047a35;
       font-weight: 700;
     }
+    .table-btn:disabled,
+    .table-btn.is-locked {
+      opacity: 0.42;
+      cursor: not-allowed;
+      background: #efeff4;
+      color: #8e8e93;
+    }
     .customer-input-wrap {
       position: relative;
       display: flex;
@@ -271,6 +278,23 @@
     .customer-input-wrap input {
       padding: 10px 64px 10px 13px;
       font-size: 15px;
+      cursor: text;
+    }
+    .customer-input-wrap input:focus {
+      outline: none;
+      background: var(--surface);
+      border-color: var(--border);
+    }
+    .customer-input-wrap input:disabled {
+      opacity: 0.45;
+      background: #efeff4;
+      cursor: not-allowed;
+    }
+    .table-btn.is-other-disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      background: #efeff4;
+      color: #8e8e93;
     }
     .btn-clear-customer {
       position: absolute;
@@ -285,10 +309,9 @@
       font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
-      display: none;
+      display: inline-block;
       font-family: inherit;
     }
-
     /* แถวหัวข้อเลือกเมนู + ปุ่มสุ่ม */
     .menu-header-row {
       display: flex;
@@ -1048,7 +1071,7 @@
       font-weight: 800;
     }
 
-    /* ตะกร้าสินค้า (แสดงตั้งแต่เข้าเว็บ เริ่มที่ 0 รายการ และซ่อนขณะปรุงเมนู) */
+    /* ตะกร้าสินค้า */
     .cart-box {
       margin-top: 20px; background: #ffffff; border: 2px solid var(--accent-dark);
       border-radius: var(--radius-md); padding: 14px; display: block;
@@ -1453,6 +1476,13 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      transition: background-color 0.15s ease, opacity 0.15s ease;
+    }
+    .thai-modal-btn:disabled {
+      background: #c7c7cc;
+      color: #ffffff;
+      cursor: not-allowed;
+      opacity: 0.78;
     }
     .thai-modal-btn.secondary {
       flex: 0.85;
@@ -1460,28 +1490,36 @@
       color: var(--text-primary);
     }
 
-    /* แถบแจ้งเตือนบันทึกตั้งค่า (Toast ลอยเหนือหน้าต่างตั้งค่า) */
-    .save-toast-banner {
-      position: fixed;
-      top: 16px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-16px);
-      background: #1d1d1f;
-      color: #ffffff;
-      padding: 10px 18px;
-      border-radius: 999px;
-      font-size: 14.5px;
-      font-weight: 600;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
-      z-index: 20000;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease, transform 0.2s ease;
-      white-space: nowrap;
+    /* สถานะส่งออเดอร์สำเร็จภายในป๊อปอัปตรวจสอบก่อนส่ง */
+    .confirm-success-state {
+      display: none;
+      padding: 12px 4px 4px 4px;
+      text-align: center;
     }
-    .save-toast-banner.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
+    .confirm-success-icon {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+    .confirm-success-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+    .confirm-success-desc {
+      font-size: 15px;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+      line-height: 1.45;
     }
 
     /* รายการในป๊อปอัปยืนยันก่อนส่งเข้าครัว */
@@ -1776,9 +1814,9 @@
       <div id="promoDots" class="promo-dots"></div>
     </div>
     
-    <!-- โซนเลือกโต๊ะ 1-6 + ช่องพิมพ์ชื่อ -->
+    <!-- โซนเลือกโต๊ะ 1-6 + ช่องพิมพ์ชื่อ (เลือกได้อย่างใดอย่างหนึ่ง) -->
     <div id="customerSection">
-      <label class="section-title" style="margin-top: 0;">โต๊ะ / ชื่อผู้สั่ง</label>
+      <label class="section-title" style="margin-top: 0;">โต๊ะ / ชื่อผู้สั่ง <span class="sub-hint">(เลือกอย่างใดอย่างหนึ่ง)</span></label>
 
       <div class="table-grid-6" id="tableGrid">
         <button type="button" class="table-btn" data-table="โต๊ะ 1" onclick="toggleTableSelect('โต๊ะ 1')">โต๊ะ 1</button>
@@ -1790,7 +1828,7 @@
       </div>
 
       <div class="customer-input-wrap">
-        <input type="text" id="customerNameInput" placeholder="พิมพ์ชื่อผู้สั่ง (หรือเลือกโต๊ะด้านบน)" oninput="onCustomerNameInput()">
+        <input type="text" id="customerNameInput" placeholder="พิมพ์ชื่อผู้สั่ง (หรือเลือกโต๊ะด้านบน)" onfocus="onCustomerNameFocus()" oninput="onCustomerNameInput()">
         <button type="button" id="clearCustomerBtn" class="btn-clear-customer" onclick="clearCustomerName()">ล้าง</button>
       </div>
       <div id="customerInlineNotice" class="inline-notice"></div>
@@ -1945,7 +1983,7 @@
       <button type="button" id="cancelEditBtn" class="btn-cancel-edit" onclick="deselectMenuToInitial(true, false)">ยกเลิกการแก้ไข</button>
     </div>
 
-    <!-- ตะกร้าสินค้า (แสดงตั้งแต่เข้าหน้าเว็บ เริ่มที่ 0 รายการ และซ่อนขณะเข้าไปปรุงเมนู) -->
+    <!-- ตะกร้าสินค้า -->
     <div id="cartBox" class="cart-box">
       <div class="cart-title">
         <span>ตะกร้าสินค้า</span>
@@ -1993,7 +2031,7 @@
     <span id="floatingCartCount" class="floating-cart-pill">0</span>
   </button>
 
-  <!-- ป๊อปอัปแจ้งเตือนทั่วไป -->
+  <!-- ป๊อปอัปแจ้งเตือนทั่วไป (เฉพาะกรณีจำเป็น) -->
   <div id="thaiModal" class="thai-modal-backdrop" onclick="closeThaiAlert()">
     <div class="thai-modal-box" onclick="event.stopPropagation()">
       <div class="thai-modal-title">ร้านยายแต้ม</div>
@@ -2002,18 +2040,26 @@
     </div>
   </div>
 
-  <!-- แถบแจ้งเตือนบันทึกตั้งค่า (ไม่ต้องกดตกลง) -->
-  <div id="saveToastBanner" class="save-toast-banner">บันทึกการตั้งค่าเรียบร้อย</div>
-
-  <!-- ป๊อปอัปยืนยันรายการก่อนส่งเข้าครัวอีกครั้ง -->
+  <!-- ป๊อปอัปยืนยันรายการก่อนส่งเข้าครัว + แสดงผลส่งสำเร็จในหน้าต่างเดียวกัน -->
   <div id="confirmOrderModal" class="thai-modal-backdrop" onclick="closeConfirmOrderModal()">
     <div class="thai-modal-box" onclick="event.stopPropagation()">
-      <div class="thai-modal-title">ตรวจสอบรายการก่อนส่งจ้า</div>
-      <div id="confirmCustomerBadge" class="confirm-customer-pill"></div>
-      <div id="confirmOrderList" class="confirm-order-list"></div>
-      <div class="thai-modal-actions">
-        <button type="button" class="thai-modal-btn secondary" onclick="closeConfirmOrderModal()">กลับไปแก้ไข</button>
-        <button type="button" class="thai-modal-btn" onclick="confirmAndSubmitOrder()">ยืนยันส่งเข้าครัว</button>
+      <!-- ขั้นตอน 1: ตรวจสอบรายการ -->
+      <div id="confirmReviewStep">
+        <div class="thai-modal-title">ตรวจสอบรายการก่อนส่งจ้า</div>
+        <div id="confirmCustomerBadge" class="confirm-customer-pill"></div>
+        <div id="confirmOrderList" class="confirm-order-list"></div>
+        <div class="thai-modal-actions">
+          <button type="button" class="thai-modal-btn secondary" onclick="closeConfirmOrderModal()">กลับไปแก้ไข</button>
+          <button type="button" class="thai-modal-btn" onclick="confirmAndSubmitOrder()">ยืนยันส่งเข้าครัว</button>
+        </div>
+      </div>
+
+      <!-- ขั้นตอน 2: ส่งออเดอร์เรียบร้อยในหน้าต่างเดิม -->
+      <div id="confirmSuccessStep" class="confirm-success-state">
+        <div class="confirm-success-icon">✓</div>
+        <div class="confirm-success-title">ร้านยายแต้ม</div>
+        <div id="confirmSuccessMsg" class="confirm-success-desc"></div>
+        <button type="button" class="thai-modal-btn" style="width: 100%;" onclick="closeConfirmOrderModal()">ตกลง</button>
       </div>
     </div>
   </div>
@@ -2051,7 +2097,7 @@
             <button type="button" id="adminShopToggleBtn" class="admin-toggle-btn is-open" onclick="toggleAdminShopClosed()">เปิดร้านอยู่</button>
           </div>
           <div style="margin-top:8px;">
-            <input type="text" id="adminClosedReasonInput" class="admin-menu-name-input" placeholder="ขออภัยในความไม่สะดวก ร้านปิดรับออเดอร์ชั่วคราว">
+            <input type="text" id="adminClosedReasonInput" class="admin-menu-name-input" placeholder="ขออภัยในความไม่สะดวก ร้านปิดรับออเดอร์ชั่วคราว" oninput="markAdminSettingsDirty()">
           </div>
         </div>
 
@@ -2111,7 +2157,7 @@
         <!-- 7. รหัสผ่านหลังบ้าน -->
         <div class="admin-card-sec">
           <div class="admin-sec-label">รหัสผ่านหลังบ้าน</div>
-          <input type="text" id="adminNewPassInput" class="admin-menu-name-input" placeholder="รหัสผ่านหลังบ้าน">
+          <input type="text" id="adminNewPassInput" class="admin-menu-name-input" placeholder="รหัสผ่านหลังบ้าน" oninput="markAdminSettingsDirty()">
         </div>
       </div>
 
@@ -2685,18 +2731,17 @@
     var isFlushingQueue = false;
     var currentPreviewImgUrl = "";
     var adminSyncTimer = null;
-    var saveToastTimer = null;
 
-    // ==================== แถบแจ้งเตือนบันทึกตั้งค่า (ไม่ต้องกดป๊อปอัพ) ====================
-    function showSaveToast(message) {
-      var toast = document.getElementById('saveToastBanner');
-      if (!toast) return;
-      toast.innerText = "✓ " + (message || "บันทึกการตั้งค่าเรียบร้อย");
-      toast.classList.add('show');
-      if (saveToastTimer) clearTimeout(saveToastTimer);
-      saveToastTimer = setTimeout(function() {
-        toast.classList.remove('show');
-      }, 2200);
+    // ==================== จัดการสถานะปุ่มบันทึกการตั้งค่า (กดแล้วปิดใช้งาน จนกว่าจะแก้ไขใหม่) ====================
+    function setAdminSaveButtonDirty(isDirty) {
+      var saveBtn = document.getElementById('btnSaveAdminSettings');
+      if (!saveBtn) return;
+      saveBtn.disabled = !isDirty;
+      saveBtn.innerText = isDirty ? "บันทึกการตั้งค่า" : "บันทึกแล้ว";
+    }
+
+    function markAdminSettingsDirty() {
+      setAdminSaveButtonDirty(true);
     }
 
     // ==================== ปุ่มรีเฟรชโหลดหน้าเว็บใหม่ทั้งหน้า (Hard Reload) คงตะกร้าและประวัติไว้ครบ ====================
@@ -3236,7 +3281,7 @@
         adminConfig: adminConfig
       }, 15000).catch(function() {});
 
-      showSaveToast(adminConfig.shopClosed ? "บันทึกสถานะ: ปิดร้านชั่วคราว" : "บันทึกสถานะ: เปิดร้านรับออเดอร์");
+      setAdminSaveButtonDirty(false);
     }
 
     function updateAdminTelegramToggleUI() {
@@ -3269,7 +3314,7 @@
         adminConfig: adminConfig
       }, 15000).catch(function() {});
 
-      showSaveToast(adminConfig.telegramEnabled ? "เปิดการเชื่อมต่อ Telegram แล้ว" : "ปิดการเชื่อมต่อ Telegram แล้ว");
+      setAdminSaveButtonDirty(false);
     }
 
     function updateAdminKaicheekVisibilityInModal(kaicheekActive) {
@@ -3422,11 +3467,13 @@
               }
             }
             updateAdminKaicheekVisibilityInModal(nextActive);
+            markAdminSettingsDirty();
           };
         } else {
           chk.setAttribute('data-ing-ids', mIng.ingIds.join(','));
           chk.onchange = function() {
             syncAdminDraftMenusFromIngredients();
+            markAdminSettingsDirty();
           };
         }
 
@@ -3484,6 +3531,7 @@
               }
               updateAdminKaicheekVisibilityInModal(nextActive);
             }
+            markAdminSettingsDirty();
           };
 
           var spanText = document.createElement('span');
@@ -3500,6 +3548,7 @@
       syncAdminDraftMenusFromIngredients();
       updateAdminKaicheekVisibilityInModal(isKaicheekActiveToday());
       document.getElementById('adminImgGuideList').innerText = buildAdminImageGuideText();
+      setAdminSaveButtonDirty(false);
       document.getElementById('adminPanelModal').style.display = 'flex';
     }
 
@@ -3578,7 +3627,7 @@
       }
 
       applyShopClosedUI();
-      showSaveToast("บันทึกการตั้งค่าเรียบร้อย");
+      setAdminSaveButtonDirty(false);
     }
 
     function resetAdminDraftToAllOpen() {
@@ -3617,6 +3666,7 @@
         }
       }
       updateAdminKaicheekVisibilityInModal(defaultKaicheekToday);
+      markAdminSettingsDirty();
     }
 
     function clearAllAdminDraftSelections() {
@@ -3630,9 +3680,10 @@
       }
       draftAdminState.kaicheekOverride = false;
       updateAdminKaicheekVisibilityInModal(false);
+      markAdminSettingsDirty();
     }
 
-    // ==================== ระบบเลือกโต๊ะ 1-6 + พิมพ์ชื่อ ====================
+    // ==================== ระบบเลือกโต๊ะ 1-6 หรือ พิมพ์ชื่อ (อย่างใดอย่างหนึ่ง) ====================
     function saveCustomerState() {
       try {
         localStorage.setItem(CUSTOMER_STATE_KEY, JSON.stringify({
@@ -3649,20 +3700,27 @@
           var parsed = JSON.parse(raw);
           selectedTable = parsed.table || "";
           customCustomerName = parsed.name || "";
+          // บังคับให้มีค่าได้เพียงอย่างใดอย่างหนึ่ง หากค้างอยู่ทั้งคู่ให้ยึดชื่อเป็นหลัก
+          if (customCustomerName.trim().length > 0) {
+            selectedTable = "";
+          }
         }
       } catch (e) {}
       updateCustomerUI();
     }
 
     function updateCustomerUI() {
+      var hasName = customCustomerName.trim().length > 0;
+      var hasTable = !hasName && selectedTable.trim().length > 0;
+
       var btns = document.querySelectorAll('#tableGrid .table-btn');
       for (var i = 0; i < btns.length; i++) {
         var tVal = btns[i].getAttribute('data-table');
-        if (tVal === selectedTable) {
-          btns[i].classList.add('active');
-        } else {
-          btns[i].classList.remove('active');
-        }
+        var isThisSelected = hasTable && (tVal === selectedTable);
+
+        btns[i].classList.toggle('active', isThisSelected);
+        btns[i].classList.remove('is-other-disabled');
+        btns[i].disabled = false;
       }
 
       var inputEl = document.getElementById('customerNameInput');
@@ -3671,7 +3729,7 @@
         inputEl.value = customCustomerName;
       }
       if (clearBtn) {
-        clearBtn.style.display = customCustomerName.trim().length > 0 ? 'inline-block' : 'none';
+        clearBtn.style.display = 'inline-block';
       }
       if (getFinalCustomerLabel()) {
         hideInlineNotice('customerInlineNotice');
@@ -3679,18 +3737,28 @@
     }
 
     function toggleTableSelect(tableName) {
-      if (selectedTable === tableName) {
-        selectedTable = "";
-      } else {
-        selectedTable = tableName;
-      }
+      selectedTable = tableName;
+      customCustomerName = "";
+      var inputEl = document.getElementById('customerNameInput');
+      if (inputEl) inputEl.value = "";
       saveCustomerState();
       updateCustomerUI();
+    }
+
+    function onCustomerNameFocus() {
+      if (selectedTable) {
+        selectedTable = "";
+        saveCustomerState();
+        updateCustomerUI();
+      }
     }
 
     function onCustomerNameInput() {
       var inputEl = document.getElementById('customerNameInput');
       customCustomerName = inputEl ? inputEl.value : "";
+      if (customCustomerName.trim().length > 0 && selectedTable) {
+        selectedTable = "";
+      }
       saveCustomerState();
       updateCustomerUI();
     }
@@ -3704,11 +3772,10 @@
     }
 
     function getFinalCustomerLabel() {
-      var t = (selectedTable || "").trim();
       var n = (customCustomerName || "").trim();
-      if (t && n) return t + " (" + n + ")";
-      if (t) return t;
       if (n) return n;
+      var t = (selectedTable || "").trim();
+      if (t) return t;
       return "";
     }
 
@@ -6072,7 +6139,7 @@
 
     window.addEventListener("online", flushPendingOrders);
 
-    // ==================== ขั้นตอนยืนยันรายการก่อนส่งเข้าครัว ====================
+    // ==================== ขั้นตอนยืนยันรายการก่อนส่งเข้าครัว (แสดงผลสำเร็จในหน้าต่างเดียวกัน) ====================
     function openConfirmOrderModal() {
       hideAllInlineNotices();
       if (adminConfig.shopClosed) {
@@ -6093,6 +6160,11 @@
         showInlineNotice('customerInlineNotice', 'กรุณาเลือกโต๊ะ หรือพิมพ์ชื่อผู้สั่งก่อนส่งออเดอร์จ้า', 'customerSection');
         return;
       }
+
+      var reviewStep = document.getElementById('confirmReviewStep');
+      var successStep = document.getElementById('confirmSuccessStep');
+      if (reviewStep) reviewStep.style.display = 'block';
+      if (successStep) successStep.style.display = 'none';
 
       var totalItems = getTotalItems(cartItems);
       document.getElementById('confirmCustomerBadge').innerText = customer + " · รวม " + totalItems + " รายการ";
@@ -6133,11 +6205,13 @@
 
     function closeConfirmOrderModal() {
       document.getElementById('confirmOrderModal').style.display = 'none';
+      var reviewStep = document.getElementById('confirmReviewStep');
+      var successStep = document.getElementById('confirmSuccessStep');
+      if (reviewStep) reviewStep.style.display = 'block';
+      if (successStep) successStep.style.display = 'none';
     }
 
     function confirmAndSubmitOrder() {
-      closeConfirmOrderModal();
-
       if (adminConfig.shopClosed || cartItems.length === 0) return;
       var customer = getFinalCustomerLabel();
       if (!customer) return;
@@ -6229,7 +6303,16 @@
       resetFormInputs();
       renderCart();
       renderHistory();
-      showThaiAlert("ส่งออเดอร์ " + sentTotalItems + " รายการ เข้าครัวเรียบร้อยจ้า");
+
+      // แสดงผลสำเร็จในหน้าต่างป๊อปอัปเดิม
+      var reviewStep = document.getElementById('confirmReviewStep');
+      var successStep = document.getElementById('confirmSuccessStep');
+      var successMsg = document.getElementById('confirmSuccessMsg');
+      if (successMsg) {
+        successMsg.innerText = "ส่งออเดอร์ " + sentTotalItems + " รายการ เข้าครัวเรียบร้อยจ้า";
+      }
+      if (reviewStep) reviewStep.style.display = 'none';
+      if (successStep) successStep.style.display = 'block';
 
       flushPendingOrders();
     }
