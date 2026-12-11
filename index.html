@@ -277,7 +277,7 @@
       font-family: inherit;
     }
 
-    /* แถวหัวข้อเลือกเมนู + ปุ่มสุ่ม "นึกไม่ออกบอกเรา เราสุ่มให้จ้า" */
+    /* แถวหัวข้อเลือกเมนู + ปุ่มสุ่ม */
     .menu-header-row {
       display: flex;
       align-items: center;
@@ -1045,7 +1045,7 @@
     }
     .btn-submit:disabled { background: #c7c7cc; }
 
-    /* ปุ่มลอยตะกร้ามุมขวาล่าง (ทางลัดไปที่ตะกร้า ข้อ 3) */
+    /* ปุ่มลอยตะกร้าสีเหลืองมุมขวาล่าง (ไม่มีคำว่าตะกร้า มีไอคอนสีเหลือง + ตัวเลขจำนวน ข้อ 1) */
     .floating-cart-shortcut {
       position: fixed;
       right: 16px;
@@ -1053,28 +1053,34 @@
       z-index: 900;
       display: none;
       align-items: center;
-      gap: 8px;
-      background: var(--accent-dark);
-      color: #ffffff;
+      gap: 7px;
+      background: #FFC72C;
+      color: #27251F;
       border: 2px solid #ffffff;
       border-radius: 999px;
-      padding: 11px 16px;
-      font-size: 14.5px;
-      font-weight: 700;
+      padding: 11px 15px;
+      font-size: 15px;
+      font-weight: 800;
       font-family: inherit;
-      box-shadow: 0 6px 20px rgba(5, 150, 66, 0.38);
+      box-shadow: 0 6px 20px rgba(39, 37, 31, 0.25);
       cursor: pointer;
       transition: transform 0.15s ease, background-color 0.15s ease;
     }
     .floating-cart-shortcut:active {
       transform: scale(0.95);
+      background: #f5bc1a;
     }
     .floating-cart-pill {
-      background: #ffffff;
-      color: #047a35;
+      background: #27251F;
+      color: #FFC72C;
       border-radius: 999px;
-      padding: 1px 8px;
-      font-size: 13px;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 7px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13.5px;
       font-weight: 800;
     }
 
@@ -1119,7 +1125,6 @@
     .btn-clear-cart:active {
       background: #ffe2e0;
     }
-    /* กล่องแสดงสถานะเมื่อกดล้างตะกร้าเหลือ 0 จาน/กล่อง (ข้อ 4) */
     .cart-empty-state {
       text-align: center;
       padding: 14px 10px;
@@ -1579,7 +1584,6 @@
       gap: 6px;
       margin-top: 6px;
     }
-    /* กริดกลุ่มรายการเมนู แบบเดียวกับกลุ่มวัตถุดิบ (ข้อ 5) */
     .admin-menu-grid-wrap {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -1859,7 +1863,7 @@
         <input type="text" id="note" class="note-compact" placeholder="เช่น ไม่ใส่ผัก, แยกน้ำ" onfocus="scrollElementToCenter('noteSection')">
       </div>
 
-      <!-- แถบปรับจำนวนจาน/กล่อง ระหว่างเลือกเมนู (กดแล้วไม่เลื่อนจอ ข้อ 1) -->
+      <!-- แถบปรับจำนวนจาน/กล่อง ระหว่างเลือกเมนู -->
       <div class="qty-selector-row" id="qtySelectorSection">
         <span class="qty-selector-label">จำนวน (จาน / กล่อง)</span>
         <div class="qty-controls-box">
@@ -1898,9 +1902,13 @@
     </div>
   </div>
 
-  <!-- ปุ่มลอยทางลัดไปที่ตะกร้า มุมขวาล่าง (ข้อ 3) -->
-  <button type="button" id="floatingCartBtn" class="floating-cart-shortcut" onclick="jumpToCartBox()">
-    <span>🛒 ตะกร้า</span>
+  <!-- ปุ่มลอยตะกร้าสีเหลืองมุมขวาล่าง: ไม่มีคำว่าตะกร้า มีไอคอนสีเหลือง + ตัวเลขจำนวนอย่างเดียว (ข้อ 1) -->
+  <button type="button" id="floatingCartBtn" class="floating-cart-shortcut" onclick="jumpToCartBox()" aria-label="ดูรายการที่เลือก">
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="9" cy="21" r="1.5"></circle>
+      <circle cx="20" cy="21" r="1.5"></circle>
+      <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+    </svg>
     <span id="floatingCartCount" class="floating-cart-pill">0</span>
   </button>
 
@@ -1949,7 +1957,7 @@
       </div>
 
       <div class="admin-scroll-body">
-        <!-- 1. เปิด/ปิดร้านชั่วคราว (หากเผลอลบข้อความจนว่าง ประโยคเดิมจะกลับมาให้อัตโนมัติ ข้อ 6) -->
+        <!-- 1. เปิด/ปิดร้านชั่วคราว -->
         <div class="admin-card-sec">
           <div class="admin-row-between">
             <div>
@@ -1974,13 +1982,13 @@
           </div>
         </div>
 
-        <!-- 3. กลุ่มวัตถุดิบ (ตัดคำอธิบายที่ดูรกออกแล้ว ข้อ 7) -->
+        <!-- 3. กลุ่มวัตถุดิบ (อัปเดตเรียลไทม์กระทบเมนูทันที ข้อ 2) -->
         <div class="admin-card-sec">
           <div class="admin-sec-label" style="margin-bottom:4px;">กลุ่มวัตถุดิบ</div>
           <div id="adminIngredientGroupContainer" class="admin-ing-wrap"></div>
         </div>
 
-        <!-- 4. กลุ่มรายการเมนู (ทำเป็นปุ่มติ๊กสีเขียวเหมือนกลุ่มวัตถุดิบ ข้อ 5) -->
+        <!-- 4. กลุ่มรายการเมนู -->
         <div class="admin-card-sec">
           <div class="admin-row-between" style="margin-bottom:4px;">
             <div class="admin-sec-label" style="margin:0;">กลุ่มรายการเมนู</div>
@@ -2028,7 +2036,7 @@
     var DEFAULT_NOODLES = ["เส้นหมี่ขาว", "เส้นเล็ก", "เส้นใหญ่", "บะหมี่เหลือง", "เส้นมาม่า", "วุ้นเส้น"];
     var DEFAULT_CLOSED_REASON = "ขออภัยในความไม่สะดวก ร้านปิดรับออเดอร์ชั่วคราว";
 
-    // กลุ่มวัตถุดิบหลักสำหรับตั้งค่าหลังบ้าน (แยกจากเมนู และซิงก์กระทบเมนูอัตโนมัติ)
+    // กลุ่มวัตถุดิบหลักสำหรับตั้งค่าหลังบ้าน (แยกจากเมนู และซิงก์กระทบเมนูเรียลไทม์)
     var MASTER_INGREDIENTS = [
       { key: "pork", label: "หมู / หมูสับ", ingIds: ["moo", "moosap"] },
       { key: "mookrob", label: "หมูกรอบ", ingIds: ["mookrob"], menuIds: ["noodle-dry-mookrob"] },
@@ -2869,7 +2877,6 @@
       updateAdminShopToggleUI();
     }
 
-    // ถ้าเผลอลบข้อความปิดร้านจนว่าง ประโยคเดิมกลับมาอัตโนมัติ (ข้อ 6)
     function restoreClosedReasonIfEmpty() {
       var inp = document.getElementById('adminClosedReasonInput');
       if (inp && !inp.value.trim()) {
@@ -2910,9 +2917,49 @@
       }
 
       updateAdminKaicheekToggleUI();
+      applyRealtimeAdminPreview();
     }
 
-    // ซิงก์กลุ่มวัตถุดิบกับกลุ่มรายการเมนูอัตโนมัติ
+    // อัปเดตวัตถุดิบและเมนูแบบเรียลไทม์ทันทีที่กดในหลังบ้าน (ข้อ 2)
+    function applyRealtimeAdminPreview() {
+      var menuChecks = document.querySelectorAll('#adminMenuListContainer input[type="checkbox"]');
+      var ingChecks = document.querySelectorAll('#adminIngredientGroupContainer input[type="checkbox"]');
+
+      adminConfig.disabledMenus = {};
+      adminConfig.disabledIngredients = {};
+
+      for (var j = 0; j < menuChecks.length; j++) {
+        var tId = menuChecks[j].getAttribute('data-menu-id');
+        if (!menuChecks[j].checked) {
+          adminConfig.disabledMenus[tId] = true;
+        }
+      }
+
+      for (var c = 0; c < ingChecks.length; c++) {
+        if (!ingChecks[c].checked) {
+          var idsStr = ingChecks[c].getAttribute('data-ing-ids') || "";
+          var ids = idsStr.split(',');
+          for (var g = 0; g < ids.length; g++) {
+            if (ids[g]) {
+              adminConfig.disabledIngredients[ids[g]] = true;
+            }
+          }
+        }
+      }
+
+      saveAdminConfigToStorage();
+      renderMenuGrid();
+      if (selectedMenuObj) {
+        if (!isMenuAvailableToday(selectedMenuObj)) {
+          deselectMenuToInitial(false, true);
+        } else {
+          renderIngredientOptions(selectedMenuObj);
+          updateDynamicMenuPreview();
+        }
+      }
+    }
+
+    // ซิงก์กลุ่มวัตถุดิบกับกลุ่มรายการเมนู และอัปเดตหน้าเมนูหลักเรียลไทม์ทันที (ข้อ 2)
     function syncAdminMenusFromIngredients() {
       var tempDisabledIngs = {};
       var ingChecks = document.querySelectorAll('#adminIngredientGroupContainer input[type="checkbox"]');
@@ -2947,6 +2994,8 @@
           menuChecks[c].removeAttribute('data-auto-closed');
         }
       }
+
+      applyRealtimeAdminPreview();
     }
 
     function buildAdminImageGuideText() {
@@ -3004,7 +3053,6 @@
         ingContainer.appendChild(chipLabel);
       }
 
-      // กลุ่มรายการเมนู แบบปุ่มติ๊กสีเขียวเหมือนกลุ่มวัตถุดิบ (ข้อ 5)
       var container = document.getElementById('adminMenuListContainer');
       container.innerHTML = "";
       for (var i = 0; i < MENU_LIST.length; i++) {
@@ -3032,6 +3080,7 @@
             }
             updateAdminKaicheekToggleUI();
           }
+          applyRealtimeAdminPreview();
         };
 
         menuLabel.appendChild(mChk);
@@ -3054,39 +3103,9 @@
       var newPass = document.getElementById('adminNewPassInput').value.trim();
       if (newPass) adminConfig.password = newPass;
 
-      var menuChecks = document.querySelectorAll('#adminMenuListContainer input[type="checkbox"]');
-      var ingChecks = document.querySelectorAll('#adminIngredientGroupContainer input[type="checkbox"]');
-
-      adminConfig.disabledMenus = {};
-      adminConfig.disabledIngredients = {};
-
-      for (var j = 0; j < menuChecks.length; j++) {
-        var tId = menuChecks[j].getAttribute('data-menu-id');
-        if (!menuChecks[j].checked) {
-          adminConfig.disabledMenus[tId] = true;
-        }
-      }
-
-      for (var c = 0; c < ingChecks.length; c++) {
-        if (!ingChecks[c].checked) {
-          var idsStr = ingChecks[c].getAttribute('data-ing-ids') || "";
-          var ids = idsStr.split(',');
-          for (var g = 0; g < ids.length; g++) {
-            if (ids[g]) {
-              adminConfig.disabledIngredients[ids[g]] = true;
-            }
-          }
-        }
-      }
-
-      saveAdminConfigToStorage();
+      applyRealtimeAdminPreview();
       closeAdminPanelModal();
-      renderMenuGrid();
       applyShopClosedUI();
-      if (selectedMenuObj) {
-        renderIngredientOptions(selectedMenuObj);
-        updateDynamicMenuPreview();
-      }
       showThaiAlert("บันทึกการตั้งค่าหลังบ้านเรียบร้อย");
     }
 
@@ -3185,7 +3204,7 @@
       return "";
     }
 
-    // ==================== ตรวจสอบสถานะเมนู & สุ่มเมนูวนไปเรื่อยๆ ====================
+    // ==================== ตรวจสอบสถานะเมนู & สุ่มเมนู + สุ่มเส้น (ข้อ 3) ====================
     function isMenuEnabledByAdmin(menuObj) {
       if (!menuObj) return false;
       if (!hasAnyAvailableIngredientForMenu(menuObj)) return false;
@@ -3250,6 +3269,7 @@
       var chosen = pool[Math.floor(Math.random() * pool.length)];
       openMenuCustomization(chosen.menu, false);
 
+      // สุ่มวัตถุดิบ (ถ้ามี)
       if (chosen.availableIngs.length > 0) {
         var randIng = chosen.availableIngs[Math.floor(Math.random() * chosen.availableIngs.length)];
         var chk = document.querySelector('input[name="ingredientChoice"][value="' + randIng.id + '"]');
@@ -3258,6 +3278,20 @@
           onIngredientToggle(chk);
         }
       }
+
+      // สุ่มเส้น / รูปแบบสุกี้แห้ง-น้ำ ให้ด้วยเมื่อเมนูนั้นมีให้เลือกเส้น (ข้อ 3)
+      if (chosen.menu.hasNoodle) {
+        var noodleRadios = document.querySelectorAll('input[name="noodleType"]');
+        if (noodleRadios.length > 0) {
+          var randNoodle = noodleRadios[Math.floor(Math.random() * noodleRadios.length)];
+          randNoodle.checked = true;
+          hideInlineNotice('noodleInlineNotice');
+          updateDynamicMenuPreview();
+        }
+      }
+
+      // เลื่อนกลับขึ้นบนสุดให้เห็นชื่อเมนู รูป และสิ่งที่สุ่มได้ชัดเจน
+      window.scrollTo({ top: 0, behavior: 'auto' });
     }
 
     function findMenuByName(name) {
@@ -4019,7 +4053,6 @@
       scrollElementToCenter('sizeSection');
     }
 
-    // ปรับจำนวนในหน้าเลือกเมนูโดยไม่เลื่อนหน้าจอ (ข้อ 1)
     function updateFormQtyUI() {
       var disp = document.getElementById('formQtyDisplay');
       var minusBtn = document.getElementById('btnFormQtyMinus');
@@ -4757,7 +4790,6 @@
       }
     }
 
-    // กลับไปหน้าเริ่มเลือกเมนู (ข้อ 3)
     function deselectMenuToInitial(scrollToMenuStart, clearLastHighlight) {
       if (clearLastHighlight) {
         lastClosedMenuName = "";
@@ -4825,7 +4857,6 @@
       setTopSectionsHidden(true);
 
       document.getElementById('menuSubOptions').style.display = 'block';
-      // ซ่อนตะกร้าสินค้า, ปุ่มลอย และประวัติที่ส่งเข้าครัวแล้ว ระหว่างกำลังเลือก/ปรุงเมนู (ข้อ 2, 3)
       renderCart();
       renderHistory();
 
@@ -4979,7 +5010,6 @@
       renderCart();
     }
 
-    // กดล้างตะกร้า ให้เห็นด้วยว่าในตะกร้ามีจำนวน 0 จาน/กล่อง (ข้อ 4)
     function clearAllCartItems() {
       cartItems = [];
       editingCartIndex = -1;
@@ -5277,7 +5307,6 @@
 
       keepEmptyCartVisible = false;
       persistCart();
-      // กลับไปหน้าเริ่มเมนู พร้อมแสดงปุ่มลอยตะกร้ามุมขวาล่าง (ข้อ 3)
       deselectMenuToInitial(true, false);
     }
 
@@ -5315,7 +5344,6 @@
       var submitBtn = document.getElementById('submitBtn');
       var listEl = document.getElementById('cartList');
 
-      // ซ่อนตะกร้าและปุ่มลอยเมื่อกำลังปรุงเมนู หรือเมื่อร้านปิด
       if (selectedMenuObj || adminConfig.shopClosed) {
         cartBox.style.display = 'none';
         if (floatingBtn) floatingBtn.style.display = 'none';
@@ -5324,10 +5352,10 @@
 
       var totalItems = getTotalItems(cartItems);
 
-      // อัปเดตปุ่มลอยตะกร้ามุมขวาล่าง (ข้อ 3)
+      // ปุ่มลอยไอคอนสีเหลืองมุมขวาล่าง แสดงจำนวนเป็นตัวเลขอย่างเดียว ไม่มีคำว่าตะกร้าและไม่มีหน่วย (ข้อ 1)
       if (floatingBtn && floatingCountEl) {
         if (totalItems > 0) {
-          floatingCountEl.innerText = totalItems + " จาน/กล่อง";
+          floatingCountEl.innerText = String(totalItems);
           floatingBtn.style.display = 'inline-flex';
         } else {
           floatingBtn.style.display = 'none';
@@ -5339,7 +5367,6 @@
           cartBox.style.display = 'none';
           return;
         }
-        // แสดงสถานะตะกร้าว่าง 0 จาน/กล่อง หลังกดล้างตะกร้า (ข้อ 4)
         cartBox.style.display = 'block';
         document.getElementById('cartCount').innerText = "0";
         if (clearCartBtn) clearCartBtn.style.display = 'none';
@@ -5425,7 +5452,6 @@
 
     function renderHistory() {
       var historyBox = document.getElementById('historyBox');
-      // ซ่อนรายการที่ส่งเข้าครัวแล้วระหว่างกำลังเลือก/ปรุงเมนู (ข้อ 2)
       if (orderedItems.length === 0 || selectedMenuObj) {
         historyBox.style.display = 'none';
         return;
