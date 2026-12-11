@@ -1460,7 +1460,7 @@
       color: var(--text-primary);
     }
 
-    /* แถบแจ้งเตือนบันทึกตั้งค่า (Toast ไม่ต้องกดตกลง) */
+    /* แถบแจ้งเตือนบันทึกตั้งค่า (Toast ลอยเหนือหน้าต่างตั้งค่า) */
     .save-toast-banner {
       position: fixed;
       top: 16px;
@@ -1472,8 +1472,8 @@
       border-radius: 999px;
       font-size: 14.5px;
       font-weight: 600;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
-      z-index: 10000;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+      z-index: 20000;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease, transform 0.2s ease;
@@ -2056,7 +2056,6 @@
       </div>
 
       <div class="thai-modal-actions">
-        <button type="button" class="thai-modal-btn secondary" onclick="closeAdminPanelModal()">ยกเลิก</button>
         <button type="button" class="thai-modal-btn" id="btnSaveAdminSettings" onclick="saveAdminSettings()">บันทึกการตั้งค่า</button>
       </div>
     </div>
@@ -2901,7 +2900,7 @@
       return false;
     }
 
-    // ข้อ 1: ไม่ลบรายการเนื้อสด/เนื้อเปื่อยออก แต่ส่งคืนทั้งหมดเพื่อแสดงแบบจางๆ
+    // ไม่ลบรายการเนื้อสด/เนื้อเปื่อยออก แต่ส่งคืนทั้งหมดเพื่อแสดงแบบจางๆ
     function getVisibleIngredients(menuObj) {
       if (!menuObj || !Array.isArray(menuObj.ingredients)) return [];
       return menuObj.ingredients.slice();
@@ -3144,6 +3143,22 @@
     function toggleAdminShopClosed() {
       draftAdminState.shopClosed = !draftAdminState.shopClosed;
       updateAdminShopToggleUI();
+
+      // บันทึกสถานะเปิด/ปิดร้านทันที โดยเปิดหน้าต่างตั้งค่าค้างไว้และไม่มีป๊อปอัพ
+      var reasonVal = document.getElementById('adminClosedReasonInput').value.trim();
+      adminConfig.closedReason = reasonVal || DEFAULT_CLOSED_REASON;
+      adminConfig.shopClosed = Boolean(draftAdminState.shopClosed);
+      adminConfig.updatedAt = Date.now();
+
+      saveAdminConfigToStorage();
+      applyShopClosedUI();
+
+      sendPayloadWithTimeout({
+        action: "save_admin_config",
+        adminConfig: adminConfig
+      }, 15000).catch(function() {});
+
+      showSaveToast(adminConfig.shopClosed ? "บันทึกสถานะ: ปิดร้านชั่วคราว" : "บันทึกสถานะ: เปิดร้านรับออเดอร์");
     }
 
     function updateAdminKaicheekVisibilityInModal(kaicheekActive) {
@@ -3445,8 +3460,7 @@
         }
       }
 
-      // ข้อ 2 และ 3: ปิดหน้าต่างตั้งค่าทันทีและแสดงแถบแจ้งเตือนเล็กๆ ไม่ต้องมีป๊อปอัพ
-      closeAdminPanelModal();
+      // บันทึกแล้วขึ้นแถบแจ้งเตือน โดยเปิดหน้าต่างตั้งค่าค้างไว้
       applyShopClosedUI();
       showSaveToast("บันทึกการตั้งค่าเรียบร้อย");
     }
