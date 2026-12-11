@@ -7,6 +7,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="จอครัว ร้านยายแต้ม">
   <title>จอครัว - ร้านยายแต้ม</title>
+    <link rel="icon" type="image/png" href="images/kitchen-icon.png">
+  <link rel="apple-touch-icon" href="images/kitchen-icon.png">
   <style>
     :root {
       --bg: #f5f5f7;
@@ -17,6 +19,9 @@
       --accent: #06C755;
       --accent-dark: #059642;
       --accent-soft: #e6f9ee;
+      --orange-main: #ff9500;
+      --orange-dark: #c96a00;
+      --orange-soft: #fff5e6;
       --border: #e5e5ea;
       --radius-lg: 22px;
       --radius-md: 15px;
@@ -40,7 +45,6 @@
       line-height: 1.4;
     }
 
-    /* ขยายเต็มหน้าจอและยึดกึ่งกลาง */
     .container {
       width: 100%;
       max-width: 1600px;
@@ -96,7 +100,7 @@
       50% { opacity: 0.45; transform: scale(0.85); }
     }
 
-    /* กลุ่มไอคอนมุมขวาบนแบบไร้กรอบตามรูปตัวอย่าง */
+    /* กลุ่มไอคอนมุมขวาบนแบบไร้กรอบ */
     .corner-icons-group {
       position: absolute;
       top: 16px;
@@ -261,7 +265,7 @@
       color: #ffffff;
     }
 
-    /* กริดรายการบิลเข้าครัว: ขยายเต็มพื้นที่หน้าจอตามสัดส่วน (1fr) */
+    /* กริดรายการบิลเข้าครัว */
     .orders-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
@@ -269,6 +273,55 @@
       gap: 18px;
       align-items: start;
       width: 100%;
+    }
+
+    /* หัวข้อคั่นวันที่ในหมวดทำเสร็จแล้ว */
+    .date-group-header {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 18px;
+      margin-top: 6px;
+      font-size: 16.5px;
+      font-weight: 800;
+      color: var(--text-primary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .date-group-header:first-child {
+      margin-top: 0;
+    }
+
+    .date-group-header.is-today-group {
+      border-color: rgba(255, 149, 0, 0.45);
+      background: #fffcf7;
+    }
+
+    .date-group-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .date-group-count {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--orange-dark);
+      background: var(--orange-soft);
+      padding: 3px 11px;
+      border-radius: 999px;
+    }
+
+    .date-group-toggle-hint {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
     }
 
     .order-card {
@@ -286,12 +339,19 @@
       box-shadow: 0 6px 24px rgba(5, 150, 66, 0.14);
     }
 
-    /* การ์ดที่กดทำเสร็จแล้ว ขึ้นจางๆ แต่ยังคงอยู่ตำแหน่งเดิม */
+    /* การ์ดในหมวดทำเสร็จแล้ว */
     .order-card.is-done {
-      opacity: 0.48;
-      background: #f9f9fb;
-      border-color: #e5e5ea;
-      box-shadow: none;
+      background: #fcfcfd;
+      border-color: #ffd8a8;
+      box-shadow: 0 4px 16px rgba(255, 149, 0, 0.06);
+    }
+
+    .order-card.is-done .dish-row {
+      opacity: 0.58;
+      background: #f2f2f7;
+      border-left-color: #8e8e93;
+      pointer-events: none;
+      cursor: default;
     }
 
     .order-card.is-done .dish-name {
@@ -299,10 +359,8 @@
       color: var(--text-secondary);
     }
 
-    /* ล็อกไม่ให้กดเมนูย่อยได้เมื่อบิลทำเสร็จแล้ว */
-    .order-card.is-done .dish-row {
-      pointer-events: none;
-      cursor: default;
+    .order-card.is-done .dish-qty-badge {
+      background: #8e8e93;
     }
 
     .order-card-header {
@@ -345,8 +403,10 @@
       flex-shrink: 0;
     }
 
+    /* ป้ายลำดับในหน้าทำเสร็จแล้ว เป็นสีส้ม */
     .order-card.is-done .queue-num {
-      background: #8e8e93;
+      background: var(--orange-main);
+      color: #ffffff;
     }
 
     .customer-tag {
@@ -400,7 +460,7 @@
       margin-bottom: 16px;
     }
 
-    /* แถวเมนูแต่ละจาน กดเพื่อติ๊กทำเสร็จรายเมนูได้ */
+    /* แถวเมนูแต่ละจาน กดเพื่อติ๊กทำเสร็จรายเมนูได้ (แค่จางลง ไม่ย้ายหมวดจนกว่าจะกดปุ่มทำเสร็จแล้ว) */
     .dish-row {
       background: var(--surface-alt);
       border-radius: var(--radius-md);
@@ -416,7 +476,7 @@
     }
 
     .dish-row.is-item-done {
-      opacity: 0.52;
+      opacity: 0.45;
       background: #ececf0;
       border-left-color: #8e8e93;
     }
@@ -531,10 +591,17 @@
       color: #047a35;
     }
 
+    /* เมื่อติ๊กครบทุกเมนูในบิลแล้ว ปุ่มจะเข้มขึ้นเพื่อบอกว่าพร้อมกดย้ายหมวด */
+    .btn-hold-complete.is-all-checked {
+      background: #d3f3e0;
+      border-width: 2px;
+    }
+
+    /* ปุ่มย้อนกลับสีส้ม */
     .btn-hold-reopen {
-      border: 1.5px solid var(--border);
-      background: var(--surface);
-      color: var(--text-secondary);
+      border: 1.5px solid var(--orange-main);
+      background: var(--orange-soft);
+      color: var(--orange-dark);
     }
 
     .btn-hold-action .hold-progress-fill {
@@ -552,7 +619,7 @@
     }
 
     .btn-hold-reopen .hold-progress-fill {
-      background: #6e6e73;
+      background: var(--orange-main);
     }
 
     .btn-hold-action.is-holding .hold-progress-fill {
@@ -629,7 +696,7 @@
 <body>
   <div class="container">
     <div class="topbar">
-      <!-- ไอคอนมุมขวาบนแบบไร้กรอบตามแบบหน้าหลัก -->
+      <!-- ไอคอนมุมขวาบนแบบไร้กรอบ -->
       <div class="corner-icons-group">
         <button type="button" id="refreshCornerBtn" class="btn-icon-plain" onclick="manualRefreshOrders()" title="รีเฟรชรายการ" aria-label="รีเฟรชรายการ">
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -698,6 +765,7 @@
     var allOrders = [];
     var currentFilter = "active";
     var knownBatchIds = {};
+    var expandedPastDates = {};
     var isFirstLoad = true;
     var soundEnabled = false;
     var userManuallyMuted = false;
@@ -928,6 +996,20 @@
       }
     }
 
+    // ==================== หน่วยเรียกภาชนะ (ราดหน้ากลับบ้าน = ถุง) ====================
+    function getDisplayUnitWord(item) {
+      if (!item) return "รายการ";
+      var opts = item.options || {};
+      var menuId = opts.menuId || "";
+      var rawTitle = item.menuLabel || item.menu || item.baseMenu || "";
+      var orderType = opts.orderType || (rawTitle.indexOf("กลับบ้าน") !== -1 ? "กลับบ้าน" : "ทานที่ร้าน");
+
+      if (orderType === "กลับบ้าน" && (menuId === "radna" || rawTitle.indexOf("ราดหน้า") === 0)) {
+        return "ถุง";
+      }
+      return item.unitWord || "รายการ";
+    }
+
     // ==================== ระบบคิวอ่านเสียงออเดอร์ ====================
     function buildOrderSpeechText(targetOrder, isAutoIncoming) {
       if (!targetOrder || targetOrder.status === "done") return "";
@@ -941,7 +1023,7 @@
 
         var title = formatCleanDishTitle(it);
         var qty = it.qty || 1;
-        var unit = it.unitWord || "รายการ";
+        var unit = getDisplayUnitWord(it);
         var line = title + " " + qty + " " + unit;
         if (it.note && it.note.trim() !== "" && it.note.trim() !== "-") {
           line += " หมายเหตุ " + it.note.trim();
@@ -1062,13 +1144,58 @@
         .trim();
     }
 
-    // ==================== ดึงข้อมูลออเดอร์จาก Firebase ====================
-    function getTodayDateKey() {
+    // ==================== จัดการวันที่และแยกกลุ่มรายวัน ====================
+    function getDateKeyOffset(daysOffset) {
       var d = new Date();
+      d.setDate(d.getDate() + (daysOffset || 0));
       var y = d.getFullYear();
       var m = (d.getMonth() + 1).toString().padStart(2, "0");
       var day = d.getDate().toString().padStart(2, "0");
       return y + "-" + m + "-" + day;
+    }
+
+    function getTodayDateKey() {
+      return getDateKeyOffset(0);
+    }
+
+    function getOrderDateKey(ord) {
+      if (ord && typeof ord.orderDate === "string" && ord.orderDate.trim() !== "") {
+        return ord.orderDate.trim();
+      }
+      if (ord && ord.createdAt) {
+        var d = new Date(Number(ord.createdAt));
+        if (!isNaN(d.getTime())) {
+          var y = d.getFullYear();
+          var m = (d.getMonth() + 1).toString().padStart(2, "0");
+          var day = d.getDate().toString().padStart(2, "0");
+          return y + "-" + m + "-" + day;
+        }
+      }
+      return getTodayDateKey();
+    }
+
+    function formatThaiDateHeading(dateKey) {
+      var todayKey = getTodayDateKey();
+      var yesterdayKey = getDateKeyOffset(-1);
+
+      var parts = (dateKey || "").split("-");
+      var dateText = dateKey;
+      if (parts.length === 3) {
+        var months = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+        var day = parseInt(parts[2], 10);
+        var mIdx = parseInt(parts[1], 10) - 1;
+        var thaiYear = parseInt(parts[0], 10) + 543;
+        dateText = day + " " + (months[mIdx] || parts[1]) + " " + thaiYear;
+      }
+
+      if (dateKey === todayKey) return "วันนี้ (" + dateText + ")";
+      if (dateKey === yesterdayKey) return "เมื่อวาน (" + dateText + ")";
+      return "วันที่ " + dateText;
+    }
+
+    function togglePastDateGroup(dateKey) {
+      expandedPastDates[dateKey] = !expandedPastDates[dateKey];
+      renderOrders();
     }
 
     function formatOrderTimeFallback(ord) {
@@ -1084,6 +1211,7 @@
       return "";
     }
 
+    // ==================== ดึงข้อมูลออเดอร์จาก Firebase ====================
     function fetchOrdersFromFirebase() {
       if (activeHoldTimer) return;
 
@@ -1101,14 +1229,14 @@
               var ord = data[k];
               if (!ord || typeof ord !== "object") continue;
               ord._key = k;
+              ord._dateKey = getOrderDateKey(ord);
               ord._timeLabel = formatOrderTimeFallback(ord);
-              if (ord.orderDate && ord.orderDate !== today) continue;
 
               list.push(ord);
 
               if (!knownBatchIds[k]) {
                 knownBatchIds[k] = true;
-                if (!isFirstLoad && ord.status !== "done") {
+                if (!isFirstLoad && ord._dateKey === today && ord.status !== "done") {
                   ord._isJustArrived = true;
                   newlyArrivedOrders.push(ord);
                 }
@@ -1120,8 +1248,12 @@
             return (a.createdAt || 0) - (b.createdAt || 0);
           });
 
+          // จัดเลขลำดับคิวแยกตามแต่ละวัน (#1, #2, #3 ใหม่ทุกวัน)
+          var dailyCounters = {};
           for (var idx = 0; idx < list.length; idx++) {
-            list[idx]._queueNo = idx + 1;
+            var dKey = list[idx]._dateKey;
+            dailyCounters[dKey] = (dailyCounters[dKey] || 0) + 1;
+            list[idx]._queueNo = dailyCounters[dKey];
           }
 
           allOrders = list;
@@ -1190,7 +1322,7 @@
       }
     }
 
-    // ==================== กดทำเสร็จทีละเมนู (ล็อกเมื่อบิลทำเสร็จแล้ว) ====================
+    // ==================== กดติ๊กที่เมนูรายจาน: แค่จางลง ไม่ย้ายหมวดจนกว่าจะกดปุ่ม "ทำเสร็จแล้ว" ====================
     function toggleDishDone(orderKey, itemIndex) {
       var targetOrder = null;
       for (var i = 0; i < allOrders.length; i++) {
@@ -1199,31 +1331,12 @@
           break;
         }
       }
-      // ถ้าบิลทำเสร็จแล้ว ห้ามกดเปลี่ยนสถานะเมนูย่อย (ต้องกดค้าง "ย้อนกลับ" ก่อนเท่านั้น)
       if (!targetOrder || targetOrder.status === "done") return;
       if (!Array.isArray(targetOrder.items) || !targetOrder.items[itemIndex]) return;
 
       var nextItemDone = !Boolean(targetOrder.items[itemIndex].done);
       targetOrder.items[itemIndex].done = nextItemDone;
       targetOrder._isJustArrived = false;
-
-      var allItemsDone = true;
-      for (var j = 0; j < targetOrder.items.length; j++) {
-        if (!targetOrder.items[j].done) {
-          allItemsDone = false;
-          break;
-        }
-      }
-
-      var nextOrderStatus = allItemsDone ? "done" : "pending";
-      var statusChanged = targetOrder.status !== nextOrderStatus;
-      targetOrder.status = nextOrderStatus;
-      if (allItemsDone) {
-        targetOrder.doneAt = Date.now();
-        if (speakingOrderKey === orderKey) {
-          stopSpeakingNow();
-        }
-      }
 
       renderOrders();
 
@@ -1232,17 +1345,9 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(nextItemDone)
       }).catch(function() {});
-
-      if (statusChanged) {
-        fetch(FIREBASE_DB_URL + "/orders/" + orderKey + "/status.json", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(nextOrderStatus)
-        }).catch(function() {});
-      }
     }
 
-    // ==================== กดทำเสร็จทั้งออเดอร์ / ย้อนกลับ ====================
+    // ==================== กดปุ่ม "ทำเสร็จแล้ว" เพื่อย้ายไปหมวดทำเสร็จแล้ว / หรือกด "ย้อนกลับ" ====================
     function markOrderStatus(orderKey, nextStatus) {
       var targetOrder = null;
       for (var i = 0; i < allOrders.length; i++) {
@@ -1285,121 +1390,187 @@
       }
     }
 
+    function createOrderCardElement(ord) {
+      var isDoneCard = ord.status === "done";
+      var itemsList = Array.isArray(ord.items) ? ord.items : [];
+      var isSpeakingThis = (!isDoneCard && speakingOrderKey === ord._key && isSpeakingQueueActive);
+
+      var allItemsChecked = itemsList.length > 0 && itemsList.every(function(it) {
+        return Boolean(it.done);
+      });
+
+      var card = document.createElement("div");
+      card.className = "order-card" +
+        (ord._isJustArrived && !isDoneCard ? " is-new" : "") +
+        (isDoneCard ? " is-done" : "");
+
+      var dishesHTML = "";
+      for (var j = 0; j < itemsList.length; j++) {
+        var it = itemsList[j];
+        var title = formatCleanDishTitle(it);
+        var qty = it.qty || 1;
+        var unit = getDisplayUnitWord(it);
+        var isItemDone = Boolean(it.done) || isDoneCard;
+        var hasNote = it.note && it.note.trim() !== "" && it.note.trim() !== "-";
+        var clickAttr = isDoneCard ? '' : ' onclick="toggleDishDone(\'' + ord._key + '\', ' + j + ')" title="แตะเพื่อติ๊กเสร็จเฉพาะเมนูนี้"';
+
+        dishesHTML +=
+          '<div class="dish-row' + (isItemDone ? ' is-item-done' : '') + '"' + clickAttr + '>' +
+            '<div class="dish-top-line">' +
+              '<div class="dish-left-check">' +
+                '<span class="dish-check-circle">✓</span>' +
+                '<div class="dish-name">' + title + '</div>' +
+              '</div>' +
+              '<span class="dish-qty-badge">' + qty + ' ' + unit + '</span>' +
+            '</div>' +
+            (hasNote ? '<div><span class="dish-note">หมายเหตุ: ' + it.note + '</span></div>' : '') +
+          '</div>';
+      }
+
+      var queueLabel = 'ลำดับ #' + (ord._queueNo || 1);
+      var queueBadgeHTML = '<span class="queue-num">' + queueLabel + '</span>';
+
+      var speakBtnHTML = isDoneCard
+        ? ''
+        : '<button type="button" class="btn-speak-order' + (isSpeakingThis ? ' is-speaking' : '') + '" onclick="speakOrderDetails(\'' + ord._key + '\', false)" title="อ่านรายการออเดอร์นี้">' +
+            (isSpeakingThis ? '⏹' : '🔊') +
+          '</button>';
+
+      var defaultDoneText = "✓ ทำเสร็จแล้ว";
+      var defaultReopenText = "↩ ย้อนกลับ";
+
+      var actionBtnHTML = isDoneCard
+        ? '<button type="button" class="btn-hold-action btn-hold-reopen" ' +
+            'onpointerdown="startHoldAction(this, \'' + ord._key + '\', \'pending\', \'' + defaultReopenText + '\')" ' +
+            'onpointerup="cancelHoldAction(false)" ' +
+            'onpointerleave="cancelHoldAction(false)" ' +
+            'onpointercancel="cancelHoldAction(false)" ' +
+            'oncontextmenu="return false;">' +
+            '<span class="hold-progress-fill"></span>' +
+            '<span class="hold-btn-label">' + defaultReopenText + '</span>' +
+          '</button>'
+        : '<button type="button" class="btn-hold-action btn-hold-complete' + (allItemsChecked ? ' is-all-checked' : '') + '" ' +
+            'onpointerdown="startHoldAction(this, \'' + ord._key + '\', \'done\', \'' + defaultDoneText + '\')" ' +
+            'onpointerup="cancelHoldAction(false)" ' +
+            'onpointerleave="cancelHoldAction(false)" ' +
+            'onpointercancel="cancelHoldAction(false)" ' +
+            'oncontextmenu="return false;">' +
+            '<span class="hold-progress-fill"></span>' +
+            '<span class="hold-btn-label">' + defaultDoneText + '</span>' +
+          '</button>';
+
+      card.innerHTML =
+        '<div class="order-card-header">' +
+          '<div class="header-left-group">' +
+            queueBadgeHTML +
+            '<div class="customer-tag">' + (ord.customer || "ไม่ระบุโต๊ะ") + '</div>' +
+          '</div>' +
+          '<div class="header-right-group">' +
+            speakBtnHTML +
+            '<div class="time-tag">' + (ord._timeLabel || "") + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="dish-list">' + dishesHTML + '</div>' +
+        '<div class="order-card-footer">' + actionBtnHTML + '</div>';
+
+      return card;
+    }
+
     function renderOrders() {
-      var activeList = [];
-      var doneList = [];
+      var todayKey = getTodayDateKey();
+      var activeTodayList = [];
+      var doneTodayList = [];
+      var allDoneList = [];
 
       for (var i = 0; i < allOrders.length; i++) {
-        if (allOrders[i].status === "done") {
-          doneList.push(allOrders[i]);
-        } else {
-          activeList.push(allOrders[i]);
+        var ord = allOrders[i];
+        var isToday = ord._dateKey === todayKey;
+        if (ord.status === "done") {
+          allDoneList.push(ord);
+          if (isToday) doneTodayList.push(ord);
+        } else if (isToday) {
+          activeTodayList.push(ord);
         }
       }
 
-      document.getElementById("countActive").innerText = activeList.length;
-      document.getElementById("countDone").innerText = doneList.length;
+      document.getElementById("countActive").innerText = activeTodayList.length;
+      document.getElementById("countDone").innerText = doneTodayList.length;
 
       var grid = document.getElementById("ordersGrid");
       grid.innerHTML = "";
 
-      var displayList = [];
       if (currentFilter === "active") {
-        displayList = allOrders.slice();
-      } else {
-        displayList = doneList.slice();
+        if (activeTodayList.length === 0) {
+          grid.innerHTML =
+            '<div class="empty-state">' +
+              '<div class="empty-icon">✨</div>' +
+              '<div>ยังไม่มีรายการออเดอร์จ้า</div>' +
+            '</div>';
+          return;
+        }
+
+        for (var k = 0; k < activeTodayList.length; k++) {
+          grid.appendChild(createOrderCardElement(activeTodayList[k]));
+        }
+        return;
       }
 
-      if (displayList.length === 0) {
+      // หมวด "ทำเสร็จแล้ว": แยกกลุ่มตามแต่ละวัน (วันนี้เปิดแสดงตลอด, วันก่อนหน้าพับเก็บกดดูได้)
+      if (allDoneList.length === 0) {
         grid.innerHTML =
           '<div class="empty-state">' +
             '<div class="empty-icon">✨</div>' +
-            '<div>' + (currentFilter === "active" ? "ยังไม่มีรายการออเดอร์จ้า" : "ยังไม่มีรายการที่ทำเสร็จแล้วจ้า") + '</div>' +
+            '<div>ยังไม่มีรายการที่ทำเสร็จแล้วจ้า</div>' +
           '</div>';
         return;
       }
 
-      for (var k = 0; k < displayList.length; k++) {
-        var ord = displayList[k];
-        var isDoneCard = ord.status === "done";
-        var itemsList = Array.isArray(ord.items) ? ord.items : [];
-        var isSpeakingThis = (!isDoneCard && speakingOrderKey === ord._key && isSpeakingQueueActive);
+      var groupedMap = {};
+      var dateKeys = [];
 
-        var card = document.createElement("div");
-        card.className = "order-card" +
-          (ord._isJustArrived && !isDoneCard ? " is-new" : "") +
-          (isDoneCard ? " is-done" : "");
+      for (var d = 0; d < allDoneList.length; d++) {
+        var dk = allDoneList[d]._dateKey || todayKey;
+        if (!groupedMap[dk]) {
+          groupedMap[dk] = [];
+          dateKeys.push(dk);
+        }
+        groupedMap[dk].push(allDoneList[d]);
+      }
 
-        var dishesHTML = "";
-        for (var j = 0; j < itemsList.length; j++) {
-          var it = itemsList[j];
-          var title = formatCleanDishTitle(it);
-          var qty = it.qty || 1;
-          var unit = it.unitWord || "รายการ";
-          var isItemDone = Boolean(it.done) || isDoneCard;
-          var hasNote = it.note && it.note.trim() !== "" && it.note.trim() !== "-";
-          var clickAttr = isDoneCard ? '' : ' onclick="toggleDishDone(\'' + ord._key + '\', ' + j + ')" title="แตะเพื่อติ๊กเสร็จเฉพาะเมนูนี้"';
+      // เรียงวันที่ล่าสุดไว้ด้านบนสุด (วันนี้ -> เมื่อวาน -> วันก่อนหน้า)
+      dateKeys.sort(function(a, b) {
+        return b.localeCompare(a);
+      });
 
-          dishesHTML +=
-            '<div class="dish-row' + (isItemDone ? ' is-item-done' : '') + '"' + clickAttr + '>' +
-              '<div class="dish-top-line">' +
-                '<div class="dish-left-check">' +
-                  '<span class="dish-check-circle">✓</span>' +
-                  '<div class="dish-name">' + title + '</div>' +
-                '</div>' +
-                '<span class="dish-qty-badge">' + qty + ' ' + unit + '</span>' +
-              '</div>' +
-              (hasNote ? '<div><span class="dish-note">หมายเหตุ: ' + it.note + '</span></div>' : '') +
-            '</div>';
+      for (var g = 0; g < dateKeys.length; g++) {
+        var groupDateKey = dateKeys[g];
+        var groupOrders = groupedMap[groupDateKey];
+        var isTodayGroup = groupDateKey === todayKey;
+        var isExpanded = isTodayGroup ? true : Boolean(expandedPastDates[groupDateKey]);
+
+        var headerEl = document.createElement("div");
+        headerEl.className = "date-group-header" + (isTodayGroup ? " is-today-group" : "");
+        if (!isTodayGroup) {
+          headerEl.onclick = (function(targetDate) {
+            return function() { togglePastDateGroup(targetDate); };
+          })(groupDateKey);
         }
 
-        var queueLabel = 'ลำดับ #' + (ord._queueNo || (k + 1));
-        var queueBadgeHTML = '<span class="queue-num">' + queueLabel + '</span>';
-
-        var speakBtnHTML = isDoneCard
-          ? ''
-          : '<button type="button" class="btn-speak-order' + (isSpeakingThis ? ' is-speaking' : '') + '" onclick="speakOrderDetails(\'' + ord._key + '\', false)" title="อ่านรายการออเดอร์นี้">' +
-              (isSpeakingThis ? '⏹' : '🔊') +
-            '</button>';
-
-        var defaultDoneText = "✓ ทำเสร็จแล้ว";
-        var defaultReopenText = "↩ ย้อนกลับ";
-
-        var actionBtnHTML = isDoneCard
-          ? '<button type="button" class="btn-hold-action btn-hold-reopen" ' +
-              'onpointerdown="startHoldAction(this, \'' + ord._key + '\', \'pending\', \'' + defaultReopenText + '\')" ' +
-              'onpointerup="cancelHoldAction(false)" ' +
-              'onpointerleave="cancelHoldAction(false)" ' +
-              'onpointercancel="cancelHoldAction(false)" ' +
-              'oncontextmenu="return false;">' +
-              '<span class="hold-progress-fill"></span>' +
-              '<span class="hold-btn-label">' + defaultReopenText + '</span>' +
-            '</button>'
-          : '<button type="button" class="btn-hold-action btn-hold-complete" ' +
-              'onpointerdown="startHoldAction(this, \'' + ord._key + '\', \'done\', \'' + defaultDoneText + '\')" ' +
-              'onpointerup="cancelHoldAction(false)" ' +
-              'onpointerleave="cancelHoldAction(false)" ' +
-              'onpointercancel="cancelHoldAction(false)" ' +
-              'oncontextmenu="return false;">' +
-              '<span class="hold-progress-fill"></span>' +
-              '<span class="hold-btn-label">' + defaultDoneText + '</span>' +
-            '</button>';
-
-        card.innerHTML =
-          '<div class="order-card-header">' +
-            '<div class="header-left-group">' +
-              queueBadgeHTML +
-              '<div class="customer-tag">' + (ord.customer || "ไม่ระบุโต๊ะ") + '</div>' +
-            '</div>' +
-            '<div class="header-right-group">' +
-              speakBtnHTML +
-              '<div class="time-tag">' + (ord._timeLabel || "") + '</div>' +
-            '</div>' +
+        var arrowText = isTodayGroup ? "" : (isExpanded ? "▲ ซ่อน" : "▼ แตะดูรายการ");
+        headerEl.innerHTML =
+          '<div class="date-group-left">' +
+            '<span>📅 ' + formatThaiDateHeading(groupDateKey) + '</span>' +
+            '<span class="date-group-count">' + groupOrders.length + ' ออเดอร์</span>' +
           '</div>' +
-          '<div class="dish-list">' + dishesHTML + '</div>' +
-          '<div class="order-card-footer">' + actionBtnHTML + '</div>';
+          (arrowText ? '<span class="date-group-toggle-hint">' + arrowText + '</span>' : '');
 
-        grid.appendChild(card);
+        grid.appendChild(headerEl);
+
+        if (isExpanded) {
+          for (var m = 0; m < groupOrders.length; m++) {
+            grid.appendChild(createOrderCardElement(groupOrders[m]));
+          }
+        }
       }
     }
 
