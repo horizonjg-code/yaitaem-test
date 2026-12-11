@@ -101,13 +101,14 @@
       font-size: 18px;
       font-weight: 700;
       color: #d93025;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
     .shop-closed-desc {
       font-size: 14.5px;
       color: var(--text-secondary);
       line-height: 1.45;
       white-space: pre-line;
+      margin-top: 4px;
     }
 
     /* แถบแจ้งเตือนภายในหน้า */
@@ -123,11 +124,6 @@
       font-weight: 600;
       line-height: 1.35;
       animation: fadeSlideIn 0.18s ease;
-    }
-    .inline-notice.is-success {
-      background: var(--accent-soft);
-      border-color: rgba(5, 150, 66, 0.38);
-      color: #047a35;
     }
     @keyframes fadeSlideIn {
       from { opacity: 0; transform: translateY(-3px); }
@@ -281,17 +277,49 @@
       font-family: inherit;
     }
 
-    /* ช่องค้นหาเมนู + ไอคอนสุ่มเมนูข้างปุ่มไมค์ + ปุ่มล้าง */
+    /* แถวหัวข้อเลือกเมนู + ปุ่มสุ่ม "นึกไม่ออกบอกเรา เราสุ่มให้จ้า" */
+    .menu-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 18px 0 8px 0;
+    }
+    .menu-header-row .section-title {
+      margin: 0;
+    }
+    .btn-random-suggest {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--accent-soft);
+      color: #047a35;
+      border: 1.5px solid rgba(5, 150, 66, 0.35);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .btn-random-suggest:active {
+      transform: scale(0.95);
+      background: #d3f3e0;
+    }
+
+    /* ช่องค้นหาเมนู + ปุ่มไมค์ + ปุ่มล้าง */
     .search-wrap {
       position: relative;
       margin-bottom: 10px;
     }
     .search-wrap input {
-      padding: 11px 90px 11px 14px;
+      padding: 11px 52px 11px 14px;
       font-size: 15.5px;
     }
     .search-wrap.has-text input {
-      padding-right: 138px;
+      padding-right: 102px;
     }
     .search-actions {
       position: absolute;
@@ -314,8 +342,7 @@
       display: none;
       font-family: inherit;
     }
-    .btn-voice-search,
-    .btn-random-icon {
+    .btn-voice-search {
       width: 34px;
       height: 34px;
       border-radius: 50%;
@@ -328,15 +355,6 @@
       cursor: pointer;
       transition: all 0.15s ease;
       padding: 0;
-    }
-    .btn-random-icon {
-      background: var(--accent-soft);
-      color: #047a35;
-      border: 1px solid rgba(5, 150, 66, 0.28);
-    }
-    .btn-random-icon:active {
-      transform: scale(0.92);
-      background: #d3f3e0;
     }
     .btn-voice-search.listening {
       background: #ff3b30;
@@ -412,7 +430,6 @@
       color: #047a35;
       font-weight: 700;
     }
-    /* ไฮไลต์การ์ดเมนูที่เพิ่งกดยกเลิกหรือเพิ่มลงตะกร้าแล้ว (เลือกล่าสุด / เลือกแล้ว) */
     .menu-card.is-last-selected {
       border: 2.5px solid #007aff;
       background: #f4f9ff;
@@ -436,7 +453,6 @@
       color: #ffffff;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
     }
-    /* ป้ายบอกจำนวนที่อยู่ในตะกร้าแล้วบนการ์ดเมนู (แบบรูปที่ 3) */
     .menu-cart-badge {
       position: absolute;
       top: 7px;
@@ -459,13 +475,16 @@
       color: #047a35;
       font-weight: 700;
     }
+    /* เมนูที่หมดหรือยังไม่ถึงวันขาย: กดไม่ได้เฉยๆ (ข้อ 9) */
+    .menu-card.unavailable-day {
+      background: #f9f9fb;
+      cursor: default;
+      pointer-events: none;
+    }
     .menu-card.unavailable-day .menu-thumb,
     .menu-card.unavailable-day .menu-card-name {
       opacity: 0.42;
       filter: grayscale(65%);
-    }
-    .menu-card.unavailable-day {
-      background: #f9f9fb;
     }
     .menu-day-badge {
       position: absolute;
@@ -481,8 +500,15 @@
       color: #ffffff;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
     }
+    /* ป้ายสีเหลืองทองสไตล์ McDonald's สำหรับ เฉพาะ จ.-อ. (ข้อ 7) */
+    .menu-day-badge.is-mcd-yellow {
+      background: #FFC72C;
+      color: #27251F;
+      border: 1px solid rgba(39, 37, 31, 0.15);
+    }
     .menu-day-badge.is-closed-badge {
       background: #8e8e93;
+      color: #ffffff;
     }
     .menu-thumb {
       width: 100%; aspect-ratio: 1 / 1; background: var(--surface-alt);
@@ -650,7 +676,6 @@
       opacity: 0.45;
       background: #f2f2f7;
     }
-    /* วัตถุดิบที่ถูกตั้งค่าในหลังบ้านว่า "หมด" */
     .chip.is-out-of-stock {
       opacity: 0.42;
       background: #f4f4f6;
@@ -946,10 +971,66 @@
       font-size: 13px;
     }
 
+    /* แถวปรับจำนวนจาน/กล่อง ระหว่างเลือกเมนู (ข้อ 8) */
+    .qty-selector-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+      padding: 9px 12px;
+      background: var(--surface-alt);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+    }
+    .qty-selector-label {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .qty-controls-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      background: #ffffff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+    .btn-qty-step {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: var(--surface-alt);
+      color: var(--text-primary);
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .btn-qty-step.plus {
+      background: var(--accent-dark);
+      color: #ffffff;
+    }
+    .btn-qty-step:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+    .qty-step-value {
+      font-size: 16px;
+      font-weight: 700;
+      color: #047a35;
+      min-width: 22px;
+      text-align: center;
+    }
+
     .btn-add {
       width: 100%; padding: 13px; background: var(--text-primary); color: #fff; 
       border: none; border-radius: var(--radius-md); font-size: 16.5px; 
-      font-weight: 600; margin-top: 12px; cursor: pointer;
+      font-weight: 600; margin-top: 10px; cursor: pointer;
     }
     .btn-add.editing-mode {
       background: var(--accent-dark);
@@ -966,7 +1047,7 @@
     }
     .btn-submit:disabled { background: #c7c7cc; }
 
-    /* ตะกร้าสินค้า (โดดเด่นชัดเจน) */
+    /* ตะกร้าสินค้า (ซ่อนอัตโนมัติระหว่างกำลังเลือกเมนู ข้อ 8 และแสดงรูปเมนู ข้อ 11) */
     .cart-box {
       margin-top: 20px; background: #ffffff; border: 2px solid var(--accent-dark);
       border-radius: var(--radius-md); padding: 14px; display: none;
@@ -975,6 +1056,11 @@
     .cart-title {
       font-weight: 700; font-size: 16.5px; margin-bottom: 10px; color: var(--text-primary);
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .cart-header-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
     .cart-total-badge {
       font-size: 13.5px;
@@ -985,6 +1071,22 @@
       padding: 2px 10px;
       border-radius: 999px;
       white-space: nowrap;
+    }
+    /* ปุ่มล้างตะกร้า (ข้อ 10) */
+    .btn-clear-cart {
+      background: #fff1f0;
+      color: #d93025;
+      border: 1px solid #ffccc7;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+    .btn-clear-cart:active {
+      background: #ffe2e0;
     }
 
     /* ประวัติที่ส่งเข้าครัวแล้ว */
@@ -1060,6 +1162,39 @@
       flex-direction: column;
       gap: 8px;
     }
+    .cart-item-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    /* รูปเมนูเล็กในรายการตะกร้า (ข้อ 11) */
+    .cart-item-thumb {
+      width: 54px;
+      height: 54px;
+      aspect-ratio: 1 / 1;
+      flex-shrink: 0;
+      border-radius: 9px;
+      overflow: hidden;
+      background: var(--surface-alt);
+      border: 1.5px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cart-item-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .cart-item-thumb-fallback {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-align: center;
+      padding: 3px;
+      line-height: 1.15;
+    }
     .history-item {
       background: #ffffff;
       border: 1px solid #ececf0;
@@ -1081,7 +1216,11 @@
       border: 2px solid var(--accent-dark);
       background: var(--accent-soft);
     }
-    .cart-item-info { line-height: 1.45; }
+    .cart-item-info {
+      flex: 1;
+      min-width: 0;
+      line-height: 1.42;
+    }
     .cart-item-note { font-size: 12.5px; color: var(--text-secondary); margin-top: 3px; }
     .history-meta { font-size: 12px; color: #8e8e93; margin-top: 2px; }
     .cart-item-footer {
@@ -1120,6 +1259,11 @@
       justify-content: center;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
       padding: 0;
+    }
+    .btn-cart-qty:disabled {
+      opacity: 0.35;
+      cursor: default;
+      box-shadow: none;
     }
     .btn-cart-qty.plus {
       background: var(--accent-dark);
@@ -1353,12 +1497,36 @@
       color: var(--text-primary);
       margin-bottom: 6px;
     }
+    .admin-reason-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      margin-top: 8px;
+    }
+    .admin-reason-wrap input {
+      padding-right: 54px !important;
+    }
+    .btn-clear-admin-reason {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: #e5e5ea;
+      color: var(--text-primary);
+      border: none;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
     .admin-menu-card {
       background: #ffffff;
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 9px 10px;
-      margin-bottom: 8px;
+      padding: 8px 10px;
+      margin-bottom: 7px;
     }
     .admin-menu-row-top {
       display: flex;
@@ -1372,6 +1540,12 @@
       font-size: 14px !important;
       border-radius: 8px !important;
       background: #fbfbfd !important;
+    }
+    .admin-menu-auto-note {
+      font-size: 11.5px;
+      color: #d93025;
+      margin-top: 4px;
+      display: none;
     }
     .admin-toggle-btn {
       padding: 6px 11px;
@@ -1391,25 +1565,22 @@
       background: #fff0f0;
       color: #d93025;
     }
-    /* กล่องปุ่มวัตถุดิบในหลังบ้าน แบบเดียวกับรูปที่ 1 (เขียว = มีของ, ไม่ติ๊ก = หมด) */
     .admin-ing-wrap {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 5px;
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px dashed var(--border);
+      gap: 6px;
+      margin-top: 6px;
     }
     .admin-ing-chip {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 4px;
-      background: var(--surface-alt);
-      border: 2px solid transparent;
+      background: #ffffff;
+      border: 2px solid var(--border);
       color: var(--text-secondary);
       border-radius: 9px;
-      padding: 6px 3px;
+      padding: 7px 3px;
       font-size: 12.5px;
       font-weight: 500;
       cursor: pointer;
@@ -1458,8 +1629,8 @@
     <!-- กล่องแจ้งเตือนเมื่อปิดร้านชั่วคราว -->
     <div id="shopClosedBanner" class="shop-closed-banner">
       <div class="shop-closed-icon">🛑</div>
-      <div class="shop-closed-title">ขณะนี้ปิดรับออเดอร์ชั่วคราวจ้า</div>
-      <div id="shopClosedMsgText" class="shop-closed-desc">ขออภัยในความไม่สะดวก ร้านจะกลับมาเปิดให้บริการเร็วๆ นี้จ้า</div>
+      <div class="shop-closed-title">ขณะนี้ปิดรับออเดอร์ชั่วคราว</div>
+      <div id="shopClosedMsgText" class="shop-closed-desc"></div>
     </div>
 
     <!-- สไลด์ป้ายแบนเนอร์โฆษณา -->
@@ -1495,22 +1666,17 @@
 
     <!-- โซนรายการเมนูหลักทั้งหมด -->
     <div id="menuBrowserSection">
-      <label class="section-title" id="menuSectionAnchor">เลือกเมนู</label>
+      <div class="menu-header-row" id="menuSectionAnchor">
+        <label class="section-title">เลือกเมนู</label>
+        <button type="button" id="randomIconBtn" class="btn-random-suggest" onclick="pickRandomMenu(false)">
+          🎲 นึกไม่ออกบอกเรา เราสุ่มให้จ้า
+        </button>
+      </div>
 
       <div class="search-wrap" id="searchWrap">
         <input type="text" id="menuSearch" placeholder="ค้นหาเมนู เช่น กะเพรา, ก๋วยเตี๋ยว, ผัดไทย" oninput="onSearchInput()">
         <div class="search-actions">
           <button type="button" id="clearSearchBtn" class="btn-clear-search" onclick="clearSearch()">ล้าง</button>
-          <button type="button" id="randomIconBtn" class="btn-random-icon" onclick="pickRandomMenu(false)" aria-label="นึกเมนูไม่ออก สุ่มเมนูให้" title="นึกเมนูไม่ออก? กดสุ่มเมนูเลยจ้า">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="18" height="18" rx="4" ry="4"></rect>
-              <circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"></circle>
-              <circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"></circle>
-              <circle cx="12" cy="12" r="1.2" fill="currentColor"></circle>
-              <circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"></circle>
-              <circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"></circle>
-            </svg>
-          </button>
           <button type="button" id="voiceSearchBtn" class="btn-voice-search" onclick="startVoiceSearch()" aria-label="ค้นหาด้วยเสียง" title="พูดชื่อเมนู">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
@@ -1647,6 +1813,16 @@
         <input type="text" id="note" class="note-compact" placeholder="เช่น ไม่ใส่ผัก, แยกน้ำ" onfocus="scrollElementToCenter('noteSection')">
       </div>
 
+      <!-- แถบปรับจำนวนจาน/กล่อง ระหว่างเลือกเมนู (ข้อ 8) -->
+      <div class="qty-selector-row" id="qtySelectorSection">
+        <span class="qty-selector-label">จำนวน (จาน / กล่อง)</span>
+        <div class="qty-controls-box">
+          <button type="button" id="btnFormQtyMinus" class="btn-qty-step" onclick="changeFormQty(-1)" aria-label="ลดจำนวน" disabled>−</button>
+          <span id="formQtyDisplay" class="qty-step-value">1</span>
+          <button type="button" id="btnFormQtyPlus" class="btn-qty-step plus" onclick="changeFormQty(1)" aria-label="เพิ่มจำนวน">+</button>
+        </div>
+      </div>
+
       <button type="button" id="addToCartBtn" class="btn-add" onclick="addToCart()">เพิ่มลงตะกร้า</button>
       <button type="button" id="cancelEditBtn" class="btn-cancel-edit" onclick="deselectMenuToInitial(true, false)">ยกเลิกการแก้ไข</button>
     </div>
@@ -1654,7 +1830,10 @@
     <div id="cartBox" class="cart-box">
       <div class="cart-title">
         <span>ตะกร้าสินค้า</span>
-        <span class="cart-total-badge"><span id="cartCount">0</span> จาน/กล่อง</span>
+        <div class="cart-header-right">
+          <span class="cart-total-badge"><span id="cartCount">0</span> จาน/กล่อง</span>
+          <button type="button" class="btn-clear-cart" onclick="clearAllCartItems()">ล้างตะกร้า</button>
+        </div>
       </div>
       <div id="cartList"></div>
       <div id="cartInlineNotice" class="inline-notice" style="margin-bottom: 6px;"></div>
@@ -1699,9 +1878,9 @@
   <div id="adminLoginModal" class="thai-modal-backdrop" onclick="closeAdminLoginModal()">
     <div class="thai-modal-box" onclick="event.stopPropagation()">
       <div class="thai-modal-title">เข้าสู่ระบบหลังบ้าน</div>
-      <div class="thai-modal-msg">กรอกรหัสผ่านผู้ดูแลร้านจ้า</div>
+      <div class="thai-modal-msg">กรอกรหัสผ่านผู้ดูแลร้าน</div>
       <input type="password" id="adminPasswordInput" class="thai-modal-input" placeholder="รหัสผ่าน" oninput="clearAdminPassError()" onkeydown="if(event.key==='Enter') verifyAdminLogin()">
-      <div id="adminPassErrorMsg" class="admin-pass-error-msg">รหัสผ่านไม่ถูกต้องจ้า กรุณาลองใหม่อีกครั้งจ้า</div>
+      <div id="adminPassErrorMsg" class="admin-pass-error-msg">รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง</div>
       <div class="thai-modal-actions">
         <button type="button" class="thai-modal-btn secondary" onclick="closeAdminLoginModal()">ยกเลิก</button>
         <button type="button" class="thai-modal-btn" onclick="verifyAdminLogin()">เข้าสู่ระบบ</button>
@@ -1709,7 +1888,7 @@
     </div>
   </div>
 
-  <!-- ป๊อปอัปจัดการหลังบ้าน Admin -->
+  <!-- ป๊อปอัปจัดการหลังบ้าน Admin (ไม่มีคำว่า จ้า ตามข้อ 1) -->
   <div id="adminPanelModal" class="thai-modal-backdrop" onclick="closeAdminPanelModal()">
     <div class="thai-modal-box admin-panel-box" onclick="event.stopPropagation()">
       <div class="admin-header-bar">
@@ -1723,51 +1902,53 @@
           <div class="admin-row-between">
             <div>
               <div class="admin-sec-label" style="margin-bottom:2px;">สถานะการเปิดรับออเดอร์</div>
-              <div class="sub-hint" id="adminShopStatusHint">ร้านเปิดรับออเดอร์ตามปกติจ้า</div>
+              <div class="sub-hint" id="adminShopStatusHint">ร้านเปิดรับออเดอร์ตามปกติ</div>
             </div>
             <button type="button" id="adminShopToggleBtn" class="admin-toggle-btn is-open" onclick="toggleAdminShopClosed()">เปิดร้านอยู่</button>
           </div>
-          <div style="margin-top:8px;">
-            <input type="text" id="adminClosedReasonInput" class="admin-menu-name-input" placeholder="ข้อความแจ้งลูกค้าเมื่อปิดร้าน (เช่น พักเที่ยง / ของหมด)">
+          <div class="admin-reason-wrap">
+            <input type="text" id="adminClosedReasonInput" class="admin-menu-name-input" placeholder="ข้อความแจ้งลูกค้าเมื่อปิดร้าน (เว้นว่างได้)">
+            <button type="button" class="btn-clear-admin-reason" onclick="clearAdminClosedReason()">ล้าง</button>
           </div>
         </div>
 
-        <!-- 2. สวิตช์เปิด/ปิดไก่ฉีกมะระ (มีผลต่อเนื้อสด/เนื้อเปื่อยอัตโนมัติ) -->
+        <!-- 2. สวิตช์เปิด/ปิดไก่ฉีกมะระ -->
         <div class="admin-card-sec">
           <div class="admin-row-between">
             <div>
               <div class="admin-sec-label" style="margin-bottom:2px;">ก๋วยเตี๋ยวไก่ฉีกมะระ (วันนี้)</div>
-              <div class="sub-hint" id="adminKaicheekStatusHint">วันที่มีไก่ฉีก จะซ่อนเนื้อสด/เนื้อเปื่อยอัตโนมัติจ้า</div>
+              <div class="sub-hint" id="adminKaicheekStatusHint">วันที่มีไก่ฉีก จะซ่อนเนื้อสด/เนื้อเปื่อยอัตโนมัติ</div>
             </div>
             <button type="button" id="adminKaicheekToggleBtn" class="admin-toggle-btn is-open" onclick="toggleAdminKaicheek()">เปิดขายไก่ฉีก</button>
           </div>
         </div>
 
-        <!-- 3. ชื่อร้าน & รหัสผ่าน -->
+        <!-- 3. กลุ่มวัตถุดิบ (แยกออกจากกลุ่มเมนู หากปิดวัตถุดิบไหน เมนูที่มีแต่วัตถุดิบนั้นจะปิดอัตโนมัติ ข้อ 2) -->
         <div class="admin-card-sec">
-          <div class="admin-sec-label">ชื่อร้าน และ รหัสผ่านหลังบ้าน</div>
-          <div style="display:flex; gap:6px; margin-bottom:6px;">
-            <input type="text" id="adminShopTitleInput" class="admin-menu-name-input" placeholder="ชื่อร้าน">
-          </div>
-          <div style="display:flex; gap:6px;">
-            <input type="text" id="adminNewPassInput" class="admin-menu-name-input" placeholder="รหัสผ่านหลังบ้าน">
-          </div>
+          <div class="admin-sec-label" style="margin-bottom:2px;">กลุ่มวัตถุดิบ</div>
+          <div class="sub-hint">ติ๊กสีเขียว = มีของ · เอาติ๊กออก = หมด (กระทบเมนูที่ใช้วัตถุดิบนั้นอัตโนมัติ)</div>
+          <div id="adminIngredientGroupContainer" class="admin-ing-wrap"></div>
         </div>
 
-        <!-- 4. เปิด/ปิดเมนู และติ๊กวัตถุดิบของเมนูนั้นๆ (กดเอาติ๊กออก = ซิงก์วัตถุดิบเดียวกันทุกเมนูให้อัตโนมัติ) -->
+        <!-- 4. กลุ่มรายการเมนู -->
         <div class="admin-card-sec">
-          <div class="admin-row-between" style="margin-bottom:4px;">
-            <div class="admin-sec-label" style="margin:0;">จัดการเมนู และวัตถุดิบ</div>
+          <div class="admin-row-between" style="margin-bottom:6px;">
+            <div class="admin-sec-label" style="margin:0;">กลุ่มรายการเมนู</div>
             <button type="button" class="btn-clear-search" style="display:inline-block;" onclick="resetAdminConfig()">คืนค่าเดิม</button>
           </div>
-          <div class="sub-hint" style="margin-bottom:8px;">ติ๊กสีเขียว = มีของ · กดเอาติ๊กออก = หมด (เช่น ปิดไก่ เมนูอื่นที่มีไก่จะปิดตามให้ทันทีจ้า)</div>
           <div id="adminMenuListContainer"></div>
         </div>
 
         <!-- 5. คู่มือชื่อไฟล์รูปภาพสำหรับอัปโหลดเพิ่ม -->
         <div class="admin-card-sec">
-          <div class="admin-sec-label">ชื่อไฟล์รูปภาพในโฟลเดอร์ images/ (สำหรับอัปเดตทีหลัง)</div>
+          <div class="admin-sec-label">ชื่อไฟล์รูปภาพในโฟลเดอร์ images/</div>
           <div id="adminImgGuideList" class="admin-img-guide"></div>
+        </div>
+
+        <!-- 6. รหัสผ่านหลังบ้าน (เอาไว้ล่างสุดตามข้อ 3) -->
+        <div class="admin-card-sec">
+          <div class="admin-sec-label">รหัสผ่านหลังบ้าน</div>
+          <input type="text" id="adminNewPassInput" class="admin-menu-name-input" placeholder="รหัสผ่านหลังบ้าน">
         </div>
       </div>
 
@@ -1795,6 +1976,23 @@
     var HISTORY_STORAGE_KEY = "yaytaem_order_history_v1";
 
     var DEFAULT_NOODLES = ["เส้นหมี่ขาว", "เส้นเล็ก", "เส้นใหญ่", "บะหมี่เหลือง", "เส้นมาม่า", "วุ้นเส้น"];
+    var DEFAULT_CLOSED_REASON = "ขออภัยในความไม่สะดวก ร้านปิดรับออเดอร์ชั่วคราว";
+
+    // กลุ่มวัตถุดิบหลักสำหรับตั้งค่าหลังบ้าน (แยกจากเมนู และซิงก์กระทบเมนูอัตโนมัติ)
+    var MASTER_INGREDIENTS = [
+      { key: "pork", label: "หมู / หมูสับ", ingIds: ["moo", "moosap"] },
+      { key: "mookrob", label: "หมูกรอบ", ingIds: ["mookrob"], menuIds: ["noodle-dry-mookrob"] },
+      { key: "tab", label: "ตับ", ingIds: ["tab"] },
+      { key: "kai", label: "ไก่", ingIds: ["kai"] },
+      { key: "neuasap", label: "เนื้อสับ", ingIds: ["neuasap"] },
+      { key: "neuasod", label: "เนื้อสด", ingIds: ["neuasod"] },
+      { key: "neuapuey", label: "เนื้อเปื่อย", ingIds: ["neuapuey"] },
+      { key: "kung", label: "กุ้ง", ingIds: ["kung"] },
+      { key: "muk", label: "ปลาหมึก", ingIds: ["muk"] },
+      { key: "pladuk", label: "ปลาดุก", ingIds: ["pladuk"] },
+      { key: "naem", label: "แหนม", ingIds: ["naem"] },
+      { key: "kaiyeowma", label: "ไข่เยี่ยวม้า", ingIds: ["kaiyeowma"] }
+    ];
 
     // ฐานข้อมูลเมนูหลัก
     var MENU_LIST = [
@@ -2142,7 +2340,7 @@
         cook: "cook1",
         allowedDays: [1, 2],
         dayTagLabel: "เฉพาะ จ.-อ.",
-        activeDayBadge: "พิเศษ จ.-อ.",
+        activeDayBadge: "เฉพาะ จ.-อ.",
         isKaprao: false,
         hasNoodle: true,
         noodleOptions: DEFAULT_NOODLES,
@@ -2346,11 +2544,10 @@
 
     var adminConfig = {
       shopClosed: false,
-      closedReason: "ขออภัยในความไม่สะดวก ร้านปิดรับออเดอร์ชั่วคราวจ้า",
-      shopTitle: "ร้านยายแต้ม",
+      closedReason: DEFAULT_CLOSED_REASON,
       password: "admin",
       disabledMenus: {},
-      disabledMenuIngredients: {},
+      disabledIngredients: {},
       menuNames: {},
       kaicheekOverride: null
     };
@@ -2371,12 +2568,6 @@
     var activeRecognition = null;
     var isFlushingQueue = false;
     var currentPreviewImgUrl = "";
-
-    // กลุ่มวัตถุดิบเดียวกันสำหรับซิงก์อัตโนมัติในหลังบ้าน
-    function getRelatedIngredientIds(ingId) {
-      if (ingId === "moo" || ingId === "moosap") return ["moo", "moosap"];
-      return [ingId];
-    }
 
     // ==================== แจ้งเตือนภายในหน้า ====================
     function showInlineNotice(elementId, message, scrollTargetId) {
@@ -2415,7 +2606,6 @@
       }
     }
 
-    // เลื่อนหัวข้อที่กำลังเลือกให้อยู่ประมาณกลางจอ (ข้อ 5)
     function scrollElementToCenter(targetId) {
       var target = document.getElementById(targetId);
       if (!target) return;
@@ -2451,23 +2641,57 @@
       return true;
     }
 
-    // เช็กว่าวัตถุดิบของเมนูนั้นๆ หมดหรือไม่
+    // เช็กว่าวัตถุดิบหมดหรือไม่ (อิงจากกลุ่มวัตถุดิบในหลังบ้าน)
     function isIngredientOutOfStockForMenu(menuId, ing) {
-      if (!menuId || !ing) return false;
-      var menuDisabledMap = (adminConfig.disabledMenuIngredients && adminConfig.disabledMenuIngredients[menuId]) || {};
+      if (!ing) return false;
+      var disabledIngs = adminConfig.disabledIngredients || {};
 
-      if (menuDisabledMap[ing.id]) {
+      if (disabledIngs[ing.id]) {
         return true;
       }
       if (Array.isArray(ing.includes) && ing.includes.length > 0) {
         for (var i = 0; i < ing.includes.length; i++) {
-          if (menuDisabledMap[ing.includes[i]]) {
+          if (disabledIngs[ing.includes[i]]) {
             return true;
           }
         }
       }
-      if (ing.requires && menuDisabledMap[ing.requires]) {
+      if (ing.requires && disabledIngs[ing.requires]) {
         return true;
+      }
+      return false;
+    }
+
+    // เช็กว่าเมนูนี้มีวัตถุดิบเหลือให้สั่งบ้างไหม (ถ้าวัตถุดิบหมดทุกอย่าง เมนูจะปิดอัตโนมัติ)
+    function hasAnyAvailableIngredientForMenu(menuObj, disabledIngMap) {
+      if (!menuObj) return false;
+      var map = disabledIngMap || adminConfig.disabledIngredients || {};
+
+      for (var m = 0; m < MASTER_INGREDIENTS.length; m++) {
+        var master = MASTER_INGREDIENTS[m];
+        if (Array.isArray(master.menuIds) && master.menuIds.indexOf(menuObj.id) !== -1) {
+          for (var idIdx = 0; idIdx < master.ingIds.length; idIdx++) {
+            if (map[master.ingIds[idIdx]]) return false;
+          }
+        }
+      }
+
+      var visibleIngs = getVisibleIngredients(menuObj);
+      if (visibleIngs.length === 0 || menuObj.maxMix === 0) {
+        return true;
+      }
+
+      for (var i = 0; i < visibleIngs.length; i++) {
+        var ing = visibleIngs[i];
+        var isOut = false;
+        if (map[ing.id]) isOut = true;
+        if (Array.isArray(ing.includes)) {
+          for (var k = 0; k < ing.includes.length; k++) {
+            if (map[ing.includes[k]]) isOut = true;
+          }
+        }
+        if (ing.requires && map[ing.requires]) isOut = true;
+        if (!isOut) return true;
       }
       return false;
     }
@@ -2493,11 +2717,10 @@
         if (raw) {
           var parsed = JSON.parse(raw);
           adminConfig.shopClosed = Boolean(parsed.shopClosed);
-          adminConfig.closedReason = parsed.closedReason || "ขออภัยในความไม่สะดวก ร้านปิดรับออเดอร์ชั่วคราวจ้า";
-          adminConfig.shopTitle = parsed.shopTitle || "ร้านยายแต้ม";
+          adminConfig.closedReason = (typeof parsed.closedReason === "string") ? parsed.closedReason : DEFAULT_CLOSED_REASON;
           adminConfig.password = parsed.password || "admin";
           adminConfig.disabledMenus = parsed.disabledMenus || {};
-          adminConfig.disabledMenuIngredients = parsed.disabledMenuIngredients || {};
+          adminConfig.disabledIngredients = parsed.disabledIngredients || {};
           adminConfig.menuNames = parsed.menuNames || {};
           adminConfig.kaicheekOverride = (typeof parsed.kaicheekOverride === "boolean") ? parsed.kaicheekOverride : null;
         }
@@ -2518,7 +2741,7 @@
 
     function applyShopClosedUI() {
       var titleEl = document.getElementById('shopTitle');
-      if (titleEl) titleEl.innerText = adminConfig.shopTitle || "ร้านยายแต้ม";
+      if (titleEl) titleEl.innerText = "ร้านยายแต้ม";
 
       var closedBanner = document.getElementById('shopClosedBanner');
       var closedMsg = document.getElementById('shopClosedMsgText');
@@ -2529,7 +2752,11 @@
       var promoSec = document.getElementById('promoCarousel');
 
       if (adminConfig.shopClosed) {
-        if (closedMsg) closedMsg.innerText = adminConfig.closedReason || "ขออภัยในความไม่สะดวก ร้านปิดรับออเดอร์ชั่วคราวจ้า";
+        var reasonText = (adminConfig.closedReason || "").trim();
+        if (closedMsg) {
+          closedMsg.innerText = reasonText;
+          closedMsg.style.display = reasonText ? 'block' : 'none';
+        }
         if (closedBanner) closedBanner.style.display = 'block';
         if (customerSec) customerSec.style.display = 'none';
         if (browserSec) browserSec.style.display = 'none';
@@ -2587,17 +2814,26 @@
       if (adminConfig.shopClosed) {
         btn.innerText = "ปิดร้านชั่วคราว";
         btn.className = "admin-toggle-btn is-closed";
-        hint.innerText = "ลูกค้าจะไม่สามารถกดสั่งอาหารได้ชั่วคราวจ้า";
+        hint.innerText = "ลูกค้าจะไม่สามารถกดสั่งอาหารได้ชั่วคราว";
       } else {
         btn.innerText = "เปิดร้านอยู่";
         btn.className = "admin-toggle-btn is-open";
-        hint.innerText = "ร้านเปิดรับออเดอร์ตามปกติจ้า";
+        hint.innerText = "ร้านเปิดรับออเดอร์ตามปกติ";
       }
     }
 
     function toggleAdminShopClosed() {
       adminConfig.shopClosed = !adminConfig.shopClosed;
       updateAdminShopToggleUI();
+    }
+
+    // ปุ่มล้างข้อความแจ้งปิดร้าน (ข้อ 4: ล้างแล้วช่องว่างเลย ไม่เด้งกลับมาคำเดิม)
+    function clearAdminClosedReason() {
+      var inp = document.getElementById('adminClosedReasonInput');
+      if (inp) {
+        inp.value = "";
+        inp.focus();
+      }
     }
 
     function updateAdminKaicheekToggleUI() {
@@ -2608,11 +2844,11 @@
       if (active) {
         btn.innerText = "เปิดขายไก่ฉีกอยู่";
         btn.className = "admin-toggle-btn is-open";
-        hint.innerText = "วันนี้มีไก่ฉีก (ซ่อนเนื้อสด/เนื้อเปื่อยอัตโนมัติจ้า)";
+        hint.innerText = "วันนี้มีไก่ฉีก (ซ่อนเนื้อสด/เนื้อเปื่อยอัตโนมัติ)";
       } else {
         btn.innerText = "ปิดไก่ฉีกวันนี้";
         btn.className = "admin-toggle-btn is-closed";
-        hint.innerText = "วันนี้ไม่มีไก่ฉีก (เปิดเนื้อสด/เนื้อเปื่อยให้สั่งจ้า)";
+        hint.innerText = "วันนี้ไม่มีไก่ฉีก (เปิดเนื้อสด/เนื้อเปื่อยให้สั่ง)";
       }
     }
 
@@ -2637,42 +2873,56 @@
       updateAdminKaicheekToggleUI();
     }
 
-    // ซิงก์สถานะวัตถุดิบเดียวกันในทุกเมนูในหน้าหลังบ้านทันที (ข้อ 1)
-    function onAdminIngredientToggle(changedChk) {
-      var ingId = changedChk.getAttribute('data-ing-id');
-      var isChecked = changedChk.checked;
-      var relatedIds = getRelatedIngredientIds(ingId);
-
-      var allIngChecks = document.querySelectorAll('#adminMenuListContainer .admin-ing-chip input[type="checkbox"]');
-      for (var i = 0; i < allIngChecks.length; i++) {
-        var targetIngId = allIngChecks[i].getAttribute('data-ing-id');
-        if (relatedIds.indexOf(targetIngId) !== -1) {
-          allIngChecks[i].checked = isChecked;
+    // ซิงก์กลุ่มวัตถุดิบกับกลุ่มเมนูอัตโนมัติ (ข้อ 2)
+    function syncAdminMenusFromIngredients() {
+      var tempDisabledIngs = {};
+      var ingChecks = document.querySelectorAll('#adminIngredientGroupContainer input[type="checkbox"]');
+      for (var i = 0; i < ingChecks.length; i++) {
+        if (!ingChecks[i].checked) {
+          var idsStr = ingChecks[i].getAttribute('data-ing-ids') || "";
+          var ids = idsStr.split(',');
+          for (var j = 0; j < ids.length; j++) {
+            if (ids[j]) tempDisabledIngs[ids[j]] = true;
+          }
         }
       }
 
-      // ตรวจสอบแต่ละเมนู: ถ้าวัตถุดิบทั้งหมดของเมนูนั้นถูกปิดจนหมด ให้สลับปุ่มเมนูเป็น "ปิดเมนู" อัตโนมัติ (หรือเปิดคืนเมื่อมีวัตถุดิบ)
       var cards = document.querySelectorAll('#adminMenuListContainer .admin-menu-card');
       for (var c = 0; c < cards.length; c++) {
-        var cardIngs = cards[c].querySelectorAll('.admin-ing-chip input[type="checkbox"]');
-        if (cardIngs.length === 0) continue;
-        var anyAvailable = false;
-        for (var k = 0; k < cardIngs.length; k++) {
-          if (cardIngs[k].checked) {
-            anyAvailable = true;
+        var menuId = cards[c].getAttribute('data-menu-id');
+        var menuObj = null;
+        for (var m = 0; m < MENU_LIST.length; m++) {
+          if (MENU_LIST[m].id === menuId) {
+            menuObj = MENU_LIST[m];
             break;
           }
         }
+        if (!menuObj) continue;
+
+        var hasIngLeft = hasAnyAvailableIngredientForMenu(menuObj, tempDisabledIngs);
         var toggleBtn = cards[c].querySelector('.admin-toggle-btn');
-        if (toggleBtn) {
-          if (!anyAvailable) {
+        var autoNote = cards[c].querySelector('.admin-menu-auto-note');
+
+        if (!hasIngLeft) {
+          if (toggleBtn) {
             toggleBtn.setAttribute('data-closed', '1');
-            toggleBtn.innerText = 'ปิดเมนู';
+            toggleBtn.setAttribute('data-auto-closed', '1');
+            toggleBtn.innerText = 'ปิดเมนู (วัตถุดิบหมด)';
             toggleBtn.className = 'admin-toggle-btn is-closed';
-          } else if (isChecked) {
+          }
+          if (autoNote) {
+            autoNote.style.display = 'block';
+            autoNote.innerText = 'วัตถุดิบของเมนูนี้ถูกปิดหมด เมนูจึงปิดอัตโนมัติ';
+          }
+        } else {
+          if (toggleBtn && toggleBtn.getAttribute('data-auto-closed') === '1') {
             toggleBtn.setAttribute('data-closed', '0');
+            toggleBtn.removeAttribute('data-auto-closed');
             toggleBtn.innerText = 'เปิดขาย';
             toggleBtn.className = 'admin-toggle-btn is-open';
+          }
+          if (autoNote) {
+            autoNote.style.display = 'none';
           }
         }
       }
@@ -2701,8 +2951,37 @@
       updateAdminShopToggleUI();
       updateAdminKaicheekToggleUI();
       document.getElementById('adminClosedReasonInput').value = adminConfig.closedReason || "";
-      document.getElementById('adminShopTitleInput').value = adminConfig.shopTitle || "ร้านยายแต้ม";
       document.getElementById('adminNewPassInput').value = adminConfig.password || "admin";
+
+      var ingContainer = document.getElementById('adminIngredientGroupContainer');
+      ingContainer.innerHTML = "";
+      var disabledIngs = adminConfig.disabledIngredients || {};
+
+      for (var g = 0; g < MASTER_INGREDIENTS.length; g++) {
+        var mIng = MASTER_INGREDIENTS[g];
+        var isAvailable = true;
+        for (var k = 0; k < mIng.ingIds.length; k++) {
+          if (disabledIngs[mIng.ingIds[k]]) {
+            isAvailable = false;
+            break;
+          }
+        }
+
+        var chipLabel = document.createElement('label');
+        chipLabel.className = 'admin-ing-chip';
+
+        var chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.checked = isAvailable;
+        chk.setAttribute('data-ing-ids', mIng.ingIds.join(','));
+        chk.onchange = function() {
+          syncAdminMenusFromIngredients();
+        };
+
+        chipLabel.appendChild(chk);
+        chipLabel.appendChild(document.createTextNode(" " + mIng.label));
+        ingContainer.appendChild(chipLabel);
+      }
 
       var container = document.getElementById('adminMenuListContainer');
       container.innerHTML = "";
@@ -2714,6 +2993,7 @@
 
         var card = document.createElement('div');
         card.className = 'admin-menu-card';
+        card.setAttribute('data-menu-id', m.id);
 
         var topRow = document.createElement('div');
         topRow.className = 'admin-menu-row-top';
@@ -2734,6 +3014,7 @@
           var menuId = this.getAttribute('data-menu-id');
           var nextClosed = this.getAttribute('data-closed') !== "1";
           this.setAttribute('data-closed', nextClosed ? "1" : "0");
+          this.removeAttribute('data-auto-closed');
           this.innerText = nextClosed ? "ปิดเมนู" : "เปิดขาย";
           this.className = 'admin-toggle-btn ' + (nextClosed ? 'is-closed' : 'is-open');
 
@@ -2748,47 +3029,17 @@
           }
         };
 
+        var autoNote = document.createElement('div');
+        autoNote.className = 'admin-menu-auto-note';
+
         topRow.appendChild(inp);
         topRow.appendChild(toggleBtn);
         card.appendChild(topRow);
-
-        // ปุ่มกรอบสี่เหลี่ยมติ๊กสีเขียวแบบเดียวกับรูปที่ 1 (เขียว = มีของ, ไม่ติ๊ก = หมด)
-        var visibleIngs = getVisibleIngredients(m);
-        if (visibleIngs.length > 0 && m.maxMix !== 0) {
-          var ingWrap = document.createElement('div');
-          ingWrap.className = 'admin-ing-wrap';
-          var menuDisabledIngs = (adminConfig.disabledMenuIngredients && adminConfig.disabledMenuIngredients[m.id]) || {};
-
-          for (var g = 0; g < visibleIngs.length; g++) {
-            var ing = visibleIngs[g];
-            if (ing.singleSelect) continue;
-
-            var isAvailable = !menuDisabledIngs[ing.id];
-            var chipLabel = document.createElement('label');
-            chipLabel.className = 'admin-ing-chip';
-
-            var chk = document.createElement('input');
-            chk.type = 'checkbox';
-            chk.checked = isAvailable;
-            chk.setAttribute('data-menu-id', m.id);
-            chk.setAttribute('data-ing-id', ing.id);
-            chk.onchange = function() {
-              onAdminIngredientToggle(this);
-            };
-
-            chipLabel.appendChild(chk);
-            chipLabel.appendChild(document.createTextNode(" " + ing.label));
-            ingWrap.appendChild(chipLabel);
-          }
-
-          if (ingWrap.children.length > 0) {
-            card.appendChild(ingWrap);
-          }
-        }
-
+        card.appendChild(autoNote);
         container.appendChild(card);
       }
 
+      syncAdminMenusFromIngredients();
       document.getElementById('adminImgGuideList').innerText = buildAdminImageGuideText();
       document.getElementById('adminPanelModal').style.display = 'flex';
     }
@@ -2798,18 +3049,17 @@
     }
 
     function saveAdminSettings() {
-      adminConfig.closedReason = document.getElementById('adminClosedReasonInput').value.trim() || "ขออภัยในความไม่สะดวก ร้านปิดรับออเดอร์ชั่วคราวจ้า";
-      adminConfig.shopTitle = document.getElementById('adminShopTitleInput').value.trim() || "ร้านยายแต้ม";
+      adminConfig.closedReason = document.getElementById('adminClosedReasonInput').value.trim();
       var newPass = document.getElementById('adminNewPassInput').value.trim();
       if (newPass) adminConfig.password = newPass;
 
       var nameInputs = document.querySelectorAll('#adminMenuListContainer .admin-menu-name-input');
       var toggleBtns = document.querySelectorAll('#adminMenuListContainer .admin-toggle-btn');
-      var ingChecks = document.querySelectorAll('#adminMenuListContainer .admin-ing-chip input[type="checkbox"]');
+      var ingChecks = document.querySelectorAll('#adminIngredientGroupContainer input[type="checkbox"]');
 
       adminConfig.menuNames = {};
       adminConfig.disabledMenus = {};
-      adminConfig.disabledMenuIngredients = {};
+      adminConfig.disabledIngredients = {};
 
       for (var i = 0; i < nameInputs.length; i++) {
         var mId = nameInputs[i].getAttribute('data-menu-id');
@@ -2833,13 +3083,14 @@
       }
 
       for (var c = 0; c < ingChecks.length; c++) {
-        var cMenuId = ingChecks[c].getAttribute('data-menu-id');
-        var cIngId = ingChecks[c].getAttribute('data-ing-id');
         if (!ingChecks[c].checked) {
-          if (!adminConfig.disabledMenuIngredients[cMenuId]) {
-            adminConfig.disabledMenuIngredients[cMenuId] = {};
+          var idsStr = ingChecks[c].getAttribute('data-ing-ids') || "";
+          var ids = idsStr.split(',');
+          for (var g = 0; g < ids.length; g++) {
+            if (ids[g]) {
+              adminConfig.disabledIngredients[ids[g]] = true;
+            }
           }
-          adminConfig.disabledMenuIngredients[cMenuId][cIngId] = true;
         }
       }
 
@@ -2851,17 +3102,16 @@
         renderIngredientOptions(selectedMenuObj);
         updateDynamicMenuPreview();
       }
-      showThaiAlert("บันทึกการตั้งค่าหลังบ้านเรียบร้อยจ้า");
+      showThaiAlert("บันทึกการตั้งค่าหลังบ้านเรียบร้อย");
     }
 
     function resetAdminConfig() {
       adminConfig = {
         shopClosed: false,
-        closedReason: "ขออภัยในความไม่สะดวก ร้านปิดรับออเดอร์ชั่วคราวจ้า",
-        shopTitle: "ร้านยายแต้ม",
+        closedReason: DEFAULT_CLOSED_REASON,
         password: "admin",
         disabledMenus: {},
-        disabledMenuIngredients: {},
+        disabledIngredients: {},
         menuNames: {},
         kaicheekOverride: null
       };
@@ -2957,6 +3207,8 @@
     // ==================== ตรวจสอบสถานะเมนู & สุ่มเมนูวนไปเรื่อยๆ ====================
     function isMenuEnabledByAdmin(menuObj) {
       if (!menuObj) return false;
+      if (!hasAnyAvailableIngredientForMenu(menuObj)) return false;
+
       if (menuObj.id === "noodle-kaicheek") {
         if (adminConfig.kaicheekOverride === false) return false;
         if (adminConfig.kaicheekOverride === true) return true;
@@ -3765,7 +4017,6 @@
       }
     }
 
-    // เมื่อเลือกรูปแบบการสั่ง (ทานที่ร้าน / กลับบ้าน) เลื่อนหัวข้อมาอยู่กลางจอ (ข้อ 5)
     function onOrderTypeChange() {
       hideInlineNotice('orderTypeInlineNotice');
       updateTakeawayPackVisibility();
@@ -3786,6 +4037,22 @@
     function onPortionSizeChange() {
       hideInlineNotice('sizeInlineNotice');
       scrollElementToCenter('sizeSection');
+    }
+
+    // ปรับจำนวนในหน้าเลือกเมนู (ข้อ 8)
+    function updateFormQtyUI() {
+      var disp = document.getElementById('formQtyDisplay');
+      var minusBtn = document.getElementById('btnFormQtyMinus');
+      if (disp) disp.innerText = currentQty;
+      if (minusBtn) minusBtn.disabled = currentQty <= 1;
+    }
+
+    function changeFormQty(delta) {
+      var next = currentQty + delta;
+      if (next < 1) return;
+      currentQty = next;
+      updateFormQtyUI();
+      scrollElementToCenter('qtySelectorSection');
     }
 
     function updateEditModeUI() {
@@ -3908,6 +4175,7 @@
         if (selectedIngs[0] && selectedIngs[0].img) {
           pushUnique(selectedIngs[0].img);
         }
+        pushUnique(menuObj.defaultImg);
         return candidates;
       }
 
@@ -3921,6 +4189,7 @@
         pushUnique("images/" + menuObj.imgPrefix + "-" + selectedIngs[1].id + "-" + selectedIngs[0].id + ".jpeg");
       }
 
+      pushUnique(menuObj.defaultImg);
       return candidates;
     }
 
@@ -4403,9 +4672,13 @@
           (isLastClosed && inCartCount === 0 ? ' is-last-selected' : '') +
           (!availableToday ? ' unavailable-day' : '');
         card.setAttribute('data-menu-name', item.name);
-        card.onclick = (function(name) {
-          return function() { selectMenu(name); };
-        })(item.name);
+
+        // ถ้าเมนูหมดหรือยังไม่ถึงวันขาย ให้กดไม่ได้เฉยๆ ไม่ต้องเด้งแจ้งเตือน (ข้อ 9)
+        if (availableToday) {
+          card.onclick = (function(name) {
+            return function() { selectMenu(name); };
+          })(item.name);
+        }
 
         if (!enabledByAdmin) {
           var closedBadge = document.createElement('span');
@@ -4414,12 +4687,11 @@
           card.appendChild(closedBadge);
         } else if (Array.isArray(item.allowedDays) && item.allowedDays.length > 0) {
           var badge = document.createElement('span');
-          badge.className = 'menu-day-badge';
-          badge.innerText = availableToday ? (item.activeDayBadge || "พิเศษวันนี้") : (item.dayTagLabel || "เฉพาะบางวัน");
+          badge.className = 'menu-day-badge is-mcd-yellow';
+          badge.innerText = availableToday ? (item.activeDayBadge || "เฉพาะ จ.-อ.") : (item.dayTagLabel || "เฉพาะ จ.-อ.");
           card.appendChild(badge);
         }
 
-        // แสดงป้ายบนการ์ดเมนู (ถ้าเลือกไว้ในตะกร้าแล้วขึ้นป้ายสีเขียวแบบรูปที่ 3)
         if (!selectedMenuObj && inCartCount > 0) {
           var cartBadge = document.createElement('span');
           cartBadge.className = 'menu-cart-badge';
@@ -4476,6 +4748,7 @@
 
     function clearAllOptionSelections() {
       currentQty = 1;
+      updateFormQtyUI();
       currentPreviewImgUrl = "";
       document.getElementById('note').value = "";
       hideAllInlineNotices();
@@ -4506,7 +4779,6 @@
       }
     }
 
-    // กลับไปหน้าเลือกเมนูหลัก (ข้อ 2 และข้อ 4)
     function deselectMenuToInitial(scrollToPreviousCard, clearLastHighlight) {
       if (clearLastHighlight) {
         lastClosedMenuName = "";
@@ -4559,16 +4831,6 @@
       }
     }
 
-    function scrollPageToCard(menuName) {
-      var cards = document.querySelectorAll('#menuGrid .menu-card');
-      for (var i = 0; i < cards.length; i++) {
-        if (cards[i].getAttribute('data-menu-name') === menuName) {
-          cards[i].scrollIntoView({ behavior: 'smooth', block: 'center' });
-          break;
-        }
-      }
-    }
-
     function openMenuCustomization(targetObj, isEditMode) {
       selectedMenuObj = targetObj;
       lastClosedMenuName = targetObj ? targetObj.name : "";
@@ -4581,6 +4843,8 @@
       setTopSectionsHidden(true);
 
       document.getElementById('menuSubOptions').style.display = 'block';
+      // ซ่อนตะกร้าสินค้าชั่วคราวระหว่างกำลังเลือกเมนู (ข้อ 8)
+      renderCart();
 
       renderIngredientOptions(selectedMenuObj);
       renderNoodleOptions(selectedMenuObj);
@@ -4618,14 +4882,8 @@
       var targetObj = findMenuByName(name);
       if (!targetObj) return;
 
-      if (!isMenuEnabledByAdmin(targetObj)) {
-        showInlineNotice('menuBrowserNotice', 'เมนู "' + targetObj.name.replace(/\n/g, "") + '" ปิดให้บริการชั่วคราวจ้า', 'menuBrowserNotice');
-        return;
-      }
-
+      // หากไม่ตรงวันขายหรือหมด ให้กดไม่ได้เฉยๆ ไม่ต้องเด้งแจ้งเตือน (ข้อ 9)
       if (!isMenuAvailableToday(targetObj)) {
-        scrollPageToCard(targetObj.name);
-        showInlineNotice('menuBrowserNotice', 'เมนู "' + targetObj.name.replace(/\n/g, "") + '" เปิดขายเฉพาะวันจันทร์ และวันอังคาร เท่านั้นจ้า', 'menuBrowserNotice');
         return;
       }
 
@@ -4717,6 +4975,7 @@
 
       document.getElementById('note').value = (item.note && item.note !== "-") ? item.note : "";
       currentQty = item.qty || 1;
+      updateFormQtyUI();
 
       updateDynamicMenuPreview();
       renderCart();
@@ -4735,18 +4994,30 @@
       renderCart();
     }
 
+    // ปุ่มล้างตะกร้าทั้งหมด (ข้อ 10)
+    function clearAllCartItems() {
+      if (cartItems.length === 0) return;
+      cartItems = [];
+      editingCartIndex = -1;
+      persistCart();
+      renderMenuGrid();
+      renderCart();
+    }
+
+    // ปุ่ม - กดต่ำสุดได้แค่ 1 (หากต้องการเอาออกให้กดปุ่ม "ลบ") (ข้อ 5)
     function updateCartItemQty(index, delta) {
       if (!cartItems[index]) return;
-      var nextQty = (cartItems[index].qty || 1) + delta;
+      var currentItemQty = cartItems[index].qty || 1;
+      var nextQty = currentItemQty + delta;
 
-      if (nextQty <= 0) {
-        removeCartItem(index);
+      if (nextQty < 1) {
         return;
       }
 
       cartItems[index].qty = nextQty;
       if (editingCartIndex === index) {
         currentQty = nextQty;
+        updateFormQtyUI();
       }
 
       persistCart();
@@ -4853,7 +5124,6 @@
       return detailParts.join(" | ");
     }
 
-    // พอกดเพิ่มลงตะกร้าแล้ว เด้งกลับไปหน้าเมนูหลักพร้อมขึ้นป้ายบนการ์ด (ข้อ 2 และข้อ 4)
     function addToCart() {
       hideAllInlineNotices();
       if (!selectedMenuObj) {
@@ -4863,7 +5133,6 @@
 
       if (!isMenuAvailableToday(selectedMenuObj)) {
         deselectMenuToInitial(true, true);
-        showInlineNotice('menuBrowserNotice', 'เมนูนี้ไม่พร้อมให้บริการในขณะนี้จ้า', 'menuBrowserNotice');
         return;
       }
 
@@ -4913,6 +5182,8 @@
       var portionSize = (hasSize && sizeEl) ? sizeEl.value : "ธรรมดา";
 
       var composedMenuName = computeComposedDishName(selectedMenuObj, selectedIngs);
+      var imgCandidates = resolveStrictPreviewImageCandidates(selectedMenuObj, selectedIngs);
+      var primaryImg = currentPreviewImgUrl || (imgCandidates.length > 0 ? imgCandidates[0] : selectedMenuObj.defaultImg);
 
       var kapraoVegs = [];
       if (selectedMenuObj.isKaprao) {
@@ -4952,7 +5223,8 @@
         hasSize: hasSize,
         portionSize: portionSize,
         orderType: orderType,
-        takeawayExtras: takeawayExtras
+        takeawayExtras: takeawayExtras,
+        previewImg: primaryImg
       };
 
       var menuLabel = buildMenuBaseLabel(itemParams);
@@ -4970,6 +5242,7 @@
         menuLabel: menuLabel,
         menu: menuLabel,
         note: noteText,
+        previewImg: primaryImg,
         options: itemParams
       };
 
@@ -4988,6 +5261,7 @@
 
         if (duplicateIdx !== -1) {
           cartItems[duplicateIdx].qty = (cartItems[duplicateIdx].qty || 1) + currentQty;
+          cartItems[duplicateIdx].previewImg = primaryImg;
           cartItems.splice(editingCartIndex, 1);
         } else {
           cartItems[editingCartIndex] = newItemObj;
@@ -5010,6 +5284,7 @@
           cartItems[existingIndex].menu = menuLabel;
           cartItems[existingIndex].detail = detailLabel;
           cartItems[existingIndex].signature = itemSignature;
+          cartItems[existingIndex].previewImg = primaryImg;
           cartItems[existingIndex].options = itemParams;
         } else {
           cartItems.push(newItemObj);
@@ -5028,9 +5303,28 @@
       return total;
     }
 
+    function resolveCartItemImage(item) {
+      if (item.previewImg) return item.previewImg;
+      if (item.options && item.options.previewImg) return item.options.previewImg;
+      var targetObj = null;
+      if (item.options && item.options.menuId) {
+        for (var m = 0; m < MENU_LIST.length; m++) {
+          if (MENU_LIST[m].id === item.options.menuId) {
+            targetObj = MENU_LIST[m];
+            break;
+          }
+        }
+      }
+      if (!targetObj) {
+        targetObj = findMenuByName(item.baseMenu || item.menu);
+      }
+      return targetObj ? targetObj.defaultImg : "";
+    }
+
     function renderCart() {
       var cartBox = document.getElementById('cartBox');
-      if (cartItems.length === 0) {
+      // ซ่อนตะกร้าสินค้าเมื่อไม่มีรายการ หรือกำลังอยู่ในหน้าเลือก/ปรุงเมนู (ข้อ 8)
+      if (cartItems.length === 0 || selectedMenuObj) {
         cartBox.style.display = 'none';
         return;
       }
@@ -5047,13 +5341,24 @@
         var displayTitle = item.menuLabel || item.menu;
         var hasNote = item.note && item.note.trim() !== "" && item.note.trim() !== "-";
         var noteHTML = hasNote ? "<div class='cart-item-note'>หมายเหตุ: " + item.note + "</div>" : "";
+        var minusDisabledAttr = qtyNum <= 1 ? " disabled" : "";
+        var thumbSrc = resolveCartItemImage(item);
+        var shortAlt = item.baseMenu || displayTitle;
 
         var div = document.createElement('div');
         div.className = 'cart-item' + (editingCartIndex === i ? ' is-editing' : '');
+
+        var thumbHTML = thumbSrc
+          ? "<img src='" + thumbSrc + "' alt='" + shortAlt + "' onerror=\"this.parentNode.innerHTML='<span class=\\'cart-item-thumb-fallback\\'>" + shortAlt + "</span>'\">"
+          : "<span class='cart-item-thumb-fallback'>" + shortAlt + "</span>";
+
         div.innerHTML =
-          "<div class='cart-item-info'>" +
-            "<strong>" + (i + 1) + ". " + displayTitle + "</strong>" +
-            noteHTML +
+          "<div class='cart-item-top'>" +
+            "<div class='cart-item-thumb'>" + thumbHTML + "</div>" +
+            "<div class='cart-item-info'>" +
+              "<strong>" + (i + 1) + ". " + displayTitle + "</strong>" +
+              noteHTML +
+            "</div>" +
           "</div>" +
           "<div class='cart-item-footer'>" +
             "<div class='cart-item-actions'>" +
@@ -5061,7 +5366,7 @@
               "<button type='button' class='btn-delete-cart' onclick='removeCartItem(" + i + ")'>ลบ</button>" +
             "</div>" +
             "<div class='cart-qty-controls'>" +
-              "<button type='button' class='btn-cart-qty' onclick='updateCartItemQty(" + i + ", -1)' aria-label='ลดจำนวน'>−</button>" +
+              "<button type='button' class='btn-cart-qty' onclick='updateCartItemQty(" + i + ", -1)' aria-label='ลดจำนวน'" + minusDisabledAttr + ">−</button>" +
               "<span class='cart-qty-num'>" + qtyNum + "</span>" +
               "<button type='button' class='btn-cart-qty plus' onclick='updateCartItemQty(" + i + ", 1)' aria-label='เพิ่มจำนวน'>+</button>" +
             "</div>" +
@@ -5299,7 +5604,7 @@
     function openConfirmOrderModal() {
       hideAllInlineNotices();
       if (adminConfig.shopClosed) {
-        showThaiAlert(adminConfig.closedReason || "ขณะนี้ปิดรับออเดอร์ชั่วคราวจ้า");
+        showThaiAlert((adminConfig.closedReason || "").trim() || "ขณะนี้ปิดรับออเดอร์ชั่วคราว");
         return;
       }
 
