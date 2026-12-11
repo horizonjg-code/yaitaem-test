@@ -1603,6 +1603,37 @@
       background: #fff0f0;
       color: #d93025;
     }
+    .admin-kitchen-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 102, 204, 0.25);
+      background: #eef5ff;
+      color: #0066cc;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: inherit;
+      text-decoration: none;
+    }
+    .admin-kitchen-btn:active {
+      background: #dceaff;
+    }
+    .kitchen-status-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #06C755;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    .kitchen-status-dot.is-offline {
+      background: #d93025;
+    }
     .admin-ing-wrap {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -2024,7 +2055,36 @@
           </div>
         </div>
 
-        <!-- 2. กลุ่มวัตถุดิบ + ปุ่ม เปิดทั้งหมด / ปิดทั้งหมด -->
+        <!-- 2. เปิด/ปิด การเชื่อมต่อ Telegram -->
+        <div class="admin-card-sec">
+          <div class="admin-row-between">
+            <div>
+              <div class="admin-sec-label" style="margin-bottom:2px;">เชื่อมต่อแจ้งเตือน Telegram</div>
+              <div class="sub-hint" id="adminTelegramStatusHint">ส่งแจ้งเตือนออเดอร์เข้า Telegram</div>
+            </div>
+            <button type="button" id="adminTelegramToggleBtn" class="admin-toggle-btn is-open" onclick="toggleAdminTelegram()">เปิดเชื่อมต่อ</button>
+          </div>
+        </div>
+
+        <!-- 3. สถานะอาหาร (เชื่อมต่อจอครัว) -->
+        <div class="admin-card-sec">
+          <div class="admin-row-between">
+            <div>
+              <div class="admin-sec-label" style="margin-bottom:2px;">สถานะอาหาร · จอครัว</div>
+              <div class="sub-hint" id="adminKitchenConnHint"><span class="kitchen-status-dot" id="kitchenStatusDot"></span>เชื่อมต่อจอครัวเรียลไทม์แล้ว</div>
+            </div>
+            <button type="button" class="admin-kitchen-btn" onclick="openKitchenScreen()">
+              เปิดจอครัว
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <line x1="10" y1="14" x2="21" y2="3"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- 4. กลุ่มวัตถุดิบ + ปุ่ม เปิดทั้งหมด / ปิดทั้งหมด -->
         <div class="admin-card-sec">
           <div class="admin-row-between" style="margin-bottom:4px;">
             <div class="admin-sec-label" style="margin:0;">กลุ่มวัตถุดิบ</div>
@@ -2036,19 +2096,19 @@
           <div id="adminIngredientGroupContainer" class="admin-ing-wrap"></div>
         </div>
 
-        <!-- 3. รายการเมนูทั้งหมด -->
+        <!-- 5. รายการเมนูทั้งหมด -->
         <div class="admin-card-sec">
           <div class="admin-sec-label" style="margin-bottom:4px;">รายการเมนูทั้งหมด</div>
           <div id="adminMenuListContainer"></div>
         </div>
 
-        <!-- 4. คู่มือชื่อไฟล์รูปภาพสำหรับอัปโหลดเพิ่ม -->
+        <!-- 6. คู่มือชื่อไฟล์รูปภาพสำหรับอัปโหลดเพิ่ม -->
         <div class="admin-card-sec">
           <div class="admin-sec-label">ชื่อไฟล์รูปภาพในโฟลเดอร์ images/</div>
           <div id="adminImgGuideList" class="admin-img-guide"></div>
         </div>
 
-        <!-- 5. รหัสผ่านหลังบ้าน -->
+        <!-- 7. รหัสผ่านหลังบ้าน -->
         <div class="admin-card-sec">
           <div class="admin-sec-label">รหัสผ่านหลังบ้าน</div>
           <input type="text" id="adminNewPassInput" class="admin-menu-name-input" placeholder="รหัสผ่านหลังบ้าน">
@@ -2063,7 +2123,8 @@
 
   <script>
     var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzkvyDA_DmR77QLnwnXOC7-gEKd02AUkTiyqyTHqf3v7lS-rwPawmgYTsE-WQ8h77ygVQ/exec";
-        var FIREBASE_DB_URL = "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app";
+    var FIREBASE_DB_URL = "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app";
+    var KITCHEN_SCREEN_URL = "https://horizonjg-code.github.io/yaitaem-test/kitchen.html";
 
     var PROMO_BANNERS = [
       { src: "images/promo-banner-1.jpeg", targetMenu: "" },
@@ -2594,6 +2655,7 @@
     var adminConfig = {
       shopClosed: false,
       closedReason: DEFAULT_CLOSED_REASON,
+      telegramEnabled: true,
       password: "admin",
       disabledMenus: {},
       disabledDishVariants: {},
@@ -2604,6 +2666,7 @@
 
     var draftAdminState = {
       shopClosed: false,
+      telegramEnabled: true,
       kaicheekOverride: null
     };
 
@@ -2868,7 +2931,6 @@
       return false;
     }
 
-    // ไม่ลบรายการเนื้อสด/เนื้อเปื่อยออก แต่ส่งคืนทั้งหมดเพื่อแสดงแบบจางๆ
     function getVisibleIngredients(menuObj) {
       if (!menuObj || !Array.isArray(menuObj.ingredients)) return [];
       return menuObj.ingredients.slice();
@@ -2929,6 +2991,7 @@
       var prevSerialized = JSON.stringify({
         shopClosed: adminConfig.shopClosed,
         closedReason: adminConfig.closedReason,
+        telegramEnabled: adminConfig.telegramEnabled,
         disabledMenus: adminConfig.disabledMenus,
         disabledDishVariants: adminConfig.disabledDishVariants,
         disabledIngredients: adminConfig.disabledIngredients,
@@ -2937,6 +3000,7 @@
 
       adminConfig.shopClosed = Boolean(parsed.shopClosed);
       adminConfig.closedReason = (parsed.closedReason && String(parsed.closedReason).trim()) ? String(parsed.closedReason).trim() : DEFAULT_CLOSED_REASON;
+      adminConfig.telegramEnabled = (typeof parsed.telegramEnabled === "boolean") ? parsed.telegramEnabled : true;
       if (parsed.password) adminConfig.password = String(parsed.password);
       adminConfig.disabledMenus = parsed.disabledMenus || {};
       adminConfig.disabledDishVariants = parsed.disabledDishVariants || {};
@@ -2949,6 +3013,7 @@
       var nextSerialized = JSON.stringify({
         shopClosed: adminConfig.shopClosed,
         closedReason: adminConfig.closedReason,
+        telegramEnabled: adminConfig.telegramEnabled,
         disabledMenus: adminConfig.disabledMenus,
         disabledDishVariants: adminConfig.disabledDishVariants,
         disabledIngredients: adminConfig.disabledIngredients,
@@ -2983,6 +3048,51 @@
       try {
         localStorage.setItem(ADMIN_CONFIG_KEY, JSON.stringify(adminConfig));
       } catch (e) {}
+    }
+
+    function syncAdminConfigToFirebase() {
+      if (typeof FIREBASE_DB_URL === "undefined" || FIREBASE_DB_URL.indexOf("http") !== 0) return;
+      fetch(FIREBASE_DB_URL + "/settings.json", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          shopClosed: Boolean(adminConfig.shopClosed),
+          closedReason: adminConfig.closedReason || DEFAULT_CLOSED_REASON,
+          telegramEnabled: Boolean(adminConfig.telegramEnabled),
+          disabledMenus: adminConfig.disabledMenus || {},
+          disabledDishVariants: adminConfig.disabledDishVariants || {},
+          disabledIngredients: adminConfig.disabledIngredients || {},
+          kaicheekOverride: adminConfig.kaicheekOverride,
+          updatedAt: adminConfig.updatedAt || Date.now()
+        })
+      }).catch(function() {});
+    }
+
+    function checkKitchenFirebaseStatus() {
+      var dot = document.getElementById('kitchenStatusDot');
+      var hint = document.getElementById('adminKitchenConnHint');
+      if (!hint) return;
+      if (typeof FIREBASE_DB_URL === "undefined" || FIREBASE_DB_URL.indexOf("http") !== 0) {
+        if (dot) dot.classList.add('is-offline');
+        hint.innerHTML = '<span class="kitchen-status-dot is-offline"></span>ไม่ได้ตั้งค่าลิงก์ Firebase';
+        return;
+      }
+      hint.innerHTML = '<span class="kitchen-status-dot"></span>กำลังตรวจสอบการเชื่อมต่อจอครัว...';
+      fetch(FIREBASE_DB_URL + "/.json?shallow=true")
+        .then(function(res) {
+          if (res.ok) {
+            hint.innerHTML = '<span class="kitchen-status-dot"></span>เชื่อมต่อจอครัวเรียลไทม์แล้ว';
+          } else {
+            hint.innerHTML = '<span class="kitchen-status-dot is-offline"></span>เชื่อมต่อจอครัวขัดข้อง (' + res.status + ')';
+          }
+        })
+        .catch(function() {
+          hint.innerHTML = '<span class="kitchen-status-dot is-offline"></span>ไม่สามารถเชื่อมต่อจอครัวได้';
+        });
+    }
+
+    function openKitchenScreen() {
+      window.open(KITCHEN_SCREEN_URL, '_blank', 'noopener');
     }
 
     function syncAdminConfigFromServer() {
@@ -3112,13 +3222,13 @@
       draftAdminState.shopClosed = !draftAdminState.shopClosed;
       updateAdminShopToggleUI();
 
-      // บันทึกสถานะเปิด/ปิดร้านทันที โดยเปิดหน้าต่างตั้งค่าค้างไว้และไม่มีป๊อปอัพ
       var reasonVal = document.getElementById('adminClosedReasonInput').value.trim();
       adminConfig.closedReason = reasonVal || DEFAULT_CLOSED_REASON;
       adminConfig.shopClosed = Boolean(draftAdminState.shopClosed);
       adminConfig.updatedAt = Date.now();
 
       saveAdminConfigToStorage();
+      syncAdminConfigToFirebase();
       applyShopClosedUI();
 
       sendPayloadWithTimeout({
@@ -3127,6 +3237,39 @@
       }, 15000).catch(function() {});
 
       showSaveToast(adminConfig.shopClosed ? "บันทึกสถานะ: ปิดร้านชั่วคราว" : "บันทึกสถานะ: เปิดร้านรับออเดอร์");
+    }
+
+    function updateAdminTelegramToggleUI() {
+      var btn = document.getElementById('adminTelegramToggleBtn');
+      var hint = document.getElementById('adminTelegramStatusHint');
+      if (!btn || !hint) return;
+      if (draftAdminState.telegramEnabled) {
+        btn.innerText = "เปิดเชื่อมต่อ";
+        btn.className = "admin-toggle-btn is-open";
+        hint.innerText = "ส่งแจ้งเตือนออเดอร์เข้า Telegram ตามปกติ";
+      } else {
+        btn.innerText = "ปิดเชื่อมต่อ";
+        btn.className = "admin-toggle-btn is-closed";
+        hint.innerText = "งดส่งข้อความแจ้งเตือนเข้า Telegram ชั่วคราว";
+      }
+    }
+
+    function toggleAdminTelegram() {
+      draftAdminState.telegramEnabled = !draftAdminState.telegramEnabled;
+      updateAdminTelegramToggleUI();
+
+      adminConfig.telegramEnabled = Boolean(draftAdminState.telegramEnabled);
+      adminConfig.updatedAt = Date.now();
+
+      saveAdminConfigToStorage();
+      syncAdminConfigToFirebase();
+
+      sendPayloadWithTimeout({
+        action: "save_admin_config",
+        adminConfig: adminConfig
+      }, 15000).catch(function() {});
+
+      showSaveToast(adminConfig.telegramEnabled ? "เปิดการเชื่อมต่อ Telegram แล้ว" : "ปิดการเชื่อมต่อ Telegram แล้ว");
     }
 
     function updateAdminKaicheekVisibilityInModal(kaicheekActive) {
@@ -3230,9 +3373,13 @@
 
     function openAdminPanelModal() {
       draftAdminState.shopClosed = Boolean(adminConfig.shopClosed);
+      draftAdminState.telegramEnabled = (typeof adminConfig.telegramEnabled === "boolean") ? adminConfig.telegramEnabled : true;
       draftAdminState.kaicheekOverride = adminConfig.kaicheekOverride;
 
       updateAdminShopToggleUI();
+      updateAdminTelegramToggleUI();
+      checkKitchenFirebaseStatus();
+
       var currentReason = (adminConfig.closedReason || "").trim();
       document.getElementById('adminClosedReasonInput').value = currentReason || DEFAULT_CLOSED_REASON;
       document.getElementById('adminNewPassInput').value = adminConfig.password || "admin";
@@ -3367,6 +3514,7 @@
       if (newPass) adminConfig.password = newPass;
 
       adminConfig.shopClosed = Boolean(draftAdminState.shopClosed);
+      adminConfig.telegramEnabled = Boolean(draftAdminState.telegramEnabled);
       adminConfig.kaicheekOverride = draftAdminState.kaicheekOverride;
       adminConfig.updatedAt = Date.now();
 
@@ -3412,6 +3560,7 @@
       }
 
       saveAdminConfigToStorage();
+      syncAdminConfigToFirebase();
 
       sendPayloadWithTimeout({
         action: "save_admin_config",
@@ -3428,7 +3577,6 @@
         }
       }
 
-      // บันทึกแล้วขึ้นแถบแจ้งเตือน โดยเปิดหน้าต่างตั้งค่าค้างไว้
       applyShopClosedUI();
       showSaveToast("บันทึกการตั้งค่าเรียบร้อย");
     }
@@ -4581,10 +4729,11 @@
             var prevChecked = document.querySelectorAll('input[name="ingredientChoice"]:checked');
             for (var p = 0; p < prevChecked.length; p++) {
               if (prevChecked[p] === changedInput) continue;
-              if (prevChecked[p].getAttribute('data-extra-side') === "1") continue;
-              var prevGroup = prevChecked[p].getAttribute('data-group') || "";
-              if (!changedGroup || prevGroup !== changedGroup) {
-                prevChecked[p].checked = false;
+              if (prevChecked[p].getAttribute('data-extra-side') !== "1") {
+                var prevGroup = prevChecked[p].getAttribute('data-group') || "";
+                if (!changedGroup || prevGroup !== changedGroup) {
+                  prevChecked[p].checked = false;
+                }
               }
             }
 
@@ -5605,7 +5754,6 @@
         floatingBtn.style.display = 'inline-flex';
       }
 
-      // เวลาเข้าไปเลือก/ปรุงในเมนู ไม่ต้องแสดงกล่องตะกร้าด้านล่าง (ใช้ไอคอนสีเหลืองมุมขวาล่างแทน)
       if (selectedMenuObj) {
         cartBox.style.display = 'none';
         return;
@@ -5888,6 +6036,7 @@
         deviceId: currentBatch.deviceId || getOrCreateDeviceId(),
         orderDate: currentBatch.orderDate || getTodayDateKey(),
         customer: currentBatch.customer,
+        telegramEnabled: (typeof currentBatch.telegramEnabled === "boolean") ? currentBatch.telegramEnabled : Boolean(adminConfig.telegramEnabled),
         items: currentBatch.items
       }, 25000)
       .then(function() {
@@ -5999,6 +6148,7 @@
       var itemsToSend = cartItems.slice();
       var sentTotalItems = getTotalItems(itemsToSend);
       var batchId = "ord_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+      var isTelegramOn = Boolean(adminConfig.telegramEnabled);
 
       for (var i = 0; i < itemsToSend.length; i++) {
         var displayTitle = itemsToSend[i].menuLabel || itemsToSend[i].menu;
@@ -6039,7 +6189,8 @@
           });
         }
       }
-          // ส่งบิลขึ้น Firebase เข้าจอครัวทันที
+
+      // ส่งบิลขึ้น Firebase เข้าจอครัวทันที
       if (typeof FIREBASE_DB_URL !== "undefined" && FIREBASE_DB_URL.indexOf("http") === 0) {
         fetch(FIREBASE_DB_URL + "/orders/" + batchId + ".json", {
           method: "PUT",
@@ -6051,17 +6202,20 @@
             createdAt: Date.now(),
             time: timeStr,
             customer: customer,
+            telegramEnabled: isTelegramOn,
             items: itemsToSend
           }),
           keepalive: true
         }).catch(function(err) { console.error(err); });
       }
+
       var queue = getPendingQueue();
       queue.push({
         batchId: batchId,
         deviceId: getOrCreateDeviceId(),
         orderDate: todayKey,
         customer: customer,
+        telegramEnabled: isTelegramOn,
         items: itemsToSend,
         attempts: 0
       });
