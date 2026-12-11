@@ -5004,6 +5004,12 @@
     }
 
     function filterCategory(cat, btnEl) {
+      var keepScrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
+      var grid = document.getElementById('menuGrid');
+      if (grid) {
+        grid.style.minHeight = grid.offsetHeight + 'px';
+      }
+
       currentCategory = cat;
       hideInlineNotice('menuBrowserNotice');
       var btns = document.querySelectorAll('.cat-btn');
@@ -5012,6 +5018,14 @@
       }
       if (btnEl) btnEl.classList.add('active');
       renderMenuGrid();
+
+      window.scrollTo({ top: keepScrollY, behavior: 'auto' });
+      requestAnimationFrame(function() {
+        if (grid) {
+          grid.style.minHeight = '';
+        }
+        window.scrollTo({ top: keepScrollY, behavior: 'auto' });
+      });
     }
 
     function clearAllOptionSelections() {
