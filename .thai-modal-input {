@@ -25,7 +25,7 @@
       --radius-sm: 10px;
     }
 
-- { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
     html, body {
       overflow-x: hidden;
@@ -1433,7 +1433,9 @@
       white-space: pre-line;
     }
     .thai-modal-input {
+      display: block;
       width: 100%;
+      max-width: 100%;
       padding: 11px 13px;
       border: 1.5px solid var(--border);
       border-radius: 12px;
