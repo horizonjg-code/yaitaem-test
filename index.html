@@ -1048,7 +1048,7 @@
       font-weight: 800;
     }
 
-    /* ตะกร้าสินค้า (แสดงตั้งแต่เข้าเว็บ) */
+    /* ตะกร้าสินค้า (แสดงตั้งแต่เข้าเว็บ เริ่มที่ 0 รายการ และซ่อนขณะปรุงเมนู) */
     .cart-box {
       margin-top: 20px; background: #ffffff; border: 2px solid var(--accent-dark);
       border-radius: var(--radius-md); padding: 14px; display: block;
@@ -1873,7 +1873,7 @@
       <button type="button" id="cancelEditBtn" class="btn-cancel-edit" onclick="deselectMenuToInitial(true, false)">ยกเลิกการแก้ไข</button>
     </div>
 
-    <!-- ตะกร้าสินค้า (แสดงตั้งแต่เข้าหน้าเว็บ เริ่มที่ 0 รายการ) -->
+    <!-- ตะกร้าสินค้า (แสดงตั้งแต่เข้าหน้าเว็บ เริ่มที่ 0 รายการ และซ่อนขณะเข้าไปปรุงเมนู) -->
     <div id="cartBox" class="cart-box">
       <div class="cart-title">
         <span>ตะกร้าสินค้า</span>
@@ -2080,7 +2080,7 @@
           { id: "tab", label: "ตับ", img: "images/kaprao-tab.jpeg" },
           { id: "kai", label: "ไก่", img: "images/kaprao-kai.jpeg" },
           { id: "neuasap", label: "เนื้อสับ", img: "images/kaprao-neuasap.jpeg" },
-          { id: "neuapuey", label: "เนื้อเปื่อย", img: "images/kaprao-neuapuey.jpeg" },
+          { id: "neuapuey", label: "เนื้อเปื่อย", hideWhenKaicheekActive: true, img: "images/kaprao-neuapuey.jpeg" },
           { id: "kung", label: "กุ้ง", group: "seafood", img: "images/kaprao-kung.jpeg" },
           { id: "muk", label: "ปลาหมึก", group: "seafood", img: "images/kaprao-muk.jpeg" },
           { id: "pladuk", label: "ปลาดุก", img: "images/kaprao-pladuk.jpeg" },
@@ -2612,7 +2612,7 @@
     var currentPreviewImgUrl = "";
     var adminSyncTimer = null;
 
-    // ==================== ข้อ 3: ปุ่มรีเฟรชโหลดหน้าเว็บใหม่ทั้งหน้า (Hard Reload) คงตะกร้าและประวัติไว้ครบ ====================
+    // ==================== ปุ่มรีเฟรชโหลดหน้าเว็บใหม่ทั้งหน้า (Hard Reload) คงตะกร้าและประวัติไว้ครบ ====================
     function refreshAppCachePreserveCart() {
       var btn = document.getElementById('btnRefreshCache');
       if (btn) {
@@ -2621,13 +2621,11 @@
         btn.classList.add('is-spinning');
       }
 
-      // 1. บันทึกตะกร้า ชื่อผู้สั่ง/โต๊ะ ประวัติการสั่ง และคิวออเดอร์ไว้ใน localStorage ให้ครบก่อนรีโหลด
       persistCart();
       saveCustomerState();
       persistAllHistory();
       saveAdminConfigToStorage();
 
-      // 2. ล้าง Cache Storage และบังคับโหลดหน้าเว็บใหม่ทั้งหน้าแบบข้ามแคช (Hard Reload)
       var doHardReload = function() {
         try {
           var url = new URL(window.location.href);
@@ -3089,6 +3087,26 @@
       updateAdminShopToggleUI();
     }
 
+    function updateAdminKaicheekVisibilityInModal(kaicheekActive) {
+      var ingChips = document.querySelectorAll('#adminIngredientGroupContainer .admin-ing-chip');
+      for (var i = 0; i < ingChips.length; i++) {
+        var inp = ingChips[i].querySelector('input');
+        var ids = inp ? (inp.getAttribute('data-ing-ids') || '') : '';
+        if (ids === 'neuasod' || ids === 'neuapuey') {
+          ingChips[i].style.display = kaicheekActive ? 'none' : 'inline-flex';
+        }
+      }
+
+      var menuChips = document.querySelectorAll('#adminMenuListContainer .admin-menu-chip');
+      for (var j = 0; j < menuChips.length; j++) {
+        var mInp = menuChips[j].querySelector('input');
+        var ingId = mInp ? (mInp.getAttribute('data-ing-id') || '') : '';
+        if (ingId === 'neuasod' || ingId === 'neuapuey') {
+          menuChips[j].style.display = kaicheekActive ? 'none' : 'inline-flex';
+        }
+      }
+    }
+
     function syncAdminDraftMenusFromIngredients() {
       var tempDisabledIngs = {};
       var ingChecks = document.querySelectorAll('#adminIngredientGroupContainer input[type="checkbox"]');
@@ -3198,6 +3216,7 @@
                 menuChecks[m].checked = nextActive;
               }
             }
+            updateAdminKaicheekVisibilityInModal(nextActive);
           };
         } else {
           chk.setAttribute('data-ing-ids', mIng.ingIds.join(','));
@@ -3252,11 +3271,13 @@
             var menuId = this.getAttribute('data-menu-id');
             this.removeAttribute('data-auto-closed');
             if (menuId === "noodle-kaicheek") {
-              draftAdminState.kaicheekOverride = this.checked;
+              var nextActive = this.checked;
+              draftAdminState.kaicheekOverride = nextActive;
               var kaicheekIngChk = document.querySelector('#adminIngredientGroupContainer input[data-is-kaicheek="1"]');
               if (kaicheekIngChk) {
-                kaicheekIngChk.checked = this.checked;
+                kaicheekIngChk.checked = nextActive;
               }
+              updateAdminKaicheekVisibilityInModal(nextActive);
             }
           };
 
@@ -3272,6 +3293,7 @@
       }
 
       syncAdminDraftMenusFromIngredients();
+      updateAdminKaicheekVisibilityInModal(isKaicheekActiveToday());
       document.getElementById('adminImgGuideList').innerText = buildAdminImageGuideText();
       document.getElementById('adminPanelModal').style.display = 'flex';
     }
@@ -3382,6 +3404,7 @@
           menuChecks[m].checked = true;
         }
       }
+      updateAdminKaicheekVisibilityInModal(defaultKaicheekToday);
     }
 
     function clearAllAdminDraftSelections() {
@@ -3394,6 +3417,7 @@
         menuChecks[j].checked = false;
       }
       draftAdminState.kaicheekOverride = false;
+      updateAdminKaicheekVisibilityInModal(false);
     }
 
     // ==================== ระบบเลือกโต๊ะ 1-6 + พิมพ์ชื่อ ====================
@@ -4202,7 +4226,6 @@
         return baseTitle;
       }
 
-      // แยกวัตถุดิบหลัก กับ ข้าวเปล่าเสริม (isExtraSide)
       var mainIngs = selectedIngs.filter(function(x) { return !x.isExtraSide; });
       var sideIngs = selectedIngs.filter(function(x) { return Boolean(x.isExtraSide); });
       var sideSuffix = sideIngs.length > 0 ? (" + " + sideIngs.map(function(s) { return s.label; }).join(" + ")) : "";
@@ -4474,7 +4497,6 @@
       var isSingleBtn = changedInput.getAttribute('data-single') === "1";
       var isExtraSide = changedInput.getAttribute('data-extra-side') === "1";
 
-      // ถ้าเป็นตัวเลือกเสริม (เช่น + ข้าวเปล่า) สามารถติ๊กเปิด/ปิดร่วมกับวัตถุดิบหลักได้อิสระ
       if (!isExtraSide) {
         if (maxMix === 1 || isSingleBtn) {
           if (changedInput.checked) {
@@ -4967,6 +4989,9 @@
     }
 
     function jumpToCartBox() {
+      if (selectedMenuObj) {
+        deselectMenuToInitial(false, false);
+      }
       var cartEl = document.getElementById('cartBox');
       if (cartEl && cartEl.style.display !== 'none') {
         cartEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -5160,7 +5185,6 @@
       window.scrollTo({ top: keepScrollY, behavior: 'auto' });
     }
 
-    // ข้อ 1: แก้ไขเวลาเพิ่ม/ลดจำนวนในตะกร้าหลักไม่ให้หน้าเด้งขึ้นไปหน้าเมนู
     function updateCartItemQty(index, delta, ev) {
       if (ev) {
         ev.preventDefault();
@@ -5479,7 +5503,6 @@
       return targetObj ? targetObj.defaultImg : "";
     }
 
-    // ข้อ 2: ตะกร้าขึ้นตลอดเวลาตั้งแต่เข้าหน้าเว็บ เห็นจำนวนเป็น 0 ตั้งแต่แรกก่อนสั่ง
     function renderCart() {
       var cartBox = document.getElementById('cartBox');
       var floatingBtn = document.getElementById('floatingCartBtn');
@@ -5496,13 +5519,20 @@
         return;
       }
 
-      cartBox.style.display = 'block';
       var totalItems = getTotalItems(cartItems);
 
       if (floatingBtn && floatingCountEl) {
         floatingCountEl.innerText = String(totalItems);
         floatingBtn.style.display = 'inline-flex';
       }
+
+      // เวลาเข้าไปเลือก/ปรุงในเมนู ไม่ต้องแสดงกล่องตะกร้าด้านล่าง (ใช้ไอคอนสีเหลืองมุมขวาล่างแทน)
+      if (selectedMenuObj) {
+        cartBox.style.display = 'none';
+        return;
+      }
+
+      cartBox.style.display = 'block';
 
       if (cartItems.length === 0) {
         document.getElementById('cartCount').innerText = "0";
@@ -5520,7 +5550,7 @@
       if (clearCartBtn) clearCartBtn.style.display = 'inline-block';
       if (submitBtn) {
         submitBtn.style.display = 'block';
-        submitBtn.innerText = "ส่งออเดอร์เข้าครัว (" + totalItems + " รายการ)";
+        submitBtn.innerText = "ส่งออเดอร์เข้าครัว";
       }
 
       listEl.innerHTML = "";
@@ -5847,7 +5877,6 @@
         var unitWord = getItemUnitWord(item);
         var hasNote = item.note && item.note.trim() !== "" && item.note.trim() !== "-";
 
-        // ข้อ 5: ตรวจสอบรายการก่อนส่ง เอา ทานที่ร้าน หรือ กลับบ้าน ไว้ท้ายสุด
         var coreTitle = item.dishCoreLabel || "";
         var orderTypeEnd = item.orderTypeSuffix || "";
         if (!coreTitle) {
