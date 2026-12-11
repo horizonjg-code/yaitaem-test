@@ -478,7 +478,6 @@
       font-size: 14px; font-weight: 600; color: var(--text-secondary); line-height: 1.3;
       padding: 10px; white-space: pre-line; word-break: keep-all;
     }
-    /* ชื่อเมนูบนการ์ด บังคับ 1 บรรทัดไม่ล้น */
     .menu-card-name {
       padding: 7px 6px; font-size: 14.5px; font-weight: 600;
       text-align: center; color: var(--text-primary); line-height: 1.25;
@@ -609,7 +608,6 @@
       padding: 1px 8px;
       border-radius: 999px;
     }
-    /* ชื่อเมนูในกล่องพรีวิว บังคับบรรทัดเดียวและย่อขนาดตามความยาว */
     .selected-preview-title {
       font-size: 17px;
       font-weight: 700;
@@ -935,7 +933,7 @@
       font-size: 13px;
     }
 
-    /* แถวปรับจำนวนจาน/กล่อง ระหว่างเลือกเมนู */
+    /* แถวปรับจำนวนจาน/ชาม ระหว่างเลือกเมนู */
     .qty-selector-row {
       display: flex;
       align-items: center;
@@ -1050,7 +1048,7 @@
       font-weight: 800;
     }
 
-    /* ตะกร้าสินค้า (แสดงตั้งแต่เริ่มต้น ข้อ 3) */
+    /* ตะกร้าสินค้า (แสดงตั้งแต่เข้าเว็บ) */
     .cart-box {
       margin-top: 20px; background: #ffffff; border: 2px solid var(--accent-dark);
       border-radius: var(--radius-md); padding: 14px; display: block;
@@ -1852,9 +1850,9 @@
         <input type="text" id="note" class="note-compact" placeholder="เช่น ไม่ใส่ผัก, แยกน้ำ" onfocus="scrollElementToCenter('noteSection')">
       </div>
 
-      <!-- แถบปรับจำนวนจาน/กล่อง ระหว่างเลือกเมนู -->
+      <!-- แถบปรับจำนวนจาน/ชาม ระหว่างเลือกเมนู (ข้อ 1) -->
       <div class="qty-selector-row" id="qtySelectorSection">
-        <span class="qty-selector-label">จำนวน (จาน / กล่อง)</span>
+        <span class="qty-selector-label">จำนวน (จาน/ชาม)</span>
         <div class="qty-controls-box">
           <button type="button" id="btnFormQtyMinus" class="btn-qty-step" onclick="changeFormQty(-1)" aria-label="ลดจำนวน" disabled>−</button>
           <span id="formQtyDisplay" class="qty-step-value">1</span>
@@ -1866,12 +1864,12 @@
       <button type="button" id="cancelEditBtn" class="btn-cancel-edit" onclick="deselectMenuToInitial(true, false)">ยกเลิกการแก้ไข</button>
     </div>
 
-    <!-- ตะกร้าสินค้า (แสดงตั้งแต่เข้าเว็บ ข้อ 3) -->
+    <!-- ตะกร้าสินค้า (แสดงตั้งแต่เข้าเว็บ ข้อ 1, 3) -->
     <div id="cartBox" class="cart-box">
       <div class="cart-title">
         <span>ตะกร้าสินค้า</span>
         <div class="cart-header-right">
-          <span class="cart-total-badge"><span id="cartCount">0</span> จาน/กล่อง</span>
+          <span class="cart-total-badge"><span id="cartCount">0</span> จาน/ชาม</span>
           <button type="button" id="btnClearCart" class="btn-clear-cart" onclick="clearAllCartItems()" style="display: none;">ล้างตะกร้า</button>
         </div>
       </div>
@@ -1892,7 +1890,7 @@
 
         <div id="historyBox" class="history-box">
           <div class="history-title">
-            <span>ส่งเข้าครัวแล้ว (<span id="orderCount">0</span> จาน/กล่อง)</span>
+            <span>ส่งเข้าครัวแล้ว (<span id="orderCount">0</span> จาน/ชาม)</span>
             <span class="history-date-tag" id="historyDateTag">วันนี้</span>
           </div>
           <div id="historyList"></div>
@@ -2030,7 +2028,7 @@
     var DEFAULT_NOODLES = ["เส้นหมี่ขาว", "เส้นเล็ก", "เส้นใหญ่", "บะหมี่เหลือง", "เส้นมาม่า", "วุ้นเส้น"];
     var DEFAULT_CLOSED_REASON = "ขออภัยในความไม่สะดวก ร้านปิดรับออเดอร์ชั่วคราว";
 
-    // แยก "หมูชิ้น" กับ "หมูสับ" อิสระจากกันแล้ว (ข้อ 1)
+    // แยก "หมูชิ้น" กับ "หมูสับ" อิสระจากกัน
     var MASTER_INGREDIENTS = [
       { key: "moo", label: "หมูชิ้น", ingIds: ["moo"] },
       { key: "moosap", label: "หมูสับ", ingIds: ["moosap"] },
@@ -2048,7 +2046,7 @@
       { key: "kaiyeowma", label: "ไข่เยี่ยวม้า", ingIds: ["kaiyeowma"] }
     ];
 
-    // ฐานข้อมูลเมนูหลัก
+    // ฐานข้อมูลเมนูหลัก (เพิ่มหมูชิ้นในกะเพรา, ไข่เจียวไม่ต้องเลือกย่อย, ผัดไทยเลือกได้ 1 อย่าง ข้อ 2)
     var MENU_LIST = [
       // ================= หมวดข้าว / ตามสั่ง (แม่ครัว 2) =================
       {
@@ -2069,6 +2067,7 @@
         defaultImg: "images/kaprao-moosap.jpeg",
         ingredients: [
           { id: "moosap", label: "หมูสับ", group: "kaprao_egg_pair", img: "images/kaprao-moosap.jpeg" },
+          { id: "moo", label: "หมูชิ้น", img: "images/kaprao-moo.jpeg" },
           { id: "mookrob", label: "หมูกรอบ", img: "images/kaprao-mookrob.jpeg" },
           { id: "tab", label: "ตับ", img: "images/kaprao-tab.jpeg" },
           { id: "kai", label: "ไก่", img: "images/kaprao-kai.jpeg" },
@@ -2248,14 +2247,8 @@
         condimentType: "rice",
         spicy: false,
         hasSize: true,
-        maxMix: 1,
-        namePattern: "prefix",
-        imgPrefix: "omelet",
-        defaultImg: "images/omelet-moo.jpeg",
-        ingredients: [
-          { id: "moosap", label: "หมูสับ", img: "images/omelet-moo.jpeg" },
-          { id: "plain", label: "ไข่เจียวเปล่า", fullLabel: "ข้าวไข่เจียว", img: "images/omelet-plain.jpeg" }
-        ]
+        maxMix: 0,
+        defaultImg: "images/omelet-moo.jpeg"
       },
       {
         id: "padseeew",
@@ -2330,17 +2323,13 @@
         condimentType: "skip",
         spicy: false,
         hasSize: true,
-        maxMix: 2,
+        maxMix: 1,
         namePattern: "prefix",
         imgPrefix: "padthai",
         defaultImg: "images/padthai-kung.jpeg",
         ingredients: [
-          { id: "kung", label: "กุ้งสด", group: "mix_all", img: "images/padthai-kung.jpeg" },
-          { id: "mookrob", label: "หมูกรอบ", group: "mix_all", img: "images/padthai-mookrob.jpeg" },
-          { id: "ruammit", label: "รวมมิตร", singleSelect: true, wide: true, includes: ["kung", "mookrob"], img: "images/padthai-ruammit.jpeg" }
-        ],
-        specialCombos: [
-          { ids: ["kung", "mookrob"], label: "ผัดไทยรวมมิตร", img: "images/padthai-ruammit.jpeg" }
+          { id: "kung", label: "กุ้งสด", img: "images/padthai-kung.jpeg" },
+          { id: "mookrob", label: "หมูกรอบ", img: "images/padthai-mookrob.jpeg" }
         ]
       },
       {
@@ -2586,7 +2575,7 @@
       kaicheekOverride: null
     };
 
-    // ค่าชั่วคราวในหน้าตั้งค่า (จะยังไม่กระทบหน้าหลักจนกว่าจะกด บันทึกการตั้งค่า ข้อ 2)
+    // ค่าชั่วคราวในหน้าตั้งค่า (จะยังไม่กระทบหน้าหลักจนกว่าจะกด บันทึกการตั้งค่า)
     var draftAdminState = {
       shopClosed: false,
       kaicheekOverride: null
@@ -2929,7 +2918,6 @@
       updateAdminShopToggleUI();
     }
 
-    // ซิงก์ช่องติ๊กในหน้าต่างตั้งค่าเท่านั้น ยังไม่แตะหน้าหลักจนกว่าจะกดบันทึก (ข้อ 2)
     function syncAdminDraftMenusFromIngredients() {
       var tempDisabledIngs = {};
       var ingChecks = document.querySelectorAll('#adminIngredientGroupContainer input[type="checkbox"]');
@@ -3119,7 +3107,6 @@
       document.getElementById('adminPanelModal').style.display = 'none';
     }
 
-    // บันทึกค่าจากหน้าต่างตั้งค่าลง adminConfig และอัปเดตหน้าหลักเฉพาะตอนกดบันทึกเท่านั้น (ข้อ 2)
     function saveAdminSettings() {
       var reasonVal = document.getElementById('adminClosedReasonInput').value.trim();
       adminConfig.closedReason = reasonVal || DEFAULT_CLOSED_REASON;
@@ -3180,7 +3167,6 @@
       showThaiAlert("บันทึกการตั้งค่าหลังบ้านเรียบร้อย");
     }
 
-    // ปุ่ม "เปิดทั้งหมด" ในหน้าตั้งค่า (ปรับเฉพาะในหน้าตั้งค่า รอกดบันทึก ข้อ 2)
     function resetAdminDraftToAllOpen() {
       draftAdminState.shopClosed = false;
       draftAdminState.kaicheekOverride = null;
@@ -3218,7 +3204,6 @@
       }
     }
 
-    // ปุ่ม "ปิดทั้งหมด" ในหน้าตั้งค่า (ปรับเฉพาะในหน้าตั้งค่า รอกดบันทึก ข้อ 2)
     function clearAllAdminDraftSelections() {
       var ingChecks = document.querySelectorAll('#adminIngredientGroupContainer input[type="checkbox"]');
       for (var i = 0; i < ingChecks.length; i++) {
@@ -5270,7 +5255,7 @@
       return targetObj ? targetObj.defaultImg : "";
     }
 
-    // ตะกร้าสินค้าแสดงตั้งแต่เข้าเว็บ + ซ่อนประวัติไว้ด้านในตะกร้า (ข้อ 3)
+    // ตะกร้าสินค้าแสดงตั้งแต่เข้าเว็บ + ซ่อนประวัติไว้ด้านในตะกร้า (ข้อ 1, 3)
     function renderCart() {
       var cartBox = document.getElementById('cartBox');
       var floatingBtn = document.getElementById('floatingCartBtn');
@@ -5315,7 +5300,7 @@
       if (clearCartBtn) clearCartBtn.style.display = 'inline-block';
       if (submitBtn) {
         submitBtn.style.display = 'block';
-        submitBtn.innerText = "ส่งออเดอร์เข้าครัว (" + totalItems + " จาน/กล่อง)";
+        submitBtn.innerText = "ส่งออเดอร์เข้าครัว (" + totalItems + " จาน/ชาม)";
       }
 
       listEl.innerHTML = "";
@@ -5457,8 +5442,8 @@
       var pastDishCount = getTotalItems(pastItems);
       toggleBtn.style.display = 'block';
       toggleBtn.innerText = showPastHistory
-        ? "ซ่อนประวัติวันก่อนหน้า (" + pastDishCount + " จาน/กล่อง)"
-        : "ดูประวัติที่เคยสั่งวันก่อนหน้า (" + pastDishCount + " จาน/กล่อง)";
+        ? "ซ่อนประวัติวันก่อนหน้า (" + pastDishCount + " จาน/ชาม)"
+        : "ดูประวัติที่เคยสั่งวันก่อนหน้า (" + pastDishCount + " จาน/ชาม)";
 
       if (!showPastHistory) {
         pastWrap.style.display = 'none';
@@ -5631,7 +5616,7 @@
       }
 
       var totalItems = getTotalItems(cartItems);
-      document.getElementById('confirmCustomerBadge').innerText = customer + " · รวม " + totalItems + " จาน/กล่อง";
+      document.getElementById('confirmCustomerBadge').innerText = customer + " · รวม " + totalItems + " จาน/ชาม";
 
       var listEl = document.getElementById('confirmOrderList');
       listEl.innerHTML = "";
@@ -5725,7 +5710,7 @@
       resetFormInputs();
       renderCart();
       renderHistory();
-      showThaiAlert("ส่งออเดอร์ " + sentTotalItems + " จาน/กล่อง เข้าครัวเรียบร้อยจ้า");
+      showThaiAlert("ส่งออเดอร์ " + sentTotalItems + " จาน/ชาม เข้าครัวเรียบร้อยจ้า");
 
       flushPendingOrders();
     }
