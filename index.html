@@ -323,6 +323,7 @@
       font-size: 15px;
       background: var(--surface-alt);
       border-radius: var(--radius-md);
+      align-self: start;
     }
 
     /* เมนูยอดฮิต */
@@ -354,12 +355,13 @@
       background: var(--text-primary); color: #fff;
     }
 
-    /* กริดรูปเมนู 1:1 (2 คอลัมน์) เลื่อนไปพร้อมหน้าหลักโดยไม่มีสกอแยก */
+    /* กริดรูปเมนู 1:1 (2 คอลัมน์) */
     .menu-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 8px;
       padding: 2px;
+      align-content: start;
     }
     .menu-card {
       position: relative;
@@ -539,10 +541,30 @@
       color: #047a35;
       font-weight: 700;
     }
-    .chip.is-disabled {
-      opacity: 0.38;
-      pointer-events: none;
+    /* ปุ่มวัตถุดิบที่จางลงแต่ยังกดสลับได้ทันที */
+    .chip.is-dimmed {
+      opacity: 0.45;
       background: #f2f2f7;
+    }
+    /* แสดงวัตถุดิบย่อยที่รวมอยู่ใน "รวมมิตร" หรือ "ทะเล" แบบจางๆ */
+    .chip.is-included-preview {
+      opacity: 0.72;
+      background: #f2fbf6;
+      border: 1.5px dashed rgba(5, 150, 66, 0.55);
+      color: #047a35;
+      font-weight: 600;
+    }
+    .chip.is-included-preview input[type="checkbox"] {
+      background-color: rgba(5, 150, 66, 0.25) !important;
+      border-color: rgba(5, 150, 66, 0.65) !important;
+    }
+    .chip.is-included-preview input[type="checkbox"]::before {
+      content: "";
+      width: 8px;
+      height: 4.5px;
+      border-left: 2px solid #047a35;
+      border-bottom: 2px solid #047a35;
+      transform: rotate(-45deg) translate(0.5px, -0.5px);
     }
     .chip input { 
       margin: 0; accent-color: var(--accent-dark); width: 15px; height: 15px; flex-shrink: 0; 
@@ -841,7 +863,7 @@
       white-space: nowrap;
     }
 
-    /* ประวัติที่ส่งเข้าครัวแล้ว (โทนซอฟต์ลง ไม่แย่งความเด่นจากรายการที่จะสั่ง) */
+    /* ประวัติที่ส่งเข้าครัวแล้ว */
     .history-box {
       margin-top: 18px;
       background: #f9f9fb;
@@ -1518,8 +1540,7 @@
 
     var DEFAULT_NOODLES = ["เส้นหมี่ขาว", "เส้นเล็ก", "เส้นใหญ่", "บะหมี่เหลือง", "เส้นมาม่า", "วุ้นเส้น"];
 
-    // ฐานข้อมูลเมนูหลัก + เพิ่มปุ่มลัด "ทะเล" และ "รวมมิตร" (หมู กุ้ง ปลาหมึก) ในเมนูที่เหมาะสม
-    // singleSelect: true = กดปุ่มนี้ปุ่มเดียวจบ (ไม่มิกซ์เพิ่มกับตัวอื่น)
+    // ฐานข้อมูลเมนูหลัก + includes ในปุ่มลัด "ทะเล" และ "รวมมิตร" เพื่อแสดงวัตถุดิบที่รวมอยู่แบบจางๆ
     var MENU_LIST = [
       // ================= หมวดข้าว / ตามสั่ง (แม่ครัว 2) =================
       {
@@ -1555,8 +1576,8 @@
             requires: "moosap",
             img: "images/kaprao-moosap-kaiyeowma.jpeg"
           },
-          { id: "talay", label: "ทะเล", singleSelect: true, img: "images/kaprao-talay.jpeg" },
-          { id: "ruammit", label: "รวมมิตร", singleSelect: true, img: "images/kaprao-ruammit.jpeg" }
+          { id: "talay", label: "ทะเล", singleSelect: true, includes: ["kung", "muk"], img: "images/kaprao-talay.jpeg" },
+          { id: "ruammit", label: "รวมมิตร", singleSelect: true, includes: ["moosap", "kung", "muk"], img: "images/kaprao-ruammit.jpeg" }
         ],
         specialCombos: [
           { ids: ["moosap", "kaiyeowma"], label: "ข้าวกะเพราหมูสับไข่เยี่ยวม้า", img: "images/kaprao-moosap-kaiyeowma.jpeg" },
@@ -1588,8 +1609,8 @@
           { id: "kung", label: "กุ้ง", group: "seafood", img: "images/prikgaeng-kung.jpeg" },
           { id: "muk", label: "ปลาหมึก", group: "seafood", img: "images/prikgaeng-muk.jpeg" },
           { id: "pladuk", label: "ปลาดุก", img: "images/prikgaeng-pladuk.jpeg" },
-          { id: "talay", label: "ทะเล", singleSelect: true, img: "images/prikgaeng-talay.jpeg" },
-          { id: "ruammit", label: "รวมมิตร", singleSelect: true, img: "images/prikgaeng-ruammit.jpeg" }
+          { id: "talay", label: "ทะเล", singleSelect: true, includes: ["kung", "muk"], img: "images/prikgaeng-talay.jpeg" },
+          { id: "ruammit", label: "รวมมิตร", singleSelect: true, includes: ["moo", "kung", "muk"], img: "images/prikgaeng-ruammit.jpeg" }
         ],
         specialCombos: [
           { ids: ["kung", "muk"], label: "ข้าวผัดพริกแกงทะเล", img: "images/prikgaeng-talay.jpeg" }
@@ -1618,8 +1639,8 @@
           { id: "kai", label: "ไก่", img: "images/prikpao-kai.jpeg" },
           { id: "kung", label: "กุ้ง", group: "seafood", img: "images/prikpao-kung.jpeg" },
           { id: "muk", label: "ปลาหมึก", group: "seafood", img: "images/prikpao-muk.jpeg" },
-          { id: "talay", label: "ทะเล", singleSelect: true, img: "images/prikpao-talay.jpeg" },
-          { id: "ruammit", label: "รวมมิตร", singleSelect: true, img: "images/prikpao-ruammit.jpeg" }
+          { id: "talay", label: "ทะเล", singleSelect: true, includes: ["kung", "muk"], img: "images/prikpao-talay.jpeg" },
+          { id: "ruammit", label: "รวมมิตร", singleSelect: true, includes: ["moo", "kung", "muk"], img: "images/prikpao-ruammit.jpeg" }
         ],
         specialCombos: [
           { ids: ["kung", "muk"], label: "ข้าวผัดพริกเผาทะเล", img: "images/prikpao-talay.jpeg" }
@@ -1648,8 +1669,8 @@
           { id: "kung", label: "กุ้ง", group: "seafood", img: "images/khaopad-kung.jpeg" },
           { id: "muk", label: "ปลาหมึก", group: "seafood", img: "images/khaopad-muk.jpeg" },
           { id: "naem", label: "แหนม", img: "images/khaopad-naem.jpeg" },
-          { id: "talay", label: "ทะเล", singleSelect: true, img: "images/khaopad-talay.jpeg" },
-          { id: "ruammit", label: "รวมมิตร", singleSelect: true, img: "images/khaopad-ruammit.jpeg" }
+          { id: "talay", label: "ทะเล", singleSelect: true, includes: ["kung", "muk"], img: "images/khaopad-talay.jpeg" },
+          { id: "ruammit", label: "รวมมิตร", singleSelect: true, includes: ["moo", "kung", "muk"], img: "images/khaopad-ruammit.jpeg" }
         ],
         specialCombos: [
           { ids: ["kung", "muk"], label: "ข้าวผัดทะเล", img: "images/khaopad-talay.jpeg" }
@@ -1679,8 +1700,8 @@
           { id: "kai", label: "ไก่", img: "images/garlic-kai.jpeg" },
           { id: "kung", label: "กุ้ง", group: "seafood", img: "images/garlic-kung.jpeg" },
           { id: "muk", label: "หมึก", group: "seafood", img: "images/garlic-muk.jpeg" },
-          { id: "talay", label: "ทะเล", singleSelect: true, img: "images/garlic-talay.jpeg" },
-          { id: "ruammit", label: "รวมมิตร", singleSelect: true, img: "images/garlic-ruammit.jpeg" }
+          { id: "talay", label: "ทะเล", singleSelect: true, includes: ["kung", "muk"], img: "images/garlic-talay.jpeg" },
+          { id: "ruammit", label: "รวมมิตร", singleSelect: true, includes: ["moo", "kung", "muk"], img: "images/garlic-ruammit.jpeg" }
         ],
         specialCombos: [
           { ids: ["kung", "muk"], label: "ข้าวทะเลทอดกระเทียม", img: "images/garlic-talay.jpeg" }
@@ -1708,8 +1729,8 @@
           { id: "moo", label: "หมูชิ้น", group: "pork", img: "images/kana-moo.jpeg" },
           { id: "kai", label: "ไก่", img: "images/kana-kai.jpeg" },
           { id: "kung", label: "กุ้ง", img: "images/kana-kung.jpeg" },
-          { id: "talay", label: "ทะเล", singleSelect: true, img: "images/kana-talay.jpeg" },
-          { id: "ruammit", label: "รวมมิตร", singleSelect: true, img: "images/kana-ruammit.jpeg" }
+          { id: "talay", label: "ทะเล", singleSelect: true, includes: ["kung"], img: "images/kana-talay.jpeg" },
+          { id: "ruammit", label: "รวมมิตร", singleSelect: true, includes: ["moo", "kung"], img: "images/kana-ruammit.jpeg" }
         ],
         tags: "คะน้า ผัดผัก หมูกรอบ หมูชิ้น ไก่ กุ้ง ทะเล รวมมิตร ราดข้าว"
       },
@@ -1757,8 +1778,8 @@
           { id: "kai", label: "ไก่", img: "images/padseeew-kai.jpeg" },
           { id: "kung", label: "กุ้ง", group: "mix_all", img: "images/padseeew-kung.jpeg" },
           { id: "muk", label: "ปลาหมึก", group: "mix_all", img: "images/padseeew-muk.jpeg" },
-          { id: "talay", label: "ทะเล", singleSelect: true, img: "images/padseeew-talay.jpeg" },
-          { id: "ruammit", label: "รวมมิตร", singleSelect: true, img: "images/padseeew-ruammit.jpeg" }
+          { id: "talay", label: "ทะเล", singleSelect: true, includes: ["kung", "muk"], img: "images/padseeew-talay.jpeg" },
+          { id: "ruammit", label: "รวมมิตร", singleSelect: true, includes: ["moo", "kung", "muk"], img: "images/padseeew-ruammit.jpeg" }
         ],
         specialCombos: [
           { ids: ["kung", "muk"], label: "ผัดซีอิ๊วทะเล", img: "images/padseeew-talay.jpeg" },
@@ -1788,8 +1809,8 @@
           { id: "moo", label: "หมู", group: "mix_all", img: "images/radna-moo.jpeg" },
           { id: "kung", label: "กุ้ง", group: "mix_all", img: "images/radna-kung.jpeg" },
           { id: "muk", label: "ปลาหมึก", group: "mix_all", img: "images/radna-muk.jpeg" },
-          { id: "talay", label: "ทะเล", singleSelect: true, img: "images/radna-talay.jpeg" },
-          { id: "ruammit", label: "รวมมิตร", singleSelect: true, img: "images/radna-ruammit.jpeg" }
+          { id: "talay", label: "ทะเล", singleSelect: true, includes: ["kung", "muk"], img: "images/radna-talay.jpeg" },
+          { id: "ruammit", label: "รวมมิตร", singleSelect: true, includes: ["moo", "kung", "muk"], img: "images/radna-ruammit.jpeg" }
         ],
         specialCombos: [
           { ids: ["kung", "muk"], label: "ราดหน้าทะเล", img: "images/radna-talay.jpeg" },
@@ -1817,7 +1838,7 @@
         ingredients: [
           { id: "kung", label: "กุ้งสด", group: "mix_all", img: "images/padthai-kung.jpeg" },
           { id: "mookrob", label: "หมูกรอบ", group: "mix_all", img: "images/padthai-mookrob.jpeg" },
-          { id: "ruammit", label: "รวมมิตร", singleSelect: true, wide: true, img: "images/padthai-ruammit.jpeg" }
+          { id: "ruammit", label: "รวมมิตร", singleSelect: true, wide: true, includes: ["kung", "mookrob"], img: "images/padthai-ruammit.jpeg" }
         ],
         specialCombos: [
           { ids: ["kung", "mookrob"], label: "ผัดไทยรวมมิตร", img: "images/padthai-ruammit.jpeg" }
@@ -1846,8 +1867,8 @@
           { id: "moo", label: "หมู", group: "mix_all", img: "images/suki-dry-moo.jpeg" },
           { id: "kung", label: "กุ้ง", group: "mix_all", img: "images/suki-dry-kung.jpeg" },
           { id: "muk", label: "ปลาหมึก", group: "mix_all", img: "images/suki-dry-muk.jpeg" },
-          { id: "talay", label: "ทะเล", singleSelect: true, img: "images/suki-dry-talay.jpeg" },
-          { id: "ruammit", label: "รวมมิตร", singleSelect: true, img: "images/suki-dry-ruammit.jpeg" }
+          { id: "talay", label: "ทะเล", singleSelect: true, includes: ["kung", "muk"], img: "images/suki-dry-talay.jpeg" },
+          { id: "ruammit", label: "รวมมิตร", singleSelect: true, includes: ["moo", "kung", "muk"], img: "images/suki-dry-ruammit.jpeg" }
         ],
         specialCombos: [
           { ids: ["kung", "muk"], label: "{BASE}ทะเล", img: "images/suki-dry-talay.jpeg" },
@@ -2074,7 +2095,7 @@
       password: "admin",
       disabledMenus: {},
       menuNames: {},
-      kaicheekOverride: null // null = อัตโนมัติตามวัน จ.-อ., true = บังคับเปิดไก่ฉีกวันนี้, false = บังคับปิดไก่ฉีกวันนี้
+      kaicheekOverride: null
     };
 
     var selectedTable = "";
@@ -2093,7 +2114,6 @@
     var isFlushingQueue = false;
     var currentPreviewImgUrl = "";
 
-    // ตรวจสอบว่าวันนี้ไก่ฉีกมะระเปิดขายอยู่หรือไม่ (รวมสวิตช์ในตั้งค่าหลังบ้าน)
     function isKaicheekActiveToday() {
       var kaicheekMenu = null;
       for (var i = 0; i < MENU_LIST.length; i++) {
@@ -2253,7 +2273,6 @@
         delete adminConfig.disabledMenus["noodle-kaicheek"];
       }
 
-      // อัปเดตปุ่มของเมนูไก่ฉีกในรายการด้านล่างให้สอดคล้องกัน
       var menuToggleBtns = document.querySelectorAll('#adminMenuListContainer .admin-toggle-btn');
       for (var i = 0; i < menuToggleBtns.length; i++) {
         if (menuToggleBtns[i].getAttribute('data-menu-id') === "noodle-kaicheek") {
@@ -2999,6 +3018,7 @@
       renderHistory();
     }
 
+    // ==================== ระบบค้นหาและจัดลำดับความตรง ====================
     function normalizeThaiText(str) {
       if (!str) return "";
       var s = str.toLowerCase().trim();
@@ -3076,22 +3096,38 @@
       return (lastMatch - firstMatch) <= query.length + 2;
     }
 
-    function isMenuMatch(item, rawKeyword) {
-      if (!rawKeyword) return true;
+    // คะแนนความตรง: 0 = ไม่ตรง, 3 = ตรงในชื่อเมนูหลัก, 2 = ตรงในชื่อวัตถุดิบ/รูปแบบจาน, 1 = ตรงในแท็ก/คำค้นเพิ่มเติม
+    function getMenuMatchScore(item, rawKeyword) {
+      if (!rawKeyword) return 1;
 
-      var searchableText = normalizeThaiText(item.name + " " + (item.tags || ""));
+      var normName = normalizeThaiText(item.name);
+      var visibleIngs = getVisibleIngredients(item);
+      var ingLabels = visibleIngs.map(function(x) { return x.label + " " + (x.fullLabel || ""); }).join(" ");
+      var normIngs = normalizeThaiText(ingLabels);
+      var normAll = normalizeThaiText(item.name + " " + ingLabels + " " + (item.tags || ""));
+
       var normalizedQuery = normalizeThaiText(rawKeyword);
-
       var tokens = normalizedQuery.split(/\s+/).filter(Boolean);
+      if (tokens.length === 0) return 1;
+
+      var minTier = 3;
       for (var t = 0; t < tokens.length; t++) {
         var token = tokens[t];
-        var directMatch = searchableText.indexOf(token) !== -1;
-        var fuzzyMatch = !directMatch && isFuzzySubsequence(token, searchableText);
-        if (!directMatch && !fuzzyMatch) {
-          return false;
+        var tier = 0;
+
+        if (normName.indexOf(token) !== -1 || isFuzzySubsequence(token, normName)) {
+          tier = 3;
+        } else if (normIngs.indexOf(token) !== -1 || isFuzzySubsequence(token, normIngs)) {
+          tier = 2;
+        } else if (normAll.indexOf(token) !== -1 || isFuzzySubsequence(token, normAll)) {
+          tier = 1;
         }
+
+        if (tier === 0) return 0;
+        if (tier < minTier) minTier = tier;
       }
-      return true;
+
+      return minTier;
     }
 
     function showThaiAlert(message, onClose) {
@@ -3127,15 +3163,31 @@
 
     function onSearchInput() {
       var inputEl = document.getElementById('menuSearch');
+      var grid = document.getElementById('menuGrid');
       searchKeyword = inputEl.value.trim();
+
+      // ล็อคความสูงกริดไว้ชั่วคราวขณะกำลังพิมพ์ เพื่อไม่ให้หน้าหดและดีดกลับขึ้นไปหาแบนเนอร์
+      if (searchKeyword.length > 0) {
+        if (!grid.style.minHeight) {
+          var currentH = grid.offsetHeight;
+          if (currentH > 260) {
+            grid.style.minHeight = currentH + "px";
+          }
+        }
+      } else {
+        grid.style.minHeight = "";
+      }
+
       updateSearchUI();
       renderMenuGrid();
     }
 
     function clearSearch() {
       var inputEl = document.getElementById('menuSearch');
+      var grid = document.getElementById('menuGrid');
       inputEl.value = "";
       searchKeyword = "";
+      if (grid) grid.style.minHeight = "";
       updateSearchUI();
       renderMenuGrid();
     }
@@ -3240,7 +3292,7 @@
       }
     }
 
-    // ==================== ระบบคำนวณชื่อจานอาหาร + พรีวิวรูป ====================
+    // ==================== ระบบคำนวณชื่อจานอาหาร + พรีวิวรูป + สลับวัตถุดิบ ====================
     function getSelectedIngredientsList(menuObj) {
       if (!menuObj) return [];
       var availableIngs = getVisibleIngredients(menuObj);
@@ -3410,6 +3462,7 @@
       setPreviewImageWithFallback(candidates, composedName);
     }
 
+    // แสดงสถานะจางๆ และรายการย่อยของ "รวมมิตร" / "ทะเล" โดยไม่ล็อคปุ่ม (กดสลับข้ามกลุ่มได้ทันที)
     function updateIngredientLockStates() {
       if (!selectedMenuObj) return;
       var maxMix = selectedMenuObj.maxMix || 1;
@@ -3419,47 +3472,56 @@
       var activeGroup = (hasSelection && selectedIngs[0].group) ? selectedIngs[0].group : null;
       var isSingleOnlySelected = hasSelection && (Boolean(selectedIngs[0].singleSelect) || !activeGroup);
 
+      // รวบรวม ID วัตถุดิบที่อยู่ในปุ่มลัด เช่น รวมมิตร หรือ ทะเล
+      var includedMap = {};
+      for (var s = 0; s < selectedIngs.length; s++) {
+        if (Array.isArray(selectedIngs[s].includes)) {
+          for (var inc = 0; inc < selectedIngs[s].includes.length; inc++) {
+            includedMap[selectedIngs[s].includes[inc]] = true;
+          }
+        }
+      }
+
       var labels = document.querySelectorAll('#ingredientOptions .chip');
       for (var i = 0; i < labels.length; i++) {
         var inp = labels[i].querySelector('input[name="ingredientChoice"]');
         if (!inp) continue;
+
+        labels[i].classList.remove('is-dimmed', 'is-included-preview');
+        inp.disabled = false;
+
         if (inp.checked) {
-          labels[i].classList.remove('is-disabled');
-          inp.disabled = false;
+          continue;
+        }
+
+        // ถ้าอยู่ในกลุ่ม "รวมมิตร" หรือ "ทะเล" ให้แสดงกรอบและพื้นหลังจางๆ ว่ามีวัตถุดิบนี้รวมอยู่
+        if (includedMap[inp.value]) {
+          labels[i].classList.add('is-included-preview');
           continue;
         }
 
         var itemGroup = inp.getAttribute('data-group') || "";
         var itemRequires = inp.getAttribute('data-requires') || "";
         var isSingleBtn = inp.getAttribute('data-single') === "1";
-        var shouldDisable = false;
+        var shouldDim = false;
 
-        if (maxMix > 1 && selectedIngs.length >= maxMix) {
-          shouldDisable = true;
-        }
-
-        // ปุ่ม "ทะเล" หรือ "รวมมิตร" (singleSelect) ถ้าเลือกอย่างอื่นอยู่แล้วจะกดมิกซ์ต่อไม่ได้ และถ้ากดมันอยู่จะกดตัวอื่นเพิ่มไม่ได้
-        if (isSingleOnlySelected || (hasSelection && isSingleBtn)) {
-          shouldDisable = true;
-        }
-
-        if (activeGroup && itemGroup !== activeGroup) {
-          shouldDisable = true;
-        }
-
-        if (itemRequires && maxMix > 1) {
+        if (maxMix === 1 && hasSelection) {
+          shouldDim = true;
+        } else if (maxMix > 1 && selectedIngs.length >= maxMix) {
+          shouldDim = true;
+        } else if (isSingleOnlySelected || (hasSelection && isSingleBtn)) {
+          shouldDim = true;
+        } else if (activeGroup && itemGroup !== activeGroup) {
+          shouldDim = true;
+        } else if (itemRequires && maxMix > 1) {
           var hasReq = selectedIngs.some(function(x) { return x.id === itemRequires; });
           if (!hasReq && selectedIngs.length >= (maxMix - 1)) {
-            shouldDisable = true;
+            shouldDim = true;
           }
         }
 
-        if (shouldDisable) {
-          labels[i].classList.add('is-disabled');
-          inp.disabled = true;
-        } else {
-          labels[i].classList.remove('is-disabled');
-          inp.disabled = false;
+        if (shouldDim) {
+          labels[i].classList.add('is-dimmed');
         }
       }
     }
@@ -3468,6 +3530,7 @@
       if (!selectedMenuObj) return;
       var maxMix = selectedMenuObj.maxMix || 1;
       var ingId = changedInput.value;
+      var changedGroup = changedInput.getAttribute('data-group') || "";
       var requiresId = changedInput.getAttribute('data-requires') || "";
       var isSingleBtn = changedInput.getAttribute('data-single') === "1";
 
@@ -3482,12 +3545,23 @@
         }
       } else {
         if (changedInput.checked) {
-          // หากเคยติ๊ก "ทะเล" หรือ "รวมมิตร" อยู่ ให้ยกเลิกออกก่อน
+          // 1. ยกเลิกปุ่มลัด singleSelect (ทะเล / รวมมิตร) ที่เคยเลือกไว้ก่อนหน้า
           var singleChecks = document.querySelectorAll('input[name="ingredientChoice"][data-single="1"]:checked');
           for (var s = 0; s < singleChecks.length; s++) {
             singleChecks[s].checked = false;
           }
 
+          // 2. หากกดวัตถุดิบคนละกลุ่มกัน (เช่น จาก "หมู" ไปกด "ตับ") ให้สลับแทนที่ตัวเดิมอัตโนมัติ
+          var prevChecked = document.querySelectorAll('input[name="ingredientChoice"]:checked');
+          for (var p = 0; p < prevChecked.length; p++) {
+            if (prevChecked[p] === changedInput) continue;
+            var prevGroup = prevChecked[p].getAttribute('data-group') || "";
+            if (!changedGroup || prevGroup !== changedGroup) {
+              prevChecked[p].checked = false;
+            }
+          }
+
+          // 3. หากวัตถุดิบนี้ต้องคู่กับวัตถุดิบหลัก (เช่น ไข่เยี่ยวม้า -> หมูสับ) ให้ติ๊กตัวหลักให้อัตโนมัติ
           if (requiresId) {
             var reqInput = document.querySelector('input[name="ingredientChoice"][value="' + requiresId + '"]');
             if (reqInput && !reqInput.checked) {
@@ -3495,9 +3569,17 @@
             }
           }
 
-          var checkedNow = document.querySelectorAll('input[name="ingredientChoice"]:checked');
+          // 4. หากครบจำนวนมิกซ์สูงสุดแล้ว (เช่น ครบ 2 อย่าง) ให้แทนที่ตัวแรกสุดด้วยตัวใหม่ที่เพิ่งกด
+          var checkedNow = Array.prototype.slice.call(document.querySelectorAll('input[name="ingredientChoice"]:checked'));
           if (checkedNow.length > maxMix) {
-            changedInput.checked = false;
+            for (var r = 0; r < checkedNow.length; r++) {
+              if (checkedNow[r] !== changedInput && checkedNow[r].value !== requiresId) {
+                checkedNow[r].checked = false;
+                if (document.querySelectorAll('input[name="ingredientChoice"]:checked').length <= maxMix) {
+                  break;
+                }
+              }
+            }
           }
         } else {
           var dependentInputs = document.querySelectorAll('input[name="ingredientChoice"][data-requires="' + ingId + '"]');
@@ -3739,14 +3821,31 @@
     function renderMenuGrid() {
       var grid = document.getElementById('menuGrid');
       grid.innerHTML = "";
-      var matchCount = 0;
+      var matchedEntries = [];
 
       for (var i = 0; i < MENU_LIST.length; i++) {
         var item = MENU_LIST[i];
         if (!searchKeyword && currentCategory !== "all" && item.cat !== currentCategory) continue;
-        if (!isMenuMatch(item, searchKeyword)) continue;
+        var score = getMenuMatchScore(item, searchKeyword);
+        if (score <= 0) continue;
 
-        matchCount++;
+        matchedEntries.push({
+          item: item,
+          score: score,
+          origIndex: i
+        });
+      }
+
+      // จัดลำดับผลการค้นหา: เมนูที่มีคำค้นหาตรงในชื่อเมนูหลักขึ้นก่อน ตามด้วยเมนูที่ใส่เป็นวัตถุดิบได้
+      if (searchKeyword) {
+        matchedEntries.sort(function(a, b) {
+          if (b.score !== a.score) return b.score - a.score;
+          return a.origIndex - b.origIndex;
+        });
+      }
+
+      for (var m = 0; m < matchedEntries.length; m++) {
+        var item = matchedEntries[m].item;
         var enabledByAdmin = isMenuEnabledByAdmin(item);
         var availableToday = isMenuAvailableToday(item);
         var isSelected = availableToday && selectedMenuObj && selectedMenuObj.id === item.id;
@@ -3792,7 +3891,7 @@
         grid.appendChild(card);
       }
 
-      if (matchCount === 0) {
+      if (matchedEntries.length === 0) {
         var emptyDiv = document.createElement('div');
         emptyDiv.className = 'empty-menu-msg';
         emptyDiv.innerText = 'ไม่พบเมนูที่ค้นหา';
@@ -3841,14 +3940,12 @@
       }
     }
 
-    // กดกากบาทยกเลิกเมนูแล้วเด้งขึ้นไปที่หัวข้อเมนูพอ ไม่เด้งไปชนแบนเนอร์บนสุด
+    // ยกเลิกเมนูแล้ววางตำแหน่งหน้าจอที่หัวข้อ "เลือกเมนู" ทันที (ไม่เด้งไปบนสุดก่อน)
     function deselectMenuToInitial(scrollToMenu) {
       selectedMenuObj = null;
       editingCartIndex = -1;
       updateEditModeUI();
       clearAllOptionSelections();
-
-      setTopSectionsHidden(false);
 
       var subWrap = document.getElementById('menuSubOptions');
       subWrap.style.display = 'none';
@@ -3860,13 +3957,15 @@
       document.getElementById('toppingSection').style.display = 'none';
       document.getElementById('takeawaySection').style.display = 'none';
 
+      setTopSectionsHidden(false);
       renderMenuGrid();
       renderCart();
 
       if (scrollToMenu) {
         var menuAnchor = document.getElementById('menuSectionAnchor');
         if (menuAnchor) {
-          menuAnchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          var targetY = menuAnchor.getBoundingClientRect().top + window.pageYOffset - 10;
+          window.scrollTo({ top: Math.max(0, targetY), behavior: 'auto' });
         }
       }
     }
@@ -3920,7 +4019,7 @@
 
       renderTakeawayOptions();
 
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'auto' });
     }
 
     function selectMenu(name) {
@@ -4201,7 +4300,7 @@
 
       var orderTypeEl = document.querySelector('input[name="orderType"]:checked');
       if (!orderTypeEl) {
-        showThaiAlert("กรุณาเลือกรูปแบบการสั่ง (ทานที่ร้าน / กลับบ้าน) ก่อนจ้า");
+        showThaiAlert("กรุณาเลือกรูปแบบการสั่ง\n(ทานที่ร้าน / กลับบ้าน) ก่อนจ้า");
         return;
       }
       var orderType = orderTypeEl.value;
