@@ -25,7 +25,7 @@
       --radius-sm: 10px;
     }
 
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+- { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
     html, body {
       overflow-x: hidden;
@@ -3805,17 +3805,23 @@
       if (!inputEl) return false;
       var val = inputEl.value || "";
       if (containsProfanity(val)) {
+        var keepScrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
         inputEl.value = "";
         if (inputEl.id === "customerNameInput") {
           customCustomerName = "";
           saveCustomerState();
           updateCustomerUI();
         }
-        showInlineNotice(
-          noticeId,
-          "ไม่อนุญาตให้พิมพ์คำไม่สุภาพหรือคำหยาบใน" + labelText + "จ้า",
-          scrollTargetId
-        );
+        hideAllInlineNotices();
+        var el = document.getElementById(noticeId);
+        if (el) {
+          el.innerText = "ไม่อนุญาตให้พิมพ์คำไม่สุภาพหรือคำหยาบใน" + labelText + "จ้า";
+          el.style.display = "block";
+        }
+        window.scrollTo({ top: keepScrollY, behavior: "auto" });
+        requestAnimationFrame(function() {
+          window.scrollTo({ top: keepScrollY, behavior: "auto" });
+        });
         return true;
       }
       return false;
@@ -3826,12 +3832,14 @@
       if (sanitizeProfanityInput(inputEl, 'customerInlineNotice', 'customerSection', 'ชื่อผู้สั่ง')) {
         return;
       }
+      var keepScrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
       customCustomerName = inputEl ? inputEl.value : "";
       if (customCustomerName.trim().length > 0 && selectedTable) {
         selectedTable = "";
       }
       saveCustomerState();
       updateCustomerUI();
+      window.scrollTo({ top: keepScrollY, behavior: "auto" });
     }
 
     function clearCustomerName() {
@@ -6406,4 +6414,4 @@
     }
   </script>
 </body>
-</html>
+</html
