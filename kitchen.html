@@ -18,8 +18,8 @@
       --accent-dark: #059642;
       --accent-soft: #e6f9ee;
       --border: #e5e5ea;
-      --radius-lg: 20px;
-      --radius-md: 14px;
+      --radius-lg: 22px;
+      --radius-md: 15px;
       --radius-sm: 10px;
     }
 
@@ -33,30 +33,32 @@
     body {
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
       margin: 0;
-      padding: 12px 12px 44px 12px;
+      padding: 16px 16px 48px 16px;
       background: var(--bg);
       color: var(--text-primary);
-      font-size: 16px;
+      font-size: 18px;
       line-height: 1.4;
     }
 
+    /* ขยายเต็มหน้าจอและยึดกึ่งกลาง */
     .container {
-      max-width: 960px;
-      margin: auto;
+      width: 100%;
+      max-width: 1600px;
+      margin: 0 auto;
     }
 
     /* แถบหัวข้อด้านบน จัดกึ่งกลาง 2 แถว */
     .topbar {
       background: var(--surface);
       border-radius: var(--radius-lg);
-      padding: 14px 16px;
+      padding: 18px 20px;
       box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      margin-bottom: 12px;
+      gap: 12px;
+      margin-bottom: 16px;
       text-align: center;
     }
 
@@ -70,19 +72,19 @@
 
     h1 {
       margin: 0;
-      font-size: 20px;
-      font-weight: 700;
+      font-size: clamp(22px, 2.6vw, 28px);
+      font-weight: 800;
       letter-spacing: -0.02em;
       white-space: nowrap;
     }
 
     .live-dot-only {
       display: inline-block;
-      width: 11px;
-      height: 11px;
+      width: 13px;
+      height: 13px;
       border-radius: 50%;
       background: var(--accent);
-      box-shadow: 0 0 0 3px var(--accent-soft);
+      box-shadow: 0 0 0 4px var(--accent-soft);
       animation: pulseDot 1.6s infinite;
       flex-shrink: 0;
     }
@@ -92,10 +94,13 @@
       50% { opacity: 0.45; transform: scale(0.85); }
     }
 
+    /* แถวปุ่มควบคุมเสียง 3 ปุ่มเรียงกึ่งกลาง */
     .sound-row {
       display: flex;
       align-items: center;
       justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
       width: 100%;
     }
 
@@ -104,10 +109,10 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 7px 18px;
+      padding: 9px 18px;
       border-radius: 999px;
       border: 1.5px solid var(--border);
-      font-size: 13.5px;
+      font-size: 15px;
       font-weight: 700;
       cursor: pointer;
       font-family: inherit;
@@ -115,7 +120,8 @@
       white-space: nowrap;
     }
 
-    .btn-sound:active {
+    .btn-sound:active,
+    .btn-voice-opt:active {
       transform: scale(0.96);
     }
 
@@ -131,20 +137,38 @@
       color: #cf1322;
     }
 
+    .btn-voice-opt {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text-primary);
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
     /* แถบตัวกรอง 2 หัวข้อ: กำลังทำ / ทำเสร็จแล้ว */
     .filter-bar {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-      margin-bottom: 14px;
+      gap: 12px;
+      margin-bottom: 18px;
     }
 
     .filter-btn {
       background: var(--surface);
       border: 1.5px solid var(--border);
       border-radius: 999px;
-      padding: 10px 12px;
-      font-size: 15px;
+      padding: 13px 16px;
+      font-size: 17px;
       font-weight: 700;
       color: var(--text-primary);
       cursor: pointer;
@@ -159,18 +183,21 @@
       color: #ffffff;
     }
 
-    /* กริดรายการบิลเข้าครัว */
+    /* กริดรายการบิลเข้าครัว: ขยายเต็มพื้นที่หน้าจอตามสัดส่วน (1fr) */
     .orders-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      justify-content: center;
+      gap: 18px;
       align-items: start;
+      width: 100%;
     }
 
     .order-card {
+      width: 100%;
       background: var(--surface);
       border-radius: var(--radius-lg);
-      padding: 16px;
+      padding: 20px;
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
       border: 1.5px solid var(--border);
       transition: opacity 0.2s ease, transform 0.15s ease;
@@ -183,7 +210,7 @@
 
     /* การ์ดที่กดทำเสร็จแล้ว ขึ้นจางๆ แต่ยังคงอยู่ตำแหน่งเดิม */
     .order-card.is-done {
-      opacity: 0.56;
+      opacity: 0.48;
       background: #f9f9fb;
       border-color: #e5e5ea;
       box-shadow: none;
@@ -194,26 +221,20 @@
       color: var(--text-secondary);
     }
 
-    /* ล็อกเมนูย่อยเมื่อบิลทำเสร็จครบทั้งโต๊ะแล้ว */
-    .order-card.is-done .dish-row {
-      cursor: default;
-      pointer-events: none;
-    }
-
     .order-card-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding-bottom: 10px;
-      margin-bottom: 10px;
+      gap: 10px;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
       border-bottom: 1px solid var(--border);
     }
 
     .header-left-group {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       min-width: 0;
       flex: 1;
     }
@@ -221,7 +242,7 @@
     .header-right-group {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       flex-shrink: 0;
     }
 
@@ -229,12 +250,12 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      height: 28px;
-      padding: 0 10px;
+      height: 32px;
+      padding: 0 13px;
       border-radius: 999px;
       background: var(--accent-dark);
       color: #ffffff;
-      font-size: 13px;
+      font-size: 15px;
       font-weight: 800;
       white-space: nowrap;
       flex-shrink: 0;
@@ -245,7 +266,7 @@
     }
 
     .customer-tag {
-      font-size: 17.5px;
+      font-size: 21px;
       font-weight: 800;
       color: var(--text-primary);
       white-space: nowrap;
@@ -254,11 +275,11 @@
     }
 
     .time-tag {
-      font-size: 12px;
+      font-size: 14px;
       font-weight: 600;
       color: var(--text-secondary);
       background: var(--surface-alt);
-      padding: 4px 9px;
+      padding: 6px 12px;
       border-radius: 999px;
       white-space: nowrap;
     }
@@ -267,13 +288,13 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 32px;
-      height: 32px;
+      width: 38px;
+      height: 38px;
       border-radius: 50%;
       border: 1.5px solid var(--border);
       background: var(--surface-alt);
       color: var(--text-primary);
-      font-size: 15px;
+      font-size: 17px;
       cursor: pointer;
       transition: all 0.15s ease;
     }
@@ -291,16 +312,16 @@
     .dish-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      margin-bottom: 12px;
+      gap: 11px;
+      margin-bottom: 16px;
     }
 
     /* แถวเมนูแต่ละจาน กดเพื่อติ๊กทำเสร็จรายเมนูได้ */
     .dish-row {
       background: var(--surface-alt);
       border-radius: var(--radius-md);
-      padding: 11px 12px;
-      border-left: 4px solid var(--accent-dark);
+      padding: 15px 16px;
+      border-left: 5px solid var(--accent-dark);
       cursor: pointer;
       transition: opacity 0.15s ease, background 0.15s ease;
       user-select: none;
@@ -329,13 +350,13 @@
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 8px;
+      gap: 12px;
     }
 
     .dish-left-check {
       display: flex;
       align-items: flex-start;
-      gap: 8px;
+      gap: 11px;
       min-width: 0;
       flex: 1;
     }
@@ -344,16 +365,16 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 21px;
-      height: 21px;
+      width: 25px;
+      height: 25px;
       border-radius: 50%;
       border: 2px solid var(--accent-dark);
       background: #ffffff;
       color: transparent;
-      font-size: 12px;
+      font-size: 14px;
       font-weight: 900;
       flex-shrink: 0;
-      margin-top: 1px;
+      margin-top: 2px;
       transition: all 0.15s ease;
     }
 
@@ -370,31 +391,31 @@
     }
 
     .dish-name {
-      font-size: 15.5px;
+      font-size: 18.5px;
       font-weight: 700;
       color: var(--text-primary);
-      line-height: 1.35;
+      line-height: 1.4;
     }
 
     .dish-qty-badge {
       background: var(--text-primary);
       color: #ffffff;
-      font-size: 13px;
+      font-size: 15px;
       font-weight: 700;
-      padding: 2px 9px;
+      padding: 4px 13px;
       border-radius: 999px;
       white-space: nowrap;
       flex-shrink: 0;
     }
 
     .dish-note {
-      margin-top: 6px;
-      margin-left: 29px;
-      font-size: 13.5px;
+      margin-top: 8px;
+      margin-left: 36px;
+      font-size: 15.5px;
       font-weight: 700;
       color: #d93025;
       background: #fff1f0;
-      padding: 4px 8px;
+      padding: 5px 11px;
       border-radius: 8px;
       display: inline-block;
     }
@@ -404,14 +425,14 @@
       gap: 8px;
     }
 
-    /* ปุ่มกดค้าง 2 วินาที (แถบโหลดวิ่ง 2s linear) */
+    /* ปุ่มกดค้าง 1 วินาที (แสดงข้อความหลอก 3 วิ) */
     .btn-hold-action {
       position: relative;
       overflow: hidden;
       flex: 1;
-      padding: 12px 11px;
+      padding: 15px 14px;
       border-radius: var(--radius-md);
-      font-size: 15.5px;
+      font-size: 17.5px;
       font-weight: 700;
       cursor: pointer;
       font-family: inherit;
@@ -420,16 +441,16 @@
       touch-action: manipulation;
     }
 
-    .btn-hold-action.is-complete-btn {
+    .btn-hold-complete {
       border: 1.5px solid var(--accent-dark);
       background: var(--accent-soft);
       color: #047a35;
     }
 
-    .btn-hold-action.is-reopen-btn {
-      border: 1.5px solid #c7c7cc;
+    .btn-hold-reopen {
+      border: 1.5px solid var(--border);
       background: var(--surface);
-      color: var(--text-primary);
+      color: var(--text-secondary);
     }
 
     .btn-hold-action .hold-progress-fill {
@@ -442,23 +463,23 @@
       pointer-events: none;
     }
 
-    .btn-hold-action.is-complete-btn .hold-progress-fill {
+    .btn-hold-complete .hold-progress-fill {
       background: var(--accent-dark);
     }
 
-    .btn-hold-action.is-reopen-btn .hold-progress-fill {
-      background: #48484a;
+    .btn-hold-reopen .hold-progress-fill {
+      background: #6e6e73;
     }
 
     .btn-hold-action.is-holding .hold-progress-fill {
       width: 100%;
-      transition: width 2s linear;
+      transition: width 1s linear;
     }
 
     .btn-hold-action .hold-btn-label {
       position: relative;
       z-index: 2;
-      transition: color 0.15s ease;
+      transition: color 0.12s ease;
     }
 
     .btn-hold-action.is-holding .hold-btn-label {
@@ -467,22 +488,38 @@
 
     .empty-state {
       grid-column: 1 / -1;
+      width: 100%;
       background: var(--surface);
       border-radius: var(--radius-lg);
-      padding: 48px 20px;
+      padding: 64px 24px;
       text-align: center;
       color: var(--text-secondary);
+      font-size: 18px;
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
     }
 
     .empty-icon {
-      font-size: 38px;
-      margin-bottom: 8px;
+      font-size: 46px;
+      margin-bottom: 10px;
     }
 
-    @media (max-width: 520px) {
-      h1 {
-        font-size: 19px;
+    @media (max-width: 480px) {
+      body {
+        padding: 10px 10px 44px 10px;
+        font-size: 16px;
+      }
+      .orders-grid {
+        grid-template-columns: 1fr;
+      }
+      .dish-name {
+        font-size: 16px;
+      }
+      .customer-tag {
+        font-size: 18px;
+      }
+      .btn-hold-action {
+        font-size: 16px;
+        padding: 13px 12px;
       }
     }
   </style>
@@ -497,6 +534,12 @@
       <div class="sound-row">
         <button type="button" id="soundToggleBtn" class="btn-sound is-off" onclick="toggleKitchenSound()">
           🔇 เปิดเสียง / ทดสอบ
+        </button>
+        <button type="button" id="speedToggleBtn" class="btn-voice-opt" onclick="cycleSpeechSpeed()">
+          ⚡ ความเร็ว: ปกติ
+        </button>
+        <button type="button" id="genderToggleBtn" class="btn-voice-opt" onclick="toggleSpeechGender()">
+          👩 เสียง: หญิง
         </button>
       </div>
     </div>
@@ -523,15 +566,95 @@
     var knownBatchIds = {};
     var isFirstLoad = true;
     var soundEnabled = false;
+    var userManuallyMuted = false;
     var audioCtx = null;
     var speakingOrderKey = null;
+    var speechQueue = [];
+    var isSpeakingQueueActive = false;
 
     var activeHoldTimer = null;
-    var activeHoldInterval = null;
     var activeHoldBtn = null;
     var activeHoldDefaultText = "";
 
-    // ==================== ระบบเสียงแจ้งเตือนสำหรับ iOS ====================
+    // ตั้งค่าความเร็วเสียงพูด
+    var speechSpeedModes = [
+      { label: "⚡ ความเร็ว: ปกติ", rate: 1.0 },
+      { label: "🚀 ความเร็ว: เร็ว", rate: 1.25 },
+      { label: "🐢 ความเร็ว: ช้า", rate: 0.82 }
+    ];
+    var speechSpeedIdx = Number(localStorage.getItem("yt_kitchen_speed_idx") || 0) % speechSpeedModes.length;
+
+    // ตั้งค่าเสียง หญิง / ชาย
+    var speechGender = localStorage.getItem("yt_kitchen_voice_gender") || "female";
+    var availableThaiVoices = [];
+
+    function loadThaiVoices() {
+      if (!("speechSynthesis" in window)) return;
+      var voices = window.speechSynthesis.getVoices() || [];
+      availableThaiVoices = voices.filter(function(v) {
+        return (v.lang || "").toLowerCase().indexOf("th") !== -1;
+      });
+    }
+
+    if ("speechSynthesis" in window) {
+      loadThaiVoices();
+      window.speechSynthesis.onvoiceschanged = loadThaiVoices;
+    }
+
+    function applyGenderVoiceToUtterance(utter) {
+      utter.lang = "th-TH";
+      if (availableThaiVoices.length === 0) {
+        loadThaiVoices();
+      }
+
+      var chosenVoice = null;
+      if (availableThaiVoices.length > 0) {
+        if (speechGender === "male") {
+          for (var i = 0; i < availableThaiVoices.length; i++) {
+            var nameLow = (availableThaiVoices[i].name || "").toLowerCase();
+            if (nameLow.indexOf("pattara") !== -1 || nameLow.indexOf("niwat") !== -1 || nameLow.indexOf("male") !== -1 || nameLow.indexOf("man") !== -1) {
+              chosenVoice = availableThaiVoices[i];
+              break;
+            }
+          }
+          if (!chosenVoice && availableThaiVoices.length > 1) {
+            chosenVoice = availableThaiVoices[1];
+          }
+        } else {
+          for (var j = 0; j < availableThaiVoices.length; j++) {
+            var fNameLow = (availableThaiVoices[j].name || "").toLowerCase();
+            if (fNameLow.indexOf("kanya") !== -1 || fNameLow.indexOf("narisa") !== -1 || fNameLow.indexOf("premwadee") !== -1 || fNameLow.indexOf("female") !== -1) {
+              chosenVoice = availableThaiVoices[j];
+              break;
+            }
+          }
+          if (!chosenVoice) {
+            chosenVoice = availableThaiVoices[0];
+          }
+        }
+      }
+
+      if (chosenVoice) {
+        utter.voice = chosenVoice;
+      }
+
+      if (speechGender === "male") {
+        utter.pitch = 0.78;
+      } else {
+        utter.pitch = 1.08;
+      }
+    }
+
+    function initVoiceOptionButtons() {
+      var speedBtn = document.getElementById("speedToggleBtn");
+      var genderBtn = document.getElementById("genderToggleBtn");
+      if (speedBtn) speedBtn.innerText = speechSpeedModes[speechSpeedIdx].label;
+      if (genderBtn) {
+        genderBtn.innerText = (speechGender === "male") ? "👨 เสียง: ชาย" : "👩 เสียง: หญิง";
+      }
+    }
+
+    // ==================== ระบบเสียงแจ้งเตือน & ปลดล็อกออโต้ ====================
     function getAudioContext() {
       if (!audioCtx) {
         var AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -542,7 +665,7 @@
       return audioCtx;
     }
 
-    function unlockAudioAndPlayTest() {
+    function unlockAudioCore(playTestSound) {
       try {
         var ctx = getAudioContext();
         if (ctx) {
@@ -561,27 +684,85 @@
 
       try {
         if ("speechSynthesis" in window) {
-          var dummyUtter = new SpeechSynthesisUtterance("");
+          var dummyUtter = new SpeechSynthesisUtterance(" ");
           dummyUtter.volume = 0;
           window.speechSynthesis.speak(dummyUtter);
         }
       } catch (e) {}
 
       soundEnabled = true;
+      userManuallyMuted = false;
       updateSoundUI();
-      playPleasantChime();
+
+      if (playTestSound) {
+        playPleasantChime();
+      }
     }
 
     function toggleKitchenSound() {
       if (!soundEnabled) {
-        unlockAudioAndPlayTest();
+        unlockAudioCore(true);
       } else {
         soundEnabled = false;
+        userManuallyMuted = true;
+        stopSpeakingNow();
+        updateSoundUI();
+      }
+    }
+
+    function handleFirstScreenInteraction() {
+      if (!soundEnabled && !userManuallyMuted) {
+        unlockAudioCore(false);
+      }
+    }
+    document.addEventListener("pointerdown", handleFirstScreenInteraction, { passive: true });
+    document.addEventListener("touchstart", handleFirstScreenInteraction, { passive: true });
+
+    function cycleSpeechSpeed() {
+      if (!soundEnabled) unlockAudioCore(false);
+      speechSpeedIdx = (speechSpeedIdx + 1) % speechSpeedModes.length;
+      localStorage.setItem("yt_kitchen_speed_idx", String(speechSpeedIdx));
+      var btn = document.getElementById("speedToggleBtn");
+      if (btn) btn.innerText = speechSpeedModes[speechSpeedIdx].label;
+      previewVoiceSetting("ทดสอบความเร็วเสียง");
+    }
+
+    function toggleSpeechGender() {
+      if (!soundEnabled) unlockAudioCore(false);
+      speechGender = (speechGender === "female") ? "male" : "female";
+      localStorage.setItem("yt_kitchen_voice_gender", speechGender);
+      var btn = document.getElementById("genderToggleBtn");
+      if (btn) {
+        btn.innerText = (speechGender === "male") ? "👨 เสียง: ชาย" : "👩 เสียง: หญิง";
+      }
+      previewVoiceSetting(speechGender === "male" ? "ทดสอบเสียงผู้ชายครับ" : "ทดสอบเสียงผู้หญิงค่ะ");
+    }
+
+    function previewVoiceSetting(sampleText) {
+      if (!("speechSynthesis" in window)) return;
+      try {
+        speechQueue = [];
+        isSpeakingQueueActive = false;
+        window.speechSynthesis.cancel();
+        speakingOrderKey = null;
+
+        var utter = new SpeechSynthesisUtterance(sampleText);
+        applyGenderVoiceToUtterance(utter);
+        utter.rate = speechSpeedModes[speechSpeedIdx].rate;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    function stopSpeakingNow() {
+      speechQueue = [];
+      isSpeakingQueueActive = false;
+      try {
         if ("speechSynthesis" in window) {
           window.speechSynthesis.cancel();
         }
+      } catch (e) {}
+      if (speakingOrderKey !== null) {
         speakingOrderKey = null;
-        updateSoundUI();
         renderOrders();
       }
     }
@@ -598,20 +779,26 @@
       }
     }
 
-    function playPleasantChime() {
-      if (!soundEnabled) return;
+    function playPleasantChime(onFinishedCallback) {
+      if (!soundEnabled) {
+        if (typeof onFinishedCallback === "function") onFinishedCallback();
+        return;
+      }
       try {
         var ctx = getAudioContext();
-        if (!ctx) return;
+        if (!ctx) {
+          if (typeof onFinishedCallback === "function") onFinishedCallback();
+          return;
+        }
         if (ctx.state === "suspended") {
           ctx.resume();
         }
 
         var now = ctx.currentTime;
         var notes = [
-          { freq: 659.25, start: 0.00, dur: 0.42, vol: 0.28 },
-          { freq: 830.61, start: 0.15, dur: 0.50, vol: 0.30 },
-          { freq: 987.77, start: 0.30, dur: 0.80, vol: 0.34 }
+          { freq: 659.25, start: 0.00, dur: 0.42, vol: 0.30 },
+          { freq: 830.61, start: 0.15, dur: 0.50, vol: 0.32 },
+          { freq: 987.77, start: 0.30, dur: 0.80, vol: 0.36 }
         ];
 
         for (var i = 0; i < notes.length; i++) {
@@ -632,22 +819,110 @@
           osc.start(now + n.start);
           osc.stop(now + n.start + n.dur + 0.02);
         }
-      } catch (e) {}
+
+        if (typeof onFinishedCallback === "function") {
+          setTimeout(onFinishedCallback, 850);
+        }
+      } catch (e) {
+        if (typeof onFinishedCallback === "function") onFinishedCallback();
+      }
     }
 
-    // ==================== ระบบอ่านเสียงประจำแต่ละออเดอร์ ====================
-    function speakOrderDetails(orderKey) {
-      if (!("speechSynthesis" in window)) {
-        alert("เบราว์เซอร์นี้ไม่รองรับการอ่านเสียงครับ");
-        return;
+    // ==================== ระบบคิวอ่านเสียงออเดอร์ ====================
+    function buildOrderSpeechText(targetOrder, isAutoIncoming) {
+      if (!targetOrder || targetOrder.status === "done") return "";
+
+      var itemsList = Array.isArray(targetOrder.items) ? targetOrder.items : [];
+      var remainingLines = [];
+
+      for (var j = 0; j < itemsList.length; j++) {
+        var it = itemsList[j];
+        if (Boolean(it.done)) continue; // ไม่อ่านเมนูที่ทำเสร็จแล้ว
+
+        var title = formatCleanDishTitle(it);
+        var qty = it.qty || 1;
+        var unit = it.unitWord || "รายการ";
+        var line = title + " " + qty + " " + unit;
+        if (it.note && it.note.trim() !== "" && it.note.trim() !== "-") {
+          line += " หมายเหตุ " + it.note.trim();
+        }
+        remainingLines.push(line);
       }
 
-      if (speakingOrderKey === orderKey && window.speechSynthesis.speaking) {
-        window.speechSynthesis.cancel();
+      if (remainingLines.length === 0) return "";
+
+      var parts = [];
+      if (isAutoIncoming) {
+        parts.push("ออเดอร์ใหม่");
+      }
+      parts.push(targetOrder.customer || "ไม่ระบุโต๊ะ");
+      parts = parts.concat(remainingLines);
+
+      return parts.join(" , ");
+    }
+
+    function processNextSpeechQueue() {
+      if (speechQueue.length === 0) {
+        isSpeakingQueueActive = false;
         speakingOrderKey = null;
         renderOrders();
         return;
       }
+
+      var job = speechQueue.shift();
+      var targetOrder = null;
+      for (var i = 0; i < allOrders.length; i++) {
+        if (allOrders[i]._key === job.orderKey) {
+          targetOrder = allOrders[i];
+          break;
+        }
+      }
+
+      if (!targetOrder || targetOrder.status === "done") {
+        processNextSpeechQueue();
+        return;
+      }
+
+      var fullText = buildOrderSpeechText(targetOrder, job.isAutoIncoming);
+      if (!fullText) {
+        processNextSpeechQueue();
+        return;
+      }
+
+      isSpeakingQueueActive = true;
+      speakingOrderKey = job.orderKey;
+      renderOrders();
+
+      try {
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+        }
+
+        var utter = new SpeechSynthesisUtterance(fullText);
+        applyGenderVoiceToUtterance(utter);
+        utter.rate = speechSpeedModes[speechSpeedIdx].rate;
+
+        var safetyTimeout = setTimeout(function() {
+          processNextSpeechQueue();
+        }, Math.max(4000, fullText.length * 140));
+
+        utter.onend = function() {
+          clearTimeout(safetyTimeout);
+          processNextSpeechQueue();
+        };
+        utter.onerror = function() {
+          clearTimeout(safetyTimeout);
+          processNextSpeechQueue();
+        };
+
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        processNextSpeechQueue();
+      }
+    }
+
+    function speakOrderDetails(orderKey, isAutoIncoming) {
+      if (!("speechSynthesis" in window)) return;
 
       var targetOrder = null;
       for (var i = 0; i < allOrders.length; i++) {
@@ -656,65 +931,25 @@
           break;
         }
       }
-      if (!targetOrder) return;
+      if (!targetOrder || targetOrder.status === "done") return;
 
-      window.speechSynthesis.cancel();
-
-      var parts = [];
-      parts.push(targetOrder.customer || "ไม่ระบุโต๊ะ");
-
-      var itemsList = Array.isArray(targetOrder.items) ? targetOrder.items : [];
-      var remainingCount = 0;
-
-      for (var j = 0; j < itemsList.length; j++) {
-        var it = itemsList[j];
-        if (Boolean(it.done) || targetOrder.status === "done") {
-          continue;
+      if (!isAutoIncoming) {
+        if (!soundEnabled) unlockAudioCore(false);
+        if (speakingOrderKey === orderKey && isSpeakingQueueActive) {
+          stopSpeakingNow();
+          return;
         }
-        remainingCount++;
-        var title = formatCleanDishTitle(it);
-        var qty = it.qty || 1;
-        var unit = it.unitWord || "รายการ";
-        var line = title + " " + qty + " " + unit;
-        if (it.note && it.note.trim() !== "" && it.note.trim() !== "-") {
-          line += " หมายเหตุ " + it.note.trim();
-        }
-        parts.push(line);
+        speechQueue = [{ orderKey: orderKey, isAutoIncoming: false }];
+        window.speechSynthesis.cancel();
+        processNextSpeechQueue();
+        return;
       }
 
-      if (remainingCount === 0) {
-        parts.push("ทำเสร็จครบทุกเมนูแล้ว");
+      speechQueue.push({ orderKey: orderKey, isAutoIncoming: true });
+      if (!isSpeakingQueueActive) {
+        processNextSpeechQueue();
       }
-
-      var fullText = parts.join(" , ");
-      var utter = new SpeechSynthesisUtterance(fullText);
-      utter.lang = "th-TH";
-      utter.rate = 0.98;
-
-      speakingOrderKey = orderKey;
-      renderOrders();
-
-      utter.onend = function() {
-        speakingOrderKey = null;
-        renderOrders();
-      };
-      utter.onerror = function() {
-        speakingOrderKey = null;
-        renderOrders();
-      };
-
-      window.speechSynthesis.speak(utter);
     }
-
-    document.addEventListener("touchstart", function autoUnlockOnce() {
-      try {
-        var ctx = getAudioContext();
-        if (ctx && ctx.state === "suspended") {
-          ctx.resume();
-        }
-      } catch (e) {}
-      document.removeEventListener("touchstart", autoUnlockOnce);
-    }, { passive: true });
 
     // ==================== ตัดคำว่า "ทานที่ร้าน / กลับบ้าน" ออกจากชื่ออาหาร ====================
     function formatCleanDishTitle(item) {
@@ -756,7 +991,7 @@
         .then(function(data) {
           var today = getTodayDateKey();
           var list = [];
-          var hasNewIncoming = false;
+          var newlyArrivedOrders = [];
 
           if (data && typeof data === "object") {
             var keys = Object.keys(data);
@@ -773,8 +1008,8 @@
               if (!knownBatchIds[k]) {
                 knownBatchIds[k] = true;
                 if (!isFirstLoad && ord.status !== "done") {
-                  hasNewIncoming = true;
                   ord._isJustArrived = true;
+                  newlyArrivedOrders.push(ord);
                 }
               }
             }
@@ -793,10 +1028,15 @@
 
           renderOrders();
 
-          if (hasNewIncoming) {
-            setTimeout(function() {
-              playPleasantChime();
-            }, 60);
+          if (newlyArrivedOrders.length > 0 && soundEnabled) {
+            newlyArrivedOrders.sort(function(a, b) {
+              return (a.createdAt || 0) - (b.createdAt || 0);
+            });
+            playPleasantChime(function() {
+              for (var nIdx = 0; nIdx < newlyArrivedOrders.length; nIdx++) {
+                speakOrderDetails(newlyArrivedOrders[nIdx]._key, true);
+              }
+            });
           }
         })
         .catch(function() {});
@@ -812,43 +1052,30 @@
       renderOrders();
     }
 
-    // ==================== ระบบกดค้างจริง 2 วินาที (แสดงตัวเลขหลอก 3 วิ) ====================
-    function startHoldAction(btnEl, orderKey, nextStatus, defaultText) {
+    // ==================== กดค้างจริง 1 วินาที แต่แสดงข้อความหลอก 3 วินาที ====================
+    function startHoldAction(btnEl, orderKey, nextStatus, defaultLabelText) {
       cancelHoldAction(false);
       activeHoldBtn = btnEl;
-      activeHoldDefaultText = defaultText;
+      activeHoldDefaultText = defaultLabelText;
 
       var labelEl = btnEl.querySelector(".hold-btn-label");
-      var displayRemainSec = 3; // แสดงตัวเลขเริ่มต้น 3 วิ แต่เวลาจริงทำงานใน 2 วิ
       if (labelEl) {
-        labelEl.innerText = "กดค้างไว้... " + displayRemainSec + " วิ";
+        labelEl.innerText = "กดค้าง 3 วิ...";
       }
 
       void btnEl.offsetWidth;
       btnEl.classList.add("is-holding");
 
-      // นับตัวเลขลงทุก ~660ms (ครบ 3 -> 2 -> 1 ภายใน 2,000ms)
-      activeHoldInterval = setInterval(function() {
-        displayRemainSec--;
-        if (displayRemainSec > 0 && labelEl) {
-          labelEl.innerText = "กดค้างไว้... " + displayRemainSec + " วิ";
-        }
-      }, 660);
-
       activeHoldTimer = setTimeout(function() {
         cancelHoldAction(true);
         markOrderStatus(orderKey, nextStatus);
-      }, 2000);
+      }, 1000);
     }
 
     function cancelHoldAction(isCompleted) {
       if (activeHoldTimer) {
         clearTimeout(activeHoldTimer);
         activeHoldTimer = null;
-      }
-      if (activeHoldInterval) {
-        clearInterval(activeHoldInterval);
-        activeHoldInterval = null;
       }
       if (activeHoldBtn) {
         activeHoldBtn.classList.remove("is-holding");
@@ -862,7 +1089,7 @@
       }
     }
 
-    // ==================== กดทำเสร็จทีละเมนู (ล็อกเมื่อทั้งโต๊ะเสร็จแล้ว) ====================
+    // ==================== กดทำเสร็จทีละเมนู ====================
     function toggleDishDone(orderKey, itemIndex) {
       var targetOrder = null;
       for (var i = 0; i < allOrders.length; i++) {
@@ -871,12 +1098,7 @@
           break;
         }
       }
-      if (!targetOrder) return;
-
-      // หากบิลนี้ทำเสร็จครบทั้งโต๊ะแล้ว ห้ามกดเมนูย่อย (ต้องกดค้างปุ่มย้อนกลับก่อน)
-      if (targetOrder.status === "done") return;
-
-      if (!Array.isArray(targetOrder.items) || !targetOrder.items[itemIndex]) return;
+      if (!targetOrder || !Array.isArray(targetOrder.items) || !targetOrder.items[itemIndex]) return;
 
       var nextItemDone = !Boolean(targetOrder.items[itemIndex].done);
       targetOrder.items[itemIndex].done = nextItemDone;
@@ -895,6 +1117,9 @@
       targetOrder.status = nextOrderStatus;
       if (allItemsDone) {
         targetOrder.doneAt = Date.now();
+        if (speakingOrderKey === orderKey) {
+          stopSpeakingNow();
+        }
       }
 
       renderOrders();
@@ -914,7 +1139,7 @@
       }
     }
 
-    // ==================== กดทำเสร็จทั้งออเดอร์ / ย้อนกลับ ====================
+    // ==================== กดทำเสร็จทั้งออเดอร์ / ดึงกลับ ====================
     function markOrderStatus(orderKey, nextStatus) {
       var targetOrder = null;
       for (var i = 0; i < allOrders.length; i++) {
@@ -929,6 +1154,9 @@
       targetOrder._isJustArrived = false;
       if (nextStatus === "done") {
         targetOrder.doneAt = Date.now();
+        if (speakingOrderKey === orderKey) {
+          stopSpeakingNow();
+        }
       }
 
       if (Array.isArray(targetOrder.items)) {
@@ -992,7 +1220,7 @@
         var ord = displayList[k];
         var isDoneCard = ord.status === "done";
         var itemsList = Array.isArray(ord.items) ? ord.items : [];
-        var isSpeakingThis = (speakingOrderKey === ord._key);
+        var isSpeakingThis = (!isDoneCard && speakingOrderKey === ord._key && isSpeakingQueueActive);
 
         var card = document.createElement("div");
         card.className = "order-card" +
@@ -1008,10 +1236,8 @@
           var isItemDone = Boolean(it.done) || isDoneCard;
           var hasNote = it.note && it.note.trim() !== "" && it.note.trim() !== "-";
 
-          var clickAttr = isDoneCard ? '' : ' onclick="toggleDishDone(\'' + ord._key + '\', ' + j + ')"';
-
           dishesHTML +=
-            '<div class="dish-row' + (isItemDone ? ' is-item-done' : '') + '"' + clickAttr + '>' +
+            '<div class="dish-row' + (isItemDone ? ' is-item-done' : '') + '" onclick="toggleDishDone(\'' + ord._key + '\', ' + j + ')" title="แตะเพื่อติ๊กเสร็จเฉพาะเมนูนี้">' +
               '<div class="dish-top-line">' +
                 '<div class="dish-left-check">' +
                   '<span class="dish-check-circle">✓</span>' +
@@ -1026,29 +1252,33 @@
         var queueLabel = 'ลำดับ #' + (ord._queueNo || (k + 1));
         var queueBadgeHTML = '<span class="queue-num">' + queueLabel + '</span>';
 
-        var speakBtnHTML =
-          '<button type="button" class="btn-speak-order' + (isSpeakingThis ? ' is-speaking' : '') + '" onclick="speakOrderDetails(\'' + ord._key + '\')" title="อ่านรายการออเดอร์นี้">' +
-            (isSpeakingThis ? '⏹' : '🔊') +
-          '</button>';
+        var speakBtnHTML = isDoneCard
+          ? ''
+          : '<button type="button" class="btn-speak-order' + (isSpeakingThis ? ' is-speaking' : '') + '" onclick="speakOrderDetails(\'' + ord._key + '\', false)" title="อ่านรายการออเดอร์นี้">' +
+              (isSpeakingThis ? '⏹' : '🔊') +
+            '</button>';
+
+        var defaultDoneText = "✓ ทำเสร็จแล้ว";
+        var defaultReopenText = "↩ ดึงกลับมากำลังทำ";
 
         var actionBtnHTML = isDoneCard
-          ? '<button type="button" class="btn-hold-action is-reopen-btn" ' +
-              'onpointerdown="startHoldAction(this, \'' + ord._key + '\', \'pending\', \'↩ ย้อนกลับ\')" ' +
+          ? '<button type="button" class="btn-hold-action btn-hold-reopen" ' +
+              'onpointerdown="startHoldAction(this, \'' + ord._key + '\', \'pending\', \'' + defaultReopenText + '\')" ' +
               'onpointerup="cancelHoldAction(false)" ' +
               'onpointerleave="cancelHoldAction(false)" ' +
               'onpointercancel="cancelHoldAction(false)" ' +
               'oncontextmenu="return false;">' +
               '<span class="hold-progress-fill"></span>' +
-              '<span class="hold-btn-label">↩ ย้อนกลับ</span>' +
+              '<span class="hold-btn-label">' + defaultReopenText + '</span>' +
             '</button>'
-          : '<button type="button" class="btn-hold-action is-complete-btn" ' +
-              'onpointerdown="startHoldAction(this, \'' + ord._key + '\', \'done\', \'✓ ทำเสร็จแล้ว\')" ' +
+          : '<button type="button" class="btn-hold-action btn-hold-complete" ' +
+              'onpointerdown="startHoldAction(this, \'' + ord._key + '\', \'done\', \'' + defaultDoneText + '\')" ' +
               'onpointerup="cancelHoldAction(false)" ' +
               'onpointerleave="cancelHoldAction(false)" ' +
               'onpointercancel="cancelHoldAction(false)" ' +
               'oncontextmenu="return false;">' +
               '<span class="hold-progress-fill"></span>' +
-              '<span class="hold-btn-label">✓ ทำเสร็จแล้ว</span>' +
+              '<span class="hold-btn-label">' + defaultDoneText + '</span>' +
             '</button>';
 
         card.innerHTML =
@@ -1069,12 +1299,13 @@
       }
     }
 
+    initVoiceOptionButtons();
     fetchOrdersFromFirebase();
     setInterval(function() {
       if (!document.hidden) {
         fetchOrdersFromFirebase();
       }
-    }, 4000);
+    }, 3000);
   </script>
 </body>
 </html>
