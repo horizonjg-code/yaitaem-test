@@ -8,219 +8,311 @@
   <title>จอครัว - ร้านยายแต้ม</title>
   <style>
     :root {
-      --bg: #121214;
-      --surface: #1e1e22;
+      --bg: #0f0f11;
+      --surface: #18181b;
+      --surface-elevated: #27272a;
       --surface-card: #ffffff;
-      --text-dark: #1d1d1f;
-      --accent: #059642;
-      --accent-soft: #e6f9ee;
-      --cook1: #007aff;
-      --cook2: #ff6b00;
+      --text-dark: #18181b;
+      --text-muted: #71717a;
+      --accent: #16a34a;
+      --accent-soft: #dcfce7;
+      --ui-scale: 1;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-    body {
+    html, body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      padding: 0;
       background: var(--bg);
-      color: #ffffff;
-      padding-bottom: 32px;
+      color: #fafafa;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      touch-action: manipulation;
     }
 
-    .topbar {
+    body {
+      padding-bottom: 48px;
+    }
+
+    /* แผ่นกรองปรับความสว่างหน้าจอ */
+    .brightness-overlay {
+      position: fixed;
+      inset: 0;
+      background: #000000;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    .sticky-header-wrap {
       position: sticky;
       top: 0;
       z-index: 100;
       background: var(--surface);
-      padding: 12px 16px;
+      border-bottom: 1px solid #27272a;
+    }
+
+    .topbar {
+      padding: 14px 20px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      border-bottom: 1px solid #2c2c32;
-      box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+      gap: 12px;
     }
 
     .brand-group {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
     }
 
     .brand-title {
-      font-size: 20px;
+      font-size: 23px;
       font-weight: 800;
       margin: 0;
+      letter-spacing: -0.02em;
     }
 
     .status-dot {
       width: 11px;
       height: 11px;
       border-radius: 50%;
-      background: #ff3b30;
+      background: #ef4444;
       display: inline-block;
     }
     .status-dot.online {
-      background: #34c759;
-      box-shadow: 0 0 8px #34c759;
+      background: #22c55e;
     }
 
     .filter-group {
       display: flex;
-      gap: 6px;
-      background: #2c2c32;
-      padding: 4px;
-      border-radius: 12px;
+      gap: 4px;
+      background: var(--surface-elevated);
+      padding: 5px;
+      border-radius: 14px;
     }
 
     .filter-btn {
       border: none;
       background: transparent;
-      color: #aeaeb2;
-      padding: 8px 16px;
-      border-radius: 9px;
-      font-size: 15px;
+      color: #a1a1aa;
+      padding: 10px 22px;
+      border-radius: 10px;
+      font-size: 17px;
       font-weight: 700;
       cursor: pointer;
       font-family: inherit;
     }
     .filter-btn.active {
       background: #ffffff;
-      color: #121214;
+      color: #09090b;
     }
 
-    .sound-btn {
-      border: none;
-      background: #2c2c32;
-      color: #ffcc00;
-      padding: 8px 14px;
-      border-radius: 10px;
-      font-size: 14px;
+    .right-tools {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tool-btn {
+      border: 1px solid #3f3f46;
+      background: var(--surface-elevated);
+      color: #fafafa;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 16px;
       font-weight: 700;
       cursor: pointer;
       font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
     }
-    .sound-btn.enabled {
-      background: rgba(52, 199, 89, 0.2);
-      color: #34c759;
-      border: 1px solid rgba(52, 199, 89, 0.4);
+    .tool-btn:active {
+      background: #3f3f46;
     }
 
+    /* ปุ่มไอคอนลำโพง เปิด/ปิดเสียง */
+    .icon-sound-btn {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border-radius: 12px;
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      background: rgba(34, 197, 94, 0.16);
+      color: #4ade80;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+    .icon-sound-btn.is-muted {
+      border-color: rgba(239, 68, 68, 0.45);
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+    }
+    .icon-sound-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* กระดานการ์ดบิล ปรับขนาดตามตัวคูณ --ui-scale */
     .board {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-      gap: 14px;
-      padding: 16px;
+      grid-template-columns: repeat(auto-fill, minmax(calc(370px * var(--ui-scale)), 1fr));
+      gap: calc(18px * var(--ui-scale));
+      padding: 20px;
+      transform: translateZ(0);
     }
 
     .empty-state {
       grid-column: 1 / -1;
       text-align: center;
-      padding: 80px 20px;
-      color: #8e8e93;
-      font-size: 20px;
+      padding: 100px 20px;
+      color: #71717a;
+      font-size: 22px;
       font-weight: 600;
     }
 
     .order-card {
       background: var(--surface-card);
       color: var(--text-dark);
-      border-radius: 18px;
+      border-radius: calc(20px * var(--ui-scale));
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
-      animation: popIn 0.25s ease;
-    }
-    @keyframes popIn {
-      from { opacity: 0; transform: scale(0.96); }
-      to { opacity: 1; transform: scale(1); }
+      contain: layout style;
     }
 
     .card-header {
-      background: #1d1d1f;
+      background: #18181b;
       color: #ffffff;
-      padding: 12px 16px;
+      padding: calc(14px * var(--ui-scale)) calc(18px * var(--ui-scale));
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
+      border-bottom: 1px solid #27272a;
     }
 
     .customer-tag {
-      font-size: 22px;
+      font-size: calc(26px * var(--ui-scale));
       font-weight: 800;
-      color: #ffc72c;
+      color: #facc15;
+      letter-spacing: -0.02em;
     }
 
     .header-right {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: calc(10px * var(--ui-scale));
     }
 
     .time-tag {
-      font-size: 14px;
-      color: #d1d1d6;
+      font-size: calc(16px * var(--ui-scale));
+      color: #a1a1aa;
       font-weight: 600;
     }
 
     .btn-speak-card {
-      background: #2c2c32;
-      color: #ffffff;
-      border: 1px solid #3a3a42;
-      border-radius: 8px;
-      padding: 5px 9px;
-      font-size: 13px;
+      background: #27272a;
+      color: #fafafa;
+      border: none;
+      border-radius: calc(10px * var(--ui-scale));
+      padding: calc(7px * var(--ui-scale)) calc(12px * var(--ui-scale));
+      font-size: calc(15px * var(--ui-scale));
       font-weight: 700;
       cursor: pointer;
       font-family: inherit;
     }
     .btn-speak-card:active {
-      background: #484852;
+      background: #3f3f46;
     }
 
+    /* ระยะขอบซ้าย-ขวาเท่ากับ .card-footer พอดี */
     .card-body {
-      padding: 12px 14px;
+      padding: calc(14px * var(--ui-scale));
       flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: calc(12px * var(--ui-scale));
     }
 
     .dish-row {
-      border: 1.5px solid #e5e5ea;
-      border-radius: 12px;
-      padding: 10px 12px;
-      background: #fbfbfd;
+      position: relative;
+      width: 100%;
+      border-radius: calc(14px * var(--ui-scale));
+      padding: calc(16px * var(--ui-scale)) calc(18px * var(--ui-scale));
+      background: #f4f4f5;
+      border: 2px solid transparent;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: calc(10px * var(--ui-scale));
+      overflow: hidden;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .dish-row:active {
+      background: #e4e4e7;
+    }
+
+    /* สถานะจานที่ทำเสร็จแล้ว: วงกลมเครื่องหมายถูกพื้นหลังใสอยู่ตรงกลางกล่อง */
+    .dish-row.is-done {
+      background: #eefbf3;
+      border-color: #86efac;
+    }
+
+    .dish-row.is-done .dish-top,
+    .dish-row.is-done .dish-badges,
+    .dish-row.is-done .dish-note {
+      opacity: 0.38;
+    }
+
+    .done-stamp-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 5;
+      background: transparent;
+    }
+
+    .done-stamp-svg {
+      width: calc(96px * var(--ui-scale));
+      height: calc(96px * var(--ui-scale));
     }
 
     .dish-top {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 8px;
+      gap: calc(10px * var(--ui-scale));
     }
 
     .dish-name {
-      font-size: 19px;
+      font-size: calc(23px * var(--ui-scale));
       font-weight: 800;
       line-height: 1.3;
-      color: #1d1d1f;
+      color: #18181b;
+      letter-spacing: -0.01em;
     }
 
     .dish-qty {
       background: var(--accent-soft);
-      color: #047a35;
-      border: 1.5px solid var(--accent);
-      font-size: 17px;
+      color: #15803d;
+      font-size: calc(21px * var(--ui-scale));
       font-weight: 800;
-      padding: 2px 10px;
+      padding: calc(4px * var(--ui-scale)) calc(13px * var(--ui-scale));
       border-radius: 999px;
       white-space: nowrap;
       flex-shrink: 0;
@@ -229,119 +321,504 @@
     .dish-badges {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: calc(8px * var(--ui-scale));
       align-items: center;
     }
 
-    .cook-pill {
-      font-size: 12px;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 6px;
-      color: #fff;
-    }
-    .cook-pill.cook1 { background: var(--cook1); }
-    .cook-pill.cook2 { background: var(--cook2); }
-
     .takeaway-pill {
-      font-size: 13px;
+      font-size: calc(15px * var(--ui-scale));
       font-weight: 800;
-      padding: 2px 8px;
-      border-radius: 6px;
-      background: #fff0f0;
-      color: #d93025;
-      border: 1px solid #ffccc7;
+      padding: calc(4px * var(--ui-scale)) calc(10px * var(--ui-scale));
+      border-radius: 8px;
+      background: #fee2e2;
+      color: #dc2626;
     }
 
     .dinein-pill {
-      font-size: 13px;
+      font-size: calc(15px * var(--ui-scale));
       font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 6px;
-      background: #f2f2f7;
-      color: #3a3a3c;
+      padding: calc(4px * var(--ui-scale)) calc(10px * var(--ui-scale));
+      border-radius: 8px;
+      background: #e4e4e7;
+      color: #3f3f46;
     }
 
     .dish-note {
-      background: #fff8e6;
-      border-left: 4px solid #ff9500;
-      padding: 6px 10px;
-      font-size: 15.5px;
+      background: #fef3c7;
+      padding: calc(8px * var(--ui-scale)) calc(12px * var(--ui-scale));
+      font-size: calc(18px * var(--ui-scale));
       font-weight: 700;
-      color: #b25000;
-      border-radius: 4px;
-    }
-
-    .btn-done-item {
-      margin-top: 4px;
-      width: 100%;
-      padding: 10px;
-      border: none;
-      border-radius: 9px;
-      background: #e5e5ea;
-      color: #1d1d1f;
-      font-size: 15.5px;
-      font-weight: 700;
-      cursor: pointer;
-      font-family: inherit;
-    }
-    .btn-done-item:active {
-      background: var(--accent);
-      color: #fff;
+      color: #92400e;
+      border-radius: 8px;
     }
 
     .card-footer {
-      padding: 10px 14px 14px 14px;
+      padding: 0 calc(14px * var(--ui-scale)) calc(14px * var(--ui-scale)) calc(14px * var(--ui-scale));
     }
 
     .btn-done-all {
       width: 100%;
-      padding: 13px;
+      padding: calc(16px * var(--ui-scale));
       border: none;
-      border-radius: 12px;
+      border-radius: calc(14px * var(--ui-scale));
       background: var(--accent);
       color: #ffffff;
-      font-size: 17px;
+      font-size: calc(20px * var(--ui-scale));
       font-weight: 800;
       cursor: pointer;
       font-family: inherit;
     }
     .btn-done-all:active {
-      background: #047a35;
+      background: #15803d;
+    }
+
+    /* หน้าต่าง Modal กลางจอ (ใช้ร่วมกันทั้งหน้าต่างประวัติ และหน้าต่างตั้งค่า) */
+    .kitchen-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 500;
+    }
+    .kitchen-modal-box {
+      background: var(--surface);
+      color: #fafafa;
+      width: 100%;
+      max-width: 560px;
+      max-height: 85vh;
+      border-radius: 20px;
+      border: 1px solid #27272a;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .kitchen-modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid #27272a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .kitchen-modal-title {
+      font-size: 20px;
+      font-weight: 800;
+      margin: 0;
+    }
+    .btn-close-modal {
+      background: var(--surface-elevated);
+      color: #fafafa;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-close-modal:active {
+      background: #3f3f46;
+    }
+    .kitchen-modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* แถบเลื่อนภายในหน้าต่างตั้งค่า */
+    .ios-slider-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--surface-elevated);
+      padding: 14px 16px;
+      border-radius: 14px;
+    }
+
+    .ios-slider-label {
+      font-size: 17px;
+      font-weight: 700;
+      color: #f4f4f5;
+      width: 92px;
+      flex-shrink: 0;
+    }
+
+    .ios-range {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2);
+      outline: none;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .ios-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #ffffff;
+      cursor: pointer;
+      border: none;
+    }
+
+    .ios-range::-moz-range-thumb {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #ffffff;
+      cursor: pointer;
+      border: none;
+    }
+
+    .ios-slider-val {
+      font-size: 17px;
+      font-weight: 800;
+      color: #ffffff;
+      width: 56px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    /* รายการในหน้าต่างประวัติ */
+    .history-card-item {
+      background: var(--surface-elevated);
+      border-radius: 16px;
+      padding: 14px 16px;
+    }
+    .history-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #3f3f46;
+    }
+    .history-cust {
+      font-size: 19px;
+      font-weight: 800;
+      color: #facc15;
+    }
+    .history-time {
+      font-size: 14px;
+      color: #a1a1aa;
+    }
+    .history-dish-line {
+      font-size: 16px;
+      color: #f4f4f5;
+      margin-bottom: 5px;
+      line-height: 1.4;
+    }
+    .btn-restore-bill {
+      margin-top: 10px;
+      width: 100%;
+      padding: 11px;
+      border-radius: 10px;
+      border: none;
+      background: rgba(34, 197, 94, 0.18);
+      color: #4ade80;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-restore-bill:active {
+      background: var(--accent);
+      color: #ffffff;
     }
   </style>
 </head>
 <body>
 
-  <div class="topbar">
-    <div class="brand-group">
-      <span id="connDot" class="status-dot" title="สถานะการเชื่อมต่อ"></span>
-      <h1 class="brand-title">จอครัว · ร้านยายแต้ม (<span id="totalBillsCount">0</span>)</h1>
-    </div>
+  <!-- แผ่นปรับความสว่างหน้าจอ -->
+  <div id="brightnessOverlay" class="brightness-overlay"></div>
 
-    <div class="filter-group">
-      <button type="button" class="filter-btn active" onclick="setCookFilter('all', this)">ทั้งหมด</button>
-      <button type="button" class="filter-btn" onclick="setCookFilter('cook1', this)">ก๋วยเตี๋ยว</button>
-      <button type="button" class="filter-btn" onclick="setCookFilter('cook2', this)">ตามสั่ง</button>
-    </div>
+  <div class="sticky-header-wrap">
+    <div class="topbar">
+      <div class="brand-group">
+        <span id="connDot" class="status-dot" title="สถานะการเชื่อมต่อ"></span>
+        <h1 class="brand-title">จอครัว · ร้านยายแต้ม (<span id="totalBillsCount">0</span>)</h1>
+      </div>
 
-    <button type="button" id="soundToggleBtn" class="sound-btn" onclick="enableSoundAlert()">🔔 แตะเปิดเสียงพูด</button>
+      <div class="filter-group">
+        <button type="button" class="filter-btn active" onclick="setCookFilter('all', this)">ทั้งหมด</button>
+        <button type="button" class="filter-btn" onclick="setCookFilter('cook1', this)">ก๋วยเตี๋ยว</button>
+        <button type="button" class="filter-btn" onclick="setCookFilter('cook2', this)">ข้าว</button>
+      </div>
+
+      <div class="right-tools">
+        <button type="button" id="soundToggleBtn" class="icon-sound-btn" onclick="toggleSoundAlert()" aria-label="เปิด/ปิดเสียง" title="เปิด/ปิดเสียง"></button>
+        <button type="button" class="tool-btn" onclick="openHistoryModal()">ประวัติ (<span id="historyCountBadge">0</span>)</button>
+        <button type="button" class="tool-btn" onclick="openSettingsModal()">ตั้งค่า</button>
+      </div>
+    </div>
   </div>
 
   <div id="orderBoard" class="board">
     <div class="empty-state">กำลังเชื่อมต่อฐานข้อมูลครัว...</div>
   </div>
 
+  <!-- หน้าต่างตั้งค่า -->
+  <div id="settingsModal" class="kitchen-modal-backdrop" onclick="closeSettingsModal()">
+    <div class="kitchen-modal-box" onclick="event.stopPropagation()">
+      <div class="kitchen-modal-header">
+        <h2 class="kitchen-modal-title">ตั้งค่าหน้าจอและเสียง</h2>
+        <button type="button" class="btn-close-modal" onclick="closeSettingsModal()">ปิด</button>
+      </div>
+      <div class="kitchen-modal-body">
+        <div class="ios-slider-row">
+          <span class="ios-slider-label">ความเร็ว</span>
+          <input type="range" id="speechRateSlider" class="ios-range" min="1" max="15" step="1" value="6" oninput="onSpeechLevelChange(this.value)" onchange="playSampleVoice()">
+          <span id="speechRateVal" class="ios-slider-val">6</span>
+        </div>
+
+        <div class="ios-slider-row">
+          <span class="ios-slider-label">ความดัง</span>
+          <input type="range" id="speechVolSlider" class="ios-range" min="0" max="1" step="0.05" value="1" oninput="onSpeechVolChange(this.value)" onchange="playSampleVoice()">
+          <span id="speechVolVal" class="ios-slider-val">100%</span>
+        </div>
+
+        <div class="ios-slider-row">
+          <span class="ios-slider-label">ความสว่าง</span>
+          <input type="range" id="screenBrightSlider" class="ios-range" min="0.3" max="1" step="0.05" value="1" oninput="onScreenBrightChange(this.value)">
+          <span id="screenBrightVal" class="ios-slider-val">100%</span>
+        </div>
+
+        <div class="ios-slider-row">
+          <span class="ios-slider-label">ขนาดจอ</span>
+          <input type="range" id="uiScaleSlider" class="ios-range" min="0.8" max="1.5" step="0.05" value="1" oninput="onUiScaleChange(this.value)">
+          <span id="uiScaleVal" class="ios-slider-val">100%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- หน้าต่างดูประวัติบิลเก่าที่เคลียร์ไปแล้ว -->
+  <div id="historyModal" class="kitchen-modal-backdrop" onclick="closeHistoryModal()">
+    <div class="kitchen-modal-box" onclick="event.stopPropagation()">
+      <div class="kitchen-modal-header">
+        <h2 class="history-modal-title kitchen-modal-title">ประวัติบิลที่ทำเสร็จแล้ว (วันนี้)</h2>
+        <button type="button" class="btn-close-modal" onclick="closeHistoryModal()">ปิด</button>
+      </div>
+      <div id="historyModalList" class="kitchen-modal-body"></div>
+    </div>
+  </div>
+
   <script>
     var FIREBASE_DB_URL = "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app";
+    var AUDIO_PREF_KEY = "yaytaem_kitchen_audio_pref_v6";
+    var ARCHIVE_STORAGE_KEY = "yaytaem_kitchen_archive_v1";
+
+    var SVG_SOUND_ON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>';
+    var SVG_SOUND_MUTED = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>';
+
+    // ตราประทับวงกลมใหญ่พร้อมเครื่องหมายถูกสีเขียว (พื้นหลังใส)
+    var SVG_DONE_STAMP =
+      '<svg class="done-stamp-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+        '<path d="M92 27.5A46 46 0 1 0 106 60" stroke="#18181b" stroke-width="10.5" stroke-linecap="round"/>' +
+        '<path d="M38 60L54 76L102 26" stroke="#4cb848" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '</svg>';
 
     var ordersMap = {};
+    var archivedBills = [];
     var currentFilter = "all";
-    var soundEnabled = false;
+    var soundEnabled = true;
     var audioCtx = null;
     var knownBatchIds = {};
+    var pendingItemLocks = {};
     var isInitialLoad = true;
     var thaiVoice = null;
+    var speechQueue = [];
+    var isSpeakingNow = false;
+
+    var speechLevel = 6;
+    var speechVolume = 1.0;
+    var screenBrightness = 1.0;
+    var uiScale = 1.0;
+
+    // ตัวแปรจับการแตะ 2 ครั้งติดกัน (Double Tap / Double Click)
+    var lastDishTapKey = "";
+    var lastDishTapTime = 0;
+
+    function handleDishTap(batchId, itemIndex) {
+      var now = Date.now();
+      var key = batchId + ":" + itemIndex;
+      if (lastDishTapKey === key && (now - lastDishTapTime) <= 350) {
+        lastDishTapKey = "";
+        lastDishTapTime = 0;
+        toggleSingleItemDone(batchId, itemIndex);
+      } else {
+        lastDishTapKey = key;
+        lastDishTapTime = now;
+      }
+    }
+
+    function levelToSpeechRate(lvl) {
+      var clamped = Math.max(1, Math.min(15, parseInt(lvl, 10) || 6));
+      return 0.45 + (clamped * 0.085);
+    }
+
+    function getTodayDateKey() {
+      var d = new Date();
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+
+    function loadArchivedBills() {
+      try {
+        var raw = localStorage.getItem(ARCHIVE_STORAGE_KEY);
+        if (!raw) return;
+        var parsed = JSON.parse(raw);
+        if (parsed && parsed.date === getTodayDateKey() && Array.isArray(parsed.list)) {
+          archivedBills = parsed.list;
+        } else {
+          archivedBills = [];
+        }
+      } catch (e) {}
+      updateHistoryBadge();
+    }
+
+    function saveArchivedBills() {
+      try {
+        localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify({
+          date: getTodayDateKey(),
+          list: archivedBills
+        }));
+      } catch (e) {}
+      updateHistoryBadge();
+    }
+
+    function updateHistoryBadge() {
+      var el = document.getElementById("historyCountBadge");
+      if (el) el.innerText = archivedBills.length;
+    }
+
+    function openSettingsModal() {
+      document.getElementById("settingsModal").style.display = "flex";
+    }
+
+    function closeSettingsModal() {
+      document.getElementById("settingsModal").style.display = "none";
+    }
+
+    function updateSliderTrackFill(sliderEl) {
+      if (!sliderEl) return;
+      var min = parseFloat(sliderEl.min) || 0;
+      var max = parseFloat(sliderEl.max) || 1;
+      var val = parseFloat(sliderEl.value) || 0;
+      var pct = ((val - min) / (max - min)) * 100;
+      sliderEl.style.background = "linear-gradient(to right, #22c55e 0%, #22c55e " + pct + "%, rgba(255,255,255,0.2) " + pct + "%, rgba(255,255,255,0.2) 100%)";
+    }
+
+    function applyScreenBrightnessUI() {
+      var overlay = document.getElementById("brightnessOverlay");
+      if (overlay) {
+        var darkness = Math.max(0, Math.min(0.7, 1 - screenBrightness));
+        overlay.style.opacity = darkness.toFixed(2);
+      }
+    }
+
+    function applyUiScale() {
+      document.documentElement.style.setProperty("--ui-scale", uiScale);
+    }
+
+    function saveAudioPrefs() {
+      try {
+        localStorage.setItem(AUDIO_PREF_KEY, JSON.stringify({
+          soundEnabled: soundEnabled,
+          level: speechLevel,
+          volume: speechVolume,
+          brightness: screenBrightness,
+          scale: uiScale
+        }));
+      } catch (e) {}
+    }
+
+    function loadAudioPrefs() {
+      try {
+        var raw = localStorage.getItem(AUDIO_PREF_KEY);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (typeof parsed.soundEnabled === "boolean") soundEnabled = parsed.soundEnabled;
+          if (typeof parsed.level === "number") speechLevel = Math.max(1, Math.min(15, Math.round(parsed.level)));
+          if (typeof parsed.volume === "number") speechVolume = parsed.volume;
+          if (typeof parsed.brightness === "number") screenBrightness = parsed.brightness;
+          if (typeof parsed.scale === "number") uiScale = Math.max(0.8, Math.min(1.5, parsed.scale));
+        }
+      } catch (e) {}
+
+      var rateSlider = document.getElementById("speechRateSlider");
+      var volSlider = document.getElementById("speechVolSlider");
+      var brightSlider = document.getElementById("screenBrightSlider");
+      var scaleSlider = document.getElementById("uiScaleSlider");
+
+      if (rateSlider) {
+        rateSlider.value = speechLevel;
+        document.getElementById("speechRateVal").innerText = speechLevel;
+        updateSliderTrackFill(rateSlider);
+      }
+      if (volSlider) {
+        volSlider.value = speechVolume;
+        document.getElementById("speechVolVal").innerText = Math.round(speechVolume * 100) + "%";
+        updateSliderTrackFill(volSlider);
+      }
+      if (brightSlider) {
+        brightSlider.value = screenBrightness;
+        document.getElementById("screenBrightVal").innerText = Math.round(screenBrightness * 100) + "%";
+        updateSliderTrackFill(brightSlider);
+      }
+      if (scaleSlider) {
+        scaleSlider.value = uiScale;
+        document.getElementById("uiScaleVal").innerText = Math.round(uiScale * 100) + "%";
+        updateSliderTrackFill(scaleSlider);
+      }
+      applyScreenBrightnessUI();
+      applyUiScale();
+      updateSoundButtonUI();
+    }
+
+    function onSpeechLevelChange(val) {
+      speechLevel = Math.max(1, Math.min(15, parseInt(val, 10) || 6));
+      document.getElementById("speechRateVal").innerText = speechLevel;
+      updateSliderTrackFill(document.getElementById("speechRateSlider"));
+      saveAudioPrefs();
+    }
+
+    function onSpeechVolChange(val) {
+      speechVolume = parseFloat(val);
+      if (isNaN(speechVolume)) speechVolume = 1.0;
+      document.getElementById("speechVolVal").innerText = Math.round(speechVolume * 100) + "%";
+      updateSliderTrackFill(document.getElementById("speechVolSlider"));
+      updateSoundButtonUI();
+      saveAudioPrefs();
+    }
+
+    function onScreenBrightChange(val) {
+      screenBrightness = parseFloat(val);
+      if (isNaN(screenBrightness)) screenBrightness = 1.0;
+      document.getElementById("screenBrightVal").innerText = Math.round(screenBrightness * 100) + "%";
+      updateSliderTrackFill(document.getElementById("screenBrightSlider"));
+      applyScreenBrightnessUI();
+      saveAudioPrefs();
+    }
+
+    function onUiScaleChange(val) {
+      uiScale = parseFloat(val);
+      if (isNaN(uiScale)) uiScale = 1.0;
+      document.getElementById("uiScaleVal").innerText = Math.round(uiScale * 100) + "%";
+      updateSliderTrackFill(document.getElementById("uiScaleSlider"));
+      applyUiScale();
+      saveAudioPrefs();
+    }
 
     function loadThaiVoice() {
       if (!("speechSynthesis" in window)) return;
@@ -358,34 +835,87 @@
       window.speechSynthesis.onvoiceschanged = loadThaiVoice;
     }
 
-    function enableSoundAlert() {
+    function unlockAudioEngine() {
       try {
         var AudioContext = window.AudioContext || window.webkitAudioContext;
-        if (!audioCtx) audioCtx = new AudioContext();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-        soundEnabled = true;
-
-        var btn = document.getElementById("soundToggleBtn");
-        btn.innerText = "🔊 เปิดเสียงพูดแล้ว";
-        btn.classList.add("enabled");
-
+        if (!audioCtx && AudioContext) audioCtx = new AudioContext();
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
         loadThaiVoice();
-        playDingDong();
-        setTimeout(function() {
-          speakText("เปิดเสียงแจ้งเตือนออเดอร์ร้านยายแต้มแล้วค่ะ");
-        }, 550);
       } catch (e) {}
     }
 
+    document.addEventListener("pointerdown", unlockAudioEngine, { passive: true });
+    document.addEventListener("touchstart", unlockAudioEngine, { passive: true });
+
+    function playSampleVoice() {
+      unlockAudioEngine();
+      if (!soundEnabled) {
+        soundEnabled = true;
+        updateSoundButtonUI();
+        saveAudioPrefs();
+      }
+      if (speechVolume <= 0) return;
+
+      speechQueue = [];
+      isSpeakingNow = false;
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      enqueueSpeechPhrases(["ทดสอบระดับเสียง"]);
+    }
+
+    function updateSoundButtonUI() {
+      var btn = document.getElementById("soundToggleBtn");
+      if (!btn) return;
+      var isMuted = !soundEnabled || speechVolume <= 0;
+      if (isMuted) {
+        btn.classList.add("is-muted");
+        btn.innerHTML = SVG_SOUND_MUTED;
+        btn.title = "ปิดเสียงอยู่ (แตะเพื่อเปิด)";
+      } else {
+        btn.classList.remove("is-muted");
+        btn.innerHTML = SVG_SOUND_ON;
+        btn.title = "เปิดเสียงอัตโนมัติอยู่ (แตะเพื่อปิด)";
+      }
+    }
+
+    function toggleSoundAlert() {
+      unlockAudioEngine();
+      soundEnabled = !soundEnabled;
+      if (!soundEnabled) {
+        speechQueue = [];
+        isSpeakingNow = false;
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+        }
+      } else {
+        if (speechVolume <= 0) {
+          speechVolume = 1.0;
+          var volSlider = document.getElementById("speechVolSlider");
+          if (volSlider) {
+            volSlider.value = 1.0;
+            document.getElementById("speechVolVal").innerText = "100%";
+            updateSliderTrackFill(volSlider);
+          }
+        }
+      }
+      updateSoundButtonUI();
+      saveAudioPrefs();
+    }
+
     function playDingDong() {
-      if (!soundEnabled || !audioCtx) return;
+      if (!soundEnabled || speechVolume <= 0) return;
+      unlockAudioEngine();
+      if (!audioCtx) return;
       try {
         var now = audioCtx.currentTime;
+        var peakGain = Math.max(0.01, 0.5 * speechVolume);
+
         var osc1 = audioCtx.createOscillator();
         var gain1 = audioCtx.createGain();
         osc1.type = "sine";
         osc1.frequency.setValueAtTime(880, now);
-        gain1.gain.setValueAtTime(0.3, now);
+        gain1.gain.setValueAtTime(peakGain, now);
         gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
         osc1.connect(gain1);
         gain1.connect(audioCtx.destination);
@@ -396,7 +926,7 @@
         var gain2 = audioCtx.createGain();
         osc2.type = "sine";
         osc2.frequency.setValueAtTime(659.25, now + 0.25);
-        gain2.gain.setValueAtTime(0.3, now + 0.25);
+        gain2.gain.setValueAtTime(peakGain, now + 0.25);
         gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
         osc2.connect(gain2);
         gain2.connect(audioCtx.destination);
@@ -405,28 +935,60 @@
       } catch (e) {}
     }
 
-    function speakText(text) {
-      if (!soundEnabled || !("speechSynthesis" in window) || !text) return;
+    function processSpeechQueue() {
+      if (!soundEnabled || !("speechSynthesis" in window) || speechVolume <= 0) {
+        speechQueue = [];
+        isSpeakingNow = false;
+        return;
+      }
+      if (speechQueue.length === 0) {
+        isSpeakingNow = false;
+        return;
+      }
+
+      isSpeakingNow = true;
+      var phrase = speechQueue.shift();
+
       try {
-        var utter = new SpeechSynthesisUtterance(text);
+        var utter = new SpeechSynthesisUtterance(phrase);
         utter.lang = "th-TH";
         if (thaiVoice) utter.voice = thaiVoice;
-        utter.rate = 0.95;
-        utter.pitch = 1.05;
-        utter.volume = 1.0;
+        utter.rate = levelToSpeechRate(speechLevel);
+        utter.pitch = 1.02;
+        utter.volume = speechVolume;
+
+        utter.onend = function() {
+          setTimeout(processSpeechQueue, 600);
+        };
+        utter.onerror = function() {
+          setTimeout(processSpeechQueue, 250);
+        };
+
         window.speechSynthesis.speak(utter);
-      } catch (e) {}
+      } catch (e) {
+        isSpeakingNow = false;
+      }
     }
 
-    function buildOrderSpeechText(order) {
-      if (!order || !Array.isArray(order.items)) return "";
+    function enqueueSpeechPhrases(phrases) {
+      if (!soundEnabled || !Array.isArray(phrases) || phrases.length === 0 || speechVolume <= 0) return;
+      for (var i = 0; i < phrases.length; i++) {
+        if (phrases[i]) speechQueue.push(phrases[i]);
+      }
+      if (!isSpeakingNow) {
+        processSpeechQueue();
+      }
+    }
+
+    function buildOrderSpeechPhrases(order) {
+      if (!order || !Array.isArray(order.items)) return [];
 
       var cook1Items = [];
       var cook2Items = [];
 
       for (var i = 0; i < order.items.length; i++) {
         var it = order.items[i];
-        if (!it) continue;
+        if (!it || it.isDone) continue;
         var itemCook = it.cook || (it.cat === "noodle" ? "cook1" : "cook2");
         if (currentFilter !== "all" && itemCook !== currentFilter) continue;
 
@@ -453,43 +1015,56 @@
         }
       }
 
-      if (cook1Items.length === 0 && cook2Items.length === 0) return "";
+      if (cook1Items.length === 0 && cook2Items.length === 0) return [];
 
       var customerName = (order.customer || "ไม่ระบุโต๊ะ").replace(/\(/g, " ").replace(/\)/g, " ").trim();
-      var parts = ["ออเดอร์ใหม่ " + customerName];
+      var phrases = ["ออเดอร์ใหม่ " + customerName];
 
       if (cook1Items.length > 0) {
-        parts.push("ก๋วยเตี๋ยว ... " + cook1Items.join(" ... "));
+        phrases.push("หมวดก๋วยเตี๋ยว");
+        for (var k1 = 0; k1 < cook1Items.length; k1++) {
+          phrases.push(cook1Items[k1]);
+        }
       }
       if (cook2Items.length > 0) {
-        parts.push("ตามสั่ง ... " + cook2Items.join(" ... "));
+        phrases.push("หมวดข้าว");
+        for (var k2 = 0; k2 < cook2Items.length; k2++) {
+          phrases.push(cook2Items[k2]);
+        }
       }
 
-      return parts.join(" ... ");
+      return phrases;
     }
 
     function announceNewOrder(order) {
       if (!soundEnabled || !order) return;
-      var speech = buildOrderSpeechText(order);
-      if (!speech) return;
+      var phrases = buildOrderSpeechPhrases(order);
+      if (phrases.length === 0) return;
 
       playDingDong();
       setTimeout(function() {
-        speakText(speech);
+        enqueueSpeechPhrases(phrases);
       }, 650);
     }
 
     function replayOrderSpeech(batchId) {
       var order = ordersMap[batchId];
       if (!order) return;
+      unlockAudioEngine();
       if (!soundEnabled) {
-        enableSoundAlert();
+        soundEnabled = true;
+        updateSoundButtonUI();
+        saveAudioPrefs();
       }
+      speechQueue = [];
+      isSpeakingNow = false;
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
-      var speech = buildOrderSpeechText(order);
-      if (speech) speakText(speech);
+      var phrases = buildOrderSpeechPhrases(order);
+      if (phrases.length > 0) {
+        enqueueSpeechPhrases(phrases);
+      }
     }
 
     function setCookFilter(filter, btnEl) {
@@ -521,26 +1096,41 @@
             }
           }
           isInitialLoad = false;
+          renderBoard();
         } else {
           var parts = payload.path.split("/").filter(Boolean);
           var bId = parts[0];
           if (parts.length === 1) {
             if (payload.data === null) {
               delete ordersMap[bId];
+              removeCardFromDOM(bId);
+              updateTotalBillsCount();
             } else {
               ordersMap[bId] = payload.data;
               if (!knownBatchIds[bId]) {
                 knownBatchIds[bId] = true;
                 if (!isInitialLoad) announceNewOrder(payload.data);
               }
+              renderBoard();
+            }
+          } else if (parts.length === 2 && parts[1] === "items") {
+            if (ordersMap[bId]) {
+              ordersMap[bId].items = payload.data;
+              patchCardInDOM(bId);
             }
           } else if (parts.length === 3 && parts[1] === "items") {
             if (ordersMap[bId] && ordersMap[bId].items) {
               ordersMap[bId].items[parts[2]] = payload.data;
+              patchCardInDOM(bId);
+            }
+          } else if (parts.length === 4 && parts[1] === "items" && parts[3] === "isDone") {
+            var lockKey = bId + ":" + parts[2];
+            if (!pendingItemLocks[lockKey] && ordersMap[bId] && ordersMap[bId].items && ordersMap[bId].items[parts[2]]) {
+              ordersMap[bId].items[parts[2]].isDone = Boolean(payload.data);
+              patchDishRowInDOM(bId, parseInt(parts[2], 10));
             }
           }
         }
-        renderBoard();
       });
 
       evtSource.addEventListener("patch", function(e) {
@@ -562,30 +1152,221 @@
       };
     }
 
-    function markSingleItemDone(batchId, itemIndex) {
+    function patchDishRowInDOM(batchId, itemIndex) {
       var order = ordersMap[batchId];
-      if (!order || !Array.isArray(order.items)) return;
-
-      var updatedItems = order.items.filter(function(_, idx) {
-        return idx !== itemIndex;
-      });
-
-      if (updatedItems.length === 0) {
-        markWholeOrderDone(batchId);
+      if (!order || !Array.isArray(order.items) || !order.items[itemIndex]) return;
+      var rowEl = document.getElementById("dish_" + batchId + "_" + itemIndex);
+      if (!rowEl) {
+        patchCardInDOM(batchId);
         return;
       }
 
-      fetch(FIREBASE_DB_URL + "/orders/" + batchId + "/items.json", {
+      var isDone = Boolean(order.items[itemIndex].isDone);
+      var stampSlot = rowEl.querySelector(".done-stamp-slot");
+
+      if (isDone) {
+        rowEl.classList.add("is-done");
+        if (stampSlot) stampSlot.innerHTML = "<div class='done-stamp-overlay'>" + SVG_DONE_STAMP + "</div>";
+      } else {
+        rowEl.classList.remove("is-done");
+        if (stampSlot) stampSlot.innerHTML = "";
+      }
+    }
+
+    function toggleSingleItemDone(batchId, itemIndex) {
+      var order = ordersMap[batchId];
+      if (!order || !Array.isArray(order.items) || !order.items[itemIndex]) return;
+
+      var lockKey = batchId + ":" + itemIndex;
+      var nextDone = !Boolean(order.items[itemIndex].isDone);
+
+      pendingItemLocks[lockKey] = true;
+      order.items[itemIndex].isDone = nextDone;
+      patchDishRowInDOM(batchId, itemIndex);
+
+      fetch(FIREBASE_DB_URL + "/orders/" + batchId + "/items/" + itemIndex + "/isDone.json", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updatedItems)
+        body: JSON.stringify(nextDone)
+      }).finally(function() {
+        setTimeout(function() {
+          delete pendingItemLocks[lockKey];
+        }, 450);
       });
     }
 
     function markWholeOrderDone(batchId) {
+      var order = ordersMap[batchId];
+      if (order) {
+        var now = new Date();
+        var clearedAt = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0") + " น.";
+        archivedBills.unshift({
+          batchId: batchId,
+          clearedAt: clearedAt,
+          order: JSON.parse(JSON.stringify(order))
+        });
+        saveArchivedBills();
+      }
+
+      delete ordersMap[batchId];
+      removeCardFromDOM(batchId);
+      updateTotalBillsCount();
+
       fetch(FIREBASE_DB_URL + "/orders/" + batchId + ".json", {
         method: "DELETE"
       });
+    }
+
+    function openHistoryModal() {
+      var listEl = document.getElementById("historyModalList");
+      listEl.innerHTML = "";
+
+      if (archivedBills.length === 0) {
+        listEl.innerHTML = "<div style='text-align:center; padding:40px 16px; color:#71717a;'>ยังไม่มีประวัติบิลที่เคลียร์ในวันนี้</div>";
+      } else {
+        for (var i = 0; i < archivedBills.length; i++) {
+          var entry = archivedBills[i];
+          var ord = entry.order || {};
+          var items = Array.isArray(ord.items) ? ord.items : [];
+
+          var dishesHTML = "";
+          for (var j = 0; j < items.length; j++) {
+            var it = items[j];
+            if (!it) continue;
+            var hasNote = it.note && it.note.trim() !== "" && it.note.trim() !== "-";
+            dishesHTML += "<div class='history-dish-line'>• " + (it.dishCoreLabel || it.menuLabel) + " <strong>×" + (it.qty || 1) + " " + (it.unitWord || "") + "</strong>" + (hasNote ? " (หมายเหตุ: " + it.note + ")" : "") + "</div>";
+          }
+
+          var card = document.createElement("div");
+          card.className = "history-card-item";
+          card.innerHTML =
+            "<div class='history-card-top'>" +
+              "<span class='history-cust'>" + (ord.customer || "ไม่ระบุโต๊ะ") + "</span>" +
+              "<span class='history-time'>สั่ง " + (ord.time || "-") + " · เคลียร์ " + (entry.clearedAt || "-") + "</span>" +
+            "</div>" +
+            dishesHTML +
+            "<button type='button' class='btn-restore-bill' onclick='restoreArchivedBill(" + i + ")'>ดึงบิลนี้กลับขึ้นจอครัว</button>";
+          listEl.appendChild(card);
+        }
+      }
+
+      document.getElementById("historyModal").style.display = "flex";
+    }
+
+    function closeHistoryModal() {
+      document.getElementById("historyModal").style.display = "none";
+    }
+
+    function restoreArchivedBill(archiveIndex) {
+      var entry = archivedBills[archiveIndex];
+      if (!entry || !entry.order) return;
+
+      var restoredOrder = entry.order;
+      var bId = entry.batchId || ("ord_restored_" + Date.now());
+      restoredOrder.batchId = bId;
+
+      archivedBills.splice(archiveIndex, 1);
+      saveArchivedBills();
+      closeHistoryModal();
+
+      knownBatchIds[bId] = true;
+      ordersMap[bId] = restoredOrder;
+      renderBoard();
+
+      fetch(FIREBASE_DB_URL + "/orders/" + bId + ".json", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(restoredOrder)
+      });
+    }
+
+    function buildCardInnerHTML(batchId, ord, filteredItems) {
+      var itemsHTML = "";
+      for (var m = 0; m < filteredItems.length; m++) {
+        var entry = filteredItems[m];
+        var it = entry.data;
+        var isDone = Boolean(it.isDone);
+        var isTakeaway = (it.orderTypeSuffix || it.menuLabel || "").indexOf("กลับบ้าน") !== -1;
+        var typeBadge = isTakeaway
+          ? "<span class='takeaway-pill'>" + (it.orderTypeSuffix || "กลับบ้าน") + "</span>"
+          : "<span class='dinein-pill'>ทานที่ร้าน</span>";
+
+        var stampHTML = isDone ? "<div class='done-stamp-overlay'>" + SVG_DONE_STAMP + "</div>" : "";
+        var hasNote = it.note && it.note.trim() !== "" && it.note.trim() !== "-";
+        var noteHTML = hasNote ? "<div class='dish-note'>หมายเหตุ: " + it.note + "</div>" : "";
+
+        itemsHTML +=
+          "<div id='dish_" + batchId + "_" + entry.origIndex + "' class='dish-row" + (isDone ? " is-done" : "") + "' onclick='handleDishTap(\"" + batchId + "\", " + entry.origIndex + ")'>" +
+            "<span class='done-stamp-slot'>" + stampHTML + "</span>" +
+            "<div class='dish-top'>" +
+              "<div class='dish-name'>" + (it.dishCoreLabel || it.menuLabel) + "</div>" +
+              "<div class='dish-qty'>×" + (it.qty || 1) + " " + (it.unitWord || "รายการ") + "</div>" +
+            "</div>" +
+            "<div class='dish-badges'>" +
+              typeBadge +
+            "</div>" +
+            noteHTML +
+          "</div>";
+      }
+
+      return "<div class='card-header'>" +
+               "<span class='customer-tag'>" + (ord.customer || "ไม่ระบุโต๊ะ") + "</span>" +
+               "<div class='header-right'>" +
+                 "<span class='time-tag'>" + (ord.time || "") + "</span>" +
+                 "<button type='button' class='btn-speak-card' onclick='replayOrderSpeech(\"" + batchId + "\")'>อ่าน</button>" +
+               "</div>" +
+             "</div>" +
+             "<div class='card-body'>" + itemsHTML + "</div>" +
+             "<div class='card-footer'>" +
+               "<button type='button' class='btn-done-all' onclick='markWholeOrderDone(\"" + batchId + "\")'>เคลียร์บิลนี้ทั้งหมด</button>" +
+             "</div>";
+    }
+
+    function getFilteredItemsForOrder(order) {
+      var filtered = [];
+      if (!order || !Array.isArray(order.items)) return filtered;
+      for (var j = 0; j < order.items.length; j++) {
+        var item = order.items[j];
+        if (!item) continue;
+        var itemCook = item.cook || (item.cat === "noodle" ? "cook1" : "cook2");
+        if (currentFilter === "all" || itemCook === currentFilter) {
+          filtered.push({ data: item, origIndex: j });
+        }
+      }
+      return filtered;
+    }
+
+    function patchCardInDOM(batchId) {
+      var cardEl = document.getElementById("card_" + batchId);
+      var order = ordersMap[batchId];
+      if (!cardEl || !order) {
+        renderBoard();
+        return;
+      }
+      var filtered = getFilteredItemsForOrder(order);
+      if (filtered.length === 0) {
+        removeCardFromDOM(batchId);
+        updateTotalBillsCount();
+        return;
+      }
+      cardEl.innerHTML = buildCardInnerHTML(batchId, order, filtered);
+    }
+
+    function removeCardFromDOM(batchId) {
+      var cardEl = document.getElementById("card_" + batchId);
+      if (cardEl) cardEl.remove();
+      var board = document.getElementById("orderBoard");
+      if (board && board.querySelectorAll(".order-card").length === 0) {
+        board.innerHTML = "<div class='empty-state'>ยังไม่มีออเดอร์ค้างในครัว</div>";
+      }
+    }
+
+    function updateTotalBillsCount() {
+      var board = document.getElementById("orderBoard");
+      var countEl = document.getElementById("totalBillsCount");
+      if (board && countEl) {
+        countEl.innerText = board.querySelectorAll(".order-card").length;
+      }
     }
 
     function renderBoard() {
@@ -597,22 +1378,10 @@
       });
 
       var visibleCards = [];
-
       for (var i = 0; i < batchKeys.length; i++) {
         var bId = batchKeys[i];
         var order = ordersMap[bId];
-        if (!order || !Array.isArray(order.items)) continue;
-
-        var filteredItems = [];
-        for (var j = 0; j < order.items.length; j++) {
-          var item = order.items[j];
-          if (!item) continue;
-          var itemCook = item.cook || (item.cat === "noodle" ? "cook1" : "cook2");
-          if (currentFilter === "all" || itemCook === currentFilter) {
-            filteredItems.push({ data: item, origIndex: j, cook: itemCook });
-          }
-        }
-
+        var filteredItems = getFilteredItemsForOrder(order);
         if (filteredItems.length > 0) {
           visibleCards.push({ batchId: bId, order: order, items: filteredItems });
         }
@@ -621,63 +1390,42 @@
       countEl.innerText = visibleCards.length;
 
       if (visibleCards.length === 0) {
-        board.innerHTML = "<div class='empty-state'>ยังไม่มีออเดอร์ค้างในครัวจ้า ✅</div>";
+        board.innerHTML = "<div class='empty-state'>ยังไม่มีออเดอร์ค้างในครัว</div>";
         return;
       }
 
-      board.innerHTML = "";
+      var emptyEl = board.querySelector(".empty-state");
+      if (emptyEl) emptyEl.remove();
+
+      var validIdMap = {};
       for (var c = 0; c < visibleCards.length; c++) {
         var cardData = visibleCards[c];
-        var ord = cardData.order;
+        validIdMap["card_" + cardData.batchId] = true;
 
-        var card = document.createElement("div");
-        card.className = "order-card";
-
-        var itemsHTML = "";
-        for (var m = 0; m < cardData.items.length; m++) {
-          var entry = cardData.items[m];
-          var it = entry.data;
-          var cookLabel = entry.cook === "cook1" ? "ก๋วยเตี๋ยว" : "ตามสั่ง";
-          var isTakeaway = (it.orderTypeSuffix || it.menuLabel || "").indexOf("กลับบ้าน") !== -1;
-          var typeBadge = isTakeaway
-            ? "<span class='takeaway-pill'>🥡 " + (it.orderTypeSuffix || "กลับบ้าน") + "</span>"
-            : "<span class='dinein-pill'>🍽️ ทานที่ร้าน</span>";
-
-          var hasNote = it.note && it.note.trim() !== "" && it.note.trim() !== "-";
-          var noteHTML = hasNote ? "<div class='dish-note'>หมายเหตุ: " + it.note + "</div>" : "";
-
-          itemsHTML +=
-            "<div class='dish-row'>" +
-              "<div class='dish-top'>" +
-                "<div class='dish-name'>" + (it.dishCoreLabel || it.menuLabel) + "</div>" +
-                "<div class='dish-qty'>×" + (it.qty || 1) + " " + (it.unitWord || "รายการ") + "</div>" +
-              "</div>" +
-              "<div class='dish-badges'>" +
-                "<span class='cook-pill " + entry.cook + "'>" + cookLabel + "</span>" +
-                typeBadge +
-              "</div>" +
-              noteHTML +
-              "<button type='button' class='btn-done-item' onclick='markSingleItemDone(\"" + cardData.batchId + "\", " + entry.origIndex + ")'>✓ เสร็จจานนี้</button>" +
-            "</div>";
+        var existingCard = document.getElementById("card_" + cardData.batchId);
+        if (existingCard) {
+          existingCard.innerHTML = buildCardInnerHTML(cardData.batchId, cardData.order, cardData.items);
+          board.appendChild(existingCard);
+        } else {
+          var card = document.createElement("div");
+          card.id = "card_" + cardData.batchId;
+          card.className = "order-card";
+          card.innerHTML = buildCardInnerHTML(cardData.batchId, cardData.order, cardData.items);
+          board.appendChild(card);
         }
+      }
 
-        card.innerHTML =
-          "<div class='card-header'>" +
-            "<span class='customer-tag'>" + (ord.customer || "ไม่ระบุโต๊ะ") + "</span>" +
-            "<div class='header-right'>" +
-              "<span class='time-tag'>" + (ord.time || "") + "</span>" +
-              "<button type='button' class='btn-speak-card' onclick='replayOrderSpeech(\"" + cardData.batchId + "\")' title='อ่านบิลซ้ำ'>🔊 อ่าน</button>" +
-            "</div>" +
-          "</div>" +
-          "<div class='card-body'>" + itemsHTML + "</div>" +
-          "<div class='card-footer'>" +
-            "<button type='button' class='btn-done-all' onclick='markWholeOrderDone(\"" + cardData.batchId + "\")'>เคลียร์บิลนี้ทั้งหมด</button>" +
-          "</div>";
-
-        board.appendChild(card);
+      var allCards = board.querySelectorAll(".order-card");
+      for (var r = 0; r < allCards.length; r++) {
+        if (!validIdMap[allCards[r].id]) {
+          allCards[r].remove();
+        }
       }
     }
 
+    loadAudioPrefs();
+    loadArchivedBills();
+    unlockAudioEngine();
     startFirebaseStream();
   </script>
 </body>
