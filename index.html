@@ -2202,7 +2202,7 @@
       var val = document.getElementById('adminPasswordInput').value.trim();
       var expected = adminConfig.password || "admin";
       if (val !== expected) {
-        showThaiAlert("รหัสผ่านไม่ถูกต้องครับ");
+        showThaiAlert("รหัสผ่านไม่ถูกต้องจ้า");
         return;
       }
       closeAdminLoginModal();
@@ -2347,7 +2347,7 @@
     }
 
     function saveAdminSettings() {
-      adminConfig.closedReason = document.getElementById('adminClosedReasonInput').value.trim() || "ขออภัยในความไม่สะดวก ร้านปิดรับออเดอร์ชั่วคราวครับ";
+      adminConfig.closedReason = document.getElementById('adminClosedReasonInput').value.trim() || "ขออภัยในความไม่สะดวก ร้านปิดรับออเดอร์ชั่วคราวจ้า";
       adminConfig.shopTitle = document.getElementById('adminShopTitleInput').value.trim() || "ร้านยายแต้ม";
       var newPass = document.getElementById('adminNewPassInput').value.trim();
       if (newPass) adminConfig.password = newPass;
@@ -2383,13 +2383,13 @@
       closeAdminPanelModal();
       renderMenuGrid();
       applyShopClosedUI();
-      showThaiAlert("บันทึกการตั้งค่าหลังบ้านเรียบร้อยครับ");
+      showThaiAlert("บันทึกการตั้งค่าหลังบ้านเรียบร้อยจ้า");
     }
 
     function resetAdminConfig() {
       adminConfig = {
         shopClosed: false,
-        closedReason: "ขออภัยในความไม่สะดวก ร้านปิดรับออเดอร์ชั่วคราวครับ",
+        closedReason: "ขออภัยในความไม่สะดวก ร้านปิดรับออเดอร์ชั่วคราวจ้า",
         shopTitle: "ร้านยายแต้ม",
         password: "admin",
         disabledMenus: {},
@@ -3929,7 +3929,7 @@
       if (!targetObj) return;
 
       if (!isMenuEnabledByAdmin(targetObj)) {
-        showThaiAlert("เมนู \"" + targetObj.name.replace(/\n/g, "") + "\"\nปิดให้บริการชั่วคราวครับ");
+        showThaiAlert("เมนู \"" + targetObj.name.replace(/\n/g, "") + "\"\nปิดให้บริการชั่วคราวจ้า");
         return;
       }
 
@@ -4600,7 +4600,7 @@
           setTimeout(flushPendingOrders, 2000 * currentBatch.attempts);
         } else {
           updateBatchSyncStatus(currentBatch.batchId, "error");
-          showThaiAlert("ส่งออเดอร์เข้าครัวไม่สำเร็จ (" + (err.name === "AbortError" ? "เชื่อมต่อช้าเกินกำหนด" : err.message) + ") กรุณาแตะลองใหม่ในรายการด้านล่างครับ");
+          showThaiAlert("ส่งออเดอร์เข้าครัวไม่สำเร็จ (" + (err.name === "AbortError" ? "เชื่อมต่อช้าเกินกำหนด" : err.message) + ") กรุณาแตะลองใหม่ในรายการด้านล่างจ้า");
         }
       });
     }
@@ -4609,12 +4609,12 @@
 
     function submitOrder() {
       if (adminConfig.shopClosed) {
-        showThaiAlert(adminConfig.closedReason || "ขณะนี้ปิดรับออเดอร์ชั่วคราวครับ");
+        showThaiAlert(adminConfig.closedReason || "ขณะนี้ปิดรับออเดอร์ชั่วคราวจ้า");
         return;
       }
 
       if (cartItems.length === 0) {
-        showThaiAlert("กรุณาเพิ่มรายการอาหารลงตะกร้าก่อนส่งครับ");
+        showThaiAlert("กรุณาเพิ่มรายการอาหารลงตะกร้าก่อนส่งจ้า");
         return;
       }
 
