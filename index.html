@@ -1966,7 +1966,8 @@
 
       <div id="noteSection">
         <label class="note-label" for="note">หมายเหตุเพิ่มเติม (ถ้ามี)</label>
-        <input type="text" id="note" class="note-compact" placeholder="เช่น ไม่ใส่ผัก, แยกน้ำ" onfocus="scrollElementToCenter('noteSection')">
+        <input type="text" id="note" class="note-compact" placeholder="เช่น ไม่ใส่ผัก, แยกน้ำ" onfocus="scrollElementToCenter('noteSection')" oninput="sanitizeProfanityInput(this, 'noteInlineNotice', 'noteSection', 'หมายเหตุ')">
+        <div id="noteInlineNotice" class="inline-notice"></div>
       </div>
 
       <!-- แถบปรับจำนวน ระหว่างเลือกเมนู -->
@@ -2782,7 +2783,6 @@
     // ==================== ฟังก์ชันคำนวณหน่วยภาชนะ (ชาม / จาน / ถุง / กล่อง) ====================
     function getItemUnitWord(item) {
       if (!item) return "รายการ";
-      if (item.unitWord) return item.unitWord;
       var opts = item.options || {};
       var menuId = opts.menuId || "";
       var cat = item.cat || "";
@@ -2791,9 +2791,12 @@
 
       if (orderType === "กลับบ้าน") {
         if (packType === "สั่งเป็นกับข้าว") return "ถุง";
+        if (menuId === "radna") return "ถุง";
         if (cat === "noodle" && menuId !== "rice") return "ถุง";
         return "กล่อง";
       }
+
+      if (item.unitWord) return item.unitWord;
 
       if (cat === "noodle" && menuId !== "rice") {
         return "ชาม";
@@ -2810,6 +2813,7 @@
 
       if (orderType === "กลับบ้าน") {
         if (packType === "สั่งเป็นกับข้าว") return "ถุง";
+        if (menuObj.id === "radna") return "ถุง";
         if (menuObj.cat === "noodle" && menuObj.id !== "rice") return "ถุง";
         return "กล่อง";
       }
@@ -2860,6 +2864,7 @@
         "orderTypeInlineNotice",
         "takeawayPackInlineNotice",
         "sizeInlineNotice",
+        "noteInlineNotice",
         "cartInlineNotice"
       ];
       for (var i = 0; i < ids.length; i++) {
@@ -3753,8 +3758,74 @@
       }
     }
 
+    // ==================== ระบบล็อคคำหยาบ ====================
+    var PROFANITY_WORDS = [
+      // คำหยาบทั่วไป & คำด่าภาษาไทย
+      "ควย", "เหี้ย", "สัส", "สัตว์", "เย็ด", "หี", "แตด", "กระหรี่", "กะหรี่",
+      "ตอแหล", "ส้นตีน", "ระยำ", "จัญไร", "ชิบหาย", "ไอ้สัตว์", "ไอ้เหี้ย", "ไอ้ควย",
+      "ควาย", "ควายเอ้ย", "ไอ้ควาย", "สถุน", "กวนตีน", "ตีน", "หน้าด้าน", "หน้าตัวเมีย",
+      "ขี้ข้า", "ขี้คุก", "สารเลว", "ชั่ว", "เลว", "เปรต", "นรก", "ห่า", "ฟาย",
+      "อีตัว", "อีแก่", "อีบ้า", "อีเพี้ยน", "อีดอก", "ดอกทอง", "ตอปิโด", "ถ่อย",
+      "เห็บ", "หมัด", "ปลิง", "หมา", "หมาหมู่", "ไอ้หมา", "อีหมา", "ขี้หมา",
+
+      // คำเลี่ยงสะกด / คำย่อ / คำพ้องเสียงที่พบบ่อย
+      "ค ว ย", "ค.ว.ย", "ควยย", "ควย", "เหีย", "เหี้ยย", "หยัง", "สัสส", "สัด",
+      "เยด", "เย็ดด", "หีี", "แตดด", "ตอแหง", "ส้นตรีน", "ตรีน", "ชิบผาย", "ฉิบหาย",
+      "จังไร", "กวนตรีน", "ฟวย", "พ่อง", "แม่มึง", "พ่อมึง", "มึง", "กู",
+
+      // คำภาษาอังกฤษและคำสแลงที่พบบ่อย
+      "fuck", "fucking", "fucker", "fck", "fuk", "shit", "bullshit", "bitch",
+      "asshole", "ass", "dick", "cock", "pussy", "whore", "slut", "bastard", "idiot", "stupid"
+    ];
+
+    function normalizeProfanityText(text) {
+      if (!text) return "";
+      return String(text)
+        .toLowerCase()
+        .replace(/[\s\u200b\u200c\u200d._\-~`!@#$%^&*()+=|\\/<>,?;:'"\[\]{}]+/g, "")
+        .replace(/(.)\1{2,}/g, "$1$1");
+    }
+
+    function containsProfanity(text) {
+      var rawLower = String(text || "").toLowerCase();
+      var norm = normalizeProfanityText(text);
+
+      for (var i = 0; i < PROFANITY_WORDS.length; i++) {
+        var word = PROFANITY_WORDS[i].toLowerCase();
+        if (!word) continue;
+        var normWord = normalizeProfanityText(word);
+        if (rawLower.indexOf(word) !== -1 || (normWord && norm.indexOf(normWord) !== -1)) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function sanitizeProfanityInput(inputEl, noticeId, scrollTargetId, labelText) {
+      if (!inputEl) return false;
+      var val = inputEl.value || "";
+      if (containsProfanity(val)) {
+        inputEl.value = "";
+        if (inputEl.id === "customerNameInput") {
+          customCustomerName = "";
+          saveCustomerState();
+          updateCustomerUI();
+        }
+        showInlineNotice(
+          noticeId,
+          "ไม่อนุญาตให้พิมพ์คำไม่สุภาพหรือคำหยาบใน" + labelText + "จ้า",
+          scrollTargetId
+        );
+        return true;
+      }
+      return false;
+    }
+
     function onCustomerNameInput() {
       var inputEl = document.getElementById('customerNameInput');
+      if (sanitizeProfanityInput(inputEl, 'customerInlineNotice', 'customerSection', 'ชื่อผู้สั่ง')) {
+        return;
+      }
       customCustomerName = inputEl ? inputEl.value : "";
       if (customCustomerName.trim().length > 0 && selectedTable) {
         selectedTable = "";
@@ -5696,12 +5767,16 @@
         previewImg: primaryImg
       };
 
+      var noteInputEl = document.getElementById('note');
+      if (sanitizeProfanityInput(noteInputEl, 'noteInlineNotice', 'noteSection', 'หมายเหตุ')) {
+        return;
+      }
+
       var dishCoreLabel = buildDishCoreLabel(itemParams);
       var orderTypeSuffix = buildOrderTypeSuffix(itemParams);
       var menuLabel = buildMenuBaseLabel(itemParams);
       var detailLabel = buildDetailBaseLabel(itemParams);
-      var noteText = document.getElementById('note').value.trim() || "-";
-      var itemSignature = menuLabel + "||" + noteText;
+      var noteText = noteInputEl.value.trim() || "-";
 
       var newItemObj = {
         signature: itemSignature,
@@ -6158,6 +6233,19 @@
           deselectMenuToInitial(false, false);
         }
         showInlineNotice('customerInlineNotice', 'กรุณาเลือกโต๊ะ หรือพิมพ์ชื่อผู้สั่งก่อนส่งออเดอร์จ้า', 'customerSection');
+        return;
+      }
+
+      if (containsProfanity(customer)) {
+        customCustomerName = "";
+        var cInput = document.getElementById('customerNameInput');
+        if (cInput) cInput.value = "";
+        saveCustomerState();
+        updateCustomerUI();
+        if (selectedMenuObj) {
+          deselectMenuToInitial(false, false);
+        }
+        showInlineNotice('customerInlineNotice', 'ไม่อนุญาตให้ใช้คำไม่สุภาพในชื่อผู้สั่งจ้า', 'customerSection');
         return;
       }
 
