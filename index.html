@@ -1045,7 +1045,7 @@
     }
     .btn-submit:disabled { background: #c7c7cc; }
 
-    /* ปุ่มลอยตะกร้าสีเหลืองมุมขวาล่าง (ไม่มีคำว่าตะกร้า มีไอคอนสีเหลือง + ตัวเลขจำนวน ข้อ 1) */
+    /* ปุ่มลอยตะกร้าสีเหลืองมุมขวาล่าง */
     .floating-cart-shortcut {
       position: fixed;
       right: 16px;
@@ -1560,6 +1560,9 @@
       border-radius: 9px !important;
       background: #ffffff !important;
     }
+    .admin-menu-name-input::placeholder {
+      color: #a1a1a6;
+    }
     .admin-toggle-btn {
       padding: 6px 11px;
       border-radius: 999px;
@@ -1902,7 +1905,7 @@
     </div>
   </div>
 
-  <!-- ปุ่มลอยตะกร้าสีเหลืองมุมขวาล่าง: ไม่มีคำว่าตะกร้า มีไอคอนสีเหลือง + ตัวเลขจำนวนอย่างเดียว (ข้อ 1) -->
+  <!-- ปุ่มลอยตะกร้าสีเหลืองมุมขวาล่าง -->
   <button type="button" id="floatingCartBtn" class="floating-cart-shortcut" onclick="jumpToCartBox()" aria-label="ดูรายการที่เลือก">
     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="9" cy="21" r="1.5"></circle>
@@ -1957,7 +1960,7 @@
       </div>
 
       <div class="admin-scroll-body">
-        <!-- 1. เปิด/ปิดร้านชั่วคราว -->
+        <!-- 1. เปิด/ปิดร้านชั่วคราว (ลบข้อความแล้วเห็นคำเดิมจางๆ เป็น placeholder ข้อ 2) -->
         <div class="admin-card-sec">
           <div class="admin-row-between">
             <div>
@@ -1967,43 +1970,32 @@
             <button type="button" id="adminShopToggleBtn" class="admin-toggle-btn is-open" onclick="toggleAdminShopClosed()">เปิดร้านอยู่</button>
           </div>
           <div style="margin-top:8px;">
-            <input type="text" id="adminClosedReasonInput" class="admin-menu-name-input" placeholder="ข้อความแจ้งลูกค้าเมื่อปิดร้าน" onblur="restoreClosedReasonIfEmpty()">
+            <input type="text" id="adminClosedReasonInput" class="admin-menu-name-input" placeholder="ขออภัยในความไม่สะดวก ร้านปิดรับออเดอร์ชั่วคราว">
           </div>
         </div>
 
-        <!-- 2. สวิตช์เปิด/ปิดไก่ฉีกมะระ -->
+        <!-- 2. กลุ่มวัตถุดิบ (รวม ไก่ฉีก และปุ่ม คืนค่าเดิม ไว้ในกล่องนี้แล้ว ข้อ 3, 4) -->
         <div class="admin-card-sec">
-          <div class="admin-row-between">
-            <div>
-              <div class="admin-sec-label" style="margin-bottom:2px;">ก๋วยเตี๋ยวไก่ฉีกมะระ (วันนี้)</div>
-              <div class="sub-hint" id="adminKaicheekStatusHint">วันที่มีไก่ฉีก จะซ่อนเนื้อสด/เนื้อเปื่อยอัตโนมัติ</div>
-            </div>
-            <button type="button" id="adminKaicheekToggleBtn" class="admin-toggle-btn is-open" onclick="toggleAdminKaicheek()">เปิดขายไก่ฉีก</button>
+          <div class="admin-row-between" style="margin-bottom:4px;">
+            <div class="admin-sec-label" style="margin:0;">กลุ่มวัตถุดิบ</div>
+            <button type="button" class="btn-clear-search" style="display:inline-block;" onclick="resetAdminConfig()">คืนค่าเดิม</button>
           </div>
-        </div>
-
-        <!-- 3. กลุ่มวัตถุดิบ (อัปเดตเรียลไทม์กระทบเมนูทันที ข้อ 2) -->
-        <div class="admin-card-sec">
-          <div class="admin-sec-label" style="margin-bottom:4px;">กลุ่มวัตถุดิบ</div>
           <div id="adminIngredientGroupContainer" class="admin-ing-wrap"></div>
         </div>
 
-        <!-- 4. กลุ่มรายการเมนู -->
+        <!-- 3. กลุ่มรายการเมนู -->
         <div class="admin-card-sec">
-          <div class="admin-row-between" style="margin-bottom:4px;">
-            <div class="admin-sec-label" style="margin:0;">กลุ่มรายการเมนู</div>
-            <button type="button" class="btn-clear-search" style="display:inline-block;" onclick="resetAdminConfig()">คืนค่าเดิม</button>
-          </div>
+          <div class="admin-sec-label" style="margin-bottom:4px;">กลุ่มรายการเมนู</div>
           <div id="adminMenuListContainer" class="admin-menu-grid-wrap"></div>
         </div>
 
-        <!-- 5. คู่มือชื่อไฟล์รูปภาพสำหรับอัปโหลดเพิ่ม -->
+        <!-- 4. คู่มือชื่อไฟล์รูปภาพสำหรับอัปโหลดเพิ่ม -->
         <div class="admin-card-sec">
           <div class="admin-sec-label">ชื่อไฟล์รูปภาพในโฟลเดอร์ images/</div>
           <div id="adminImgGuideList" class="admin-img-guide"></div>
         </div>
 
-        <!-- 6. รหัสผ่านหลังบ้าน -->
+        <!-- 5. รหัสผ่านหลังบ้าน -->
         <div class="admin-card-sec">
           <div class="admin-sec-label">รหัสผ่านหลังบ้าน</div>
           <input type="text" id="adminNewPassInput" class="admin-menu-name-input" placeholder="รหัสผ่านหลังบ้าน">
@@ -2036,12 +2028,13 @@
     var DEFAULT_NOODLES = ["เส้นหมี่ขาว", "เส้นเล็ก", "เส้นใหญ่", "บะหมี่เหลือง", "เส้นมาม่า", "วุ้นเส้น"];
     var DEFAULT_CLOSED_REASON = "ขออภัยในความไม่สะดวก ร้านปิดรับออเดอร์ชั่วคราว";
 
-    // กลุ่มวัตถุดิบหลักสำหรับตั้งค่าหลังบ้าน (แยกจากเมนู และซิงก์กระทบเมนูเรียลไทม์)
+    // กลุ่มวัตถุดิบหลักสำหรับตั้งค่าหลังบ้าน (รวม ไก่ฉีก เข้ามาอยู่ในกลุ่มวัตถุดิบแล้ว ข้อ 4)
     var MASTER_INGREDIENTS = [
       { key: "pork", label: "หมู / หมูสับ", ingIds: ["moo", "moosap"] },
       { key: "mookrob", label: "หมูกรอบ", ingIds: ["mookrob"], menuIds: ["noodle-dry-mookrob"] },
       { key: "tab", label: "ตับ", ingIds: ["tab"] },
       { key: "kai", label: "ไก่", ingIds: ["kai"] },
+      { key: "kaicheek", label: "ไก่ฉีก", isKaicheekToggle: true },
       { key: "neuasap", label: "เนื้อสับ", ingIds: ["neuasap"] },
       { key: "neuasod", label: "เนื้อสด", ingIds: ["neuasod"] },
       { key: "neuapuey", label: "เนื้อเปื่อย", ingIds: ["neuapuey"] },
@@ -2397,8 +2390,8 @@
         cat: "noodle",
         cook: "cook1",
         allowedDays: [1, 2],
-        dayTagLabel: "เฉพาะ จ.-อ.",
-        activeDayBadge: "เฉพาะ จ.-อ.",
+        dayTagLabel: "เมนูพิเศษ",
+        activeDayBadge: "เมนูพิเศษ",
         isKaprao: false,
         hasNoodle: true,
         noodleOptions: DEFAULT_NOODLES,
@@ -2725,7 +2718,7 @@
 
       for (var m = 0; m < MASTER_INGREDIENTS.length; m++) {
         var master = MASTER_INGREDIENTS[m];
-        if (Array.isArray(master.menuIds) && master.menuIds.indexOf(menuObj.id) !== -1) {
+        if (Array.isArray(master.menuIds) && master.menuIds.indexOf(menuObj.id) !== -1 && Array.isArray(master.ingIds)) {
           for (var idIdx = 0; idIdx < master.ingIds.length; idIdx++) {
             if (map[master.ingIds[idIdx]]) return false;
           }
@@ -2877,50 +2870,7 @@
       updateAdminShopToggleUI();
     }
 
-    function restoreClosedReasonIfEmpty() {
-      var inp = document.getElementById('adminClosedReasonInput');
-      if (inp && !inp.value.trim()) {
-        inp.value = DEFAULT_CLOSED_REASON;
-      }
-    }
-
-    function updateAdminKaicheekToggleUI() {
-      var btn = document.getElementById('adminKaicheekToggleBtn');
-      var hint = document.getElementById('adminKaicheekStatusHint');
-      var active = isKaicheekActiveToday();
-
-      if (active) {
-        btn.innerText = "เปิดขายไก่ฉีกอยู่";
-        btn.className = "admin-toggle-btn is-open";
-        hint.innerText = "วันนี้มีไก่ฉีก (ซ่อนเนื้อสด/เนื้อเปื่อยอัตโนมัติ)";
-      } else {
-        btn.innerText = "ปิดไก่ฉีกวันนี้";
-        btn.className = "admin-toggle-btn is-closed";
-        hint.innerText = "วันนี้ไม่มีไก่ฉีก (เปิดเนื้อสด/เนื้อเปื่อยให้สั่ง)";
-      }
-    }
-
-    function toggleAdminKaicheek() {
-      var currentlyActive = isKaicheekActiveToday();
-      var nextActive = !currentlyActive;
-      adminConfig.kaicheekOverride = nextActive;
-
-      if (nextActive) {
-        delete adminConfig.disabledMenus["noodle-kaicheek"];
-      }
-
-      var menuChecks = document.querySelectorAll('#adminMenuListContainer input[type="checkbox"]');
-      for (var i = 0; i < menuChecks.length; i++) {
-        if (menuChecks[i].getAttribute('data-menu-id') === "noodle-kaicheek") {
-          menuChecks[i].checked = nextActive;
-        }
-      }
-
-      updateAdminKaicheekToggleUI();
-      applyRealtimeAdminPreview();
-    }
-
-    // อัปเดตวัตถุดิบและเมนูแบบเรียลไทม์ทันทีที่กดในหลังบ้าน (ข้อ 2)
+    // อัปเดตวัตถุดิบและเมนูแบบเรียลไทม์ทันทีที่กดในหลังบ้าน
     function applyRealtimeAdminPreview() {
       var menuChecks = document.querySelectorAll('#adminMenuListContainer input[type="checkbox"]');
       var ingChecks = document.querySelectorAll('#adminIngredientGroupContainer input[type="checkbox"]');
@@ -2936,6 +2886,9 @@
       }
 
       for (var c = 0; c < ingChecks.length; c++) {
+        if (ingChecks[c].getAttribute('data-is-kaicheek') === '1') {
+          continue;
+        }
         if (!ingChecks[c].checked) {
           var idsStr = ingChecks[c].getAttribute('data-ing-ids') || "";
           var ids = idsStr.split(',');
@@ -2959,11 +2912,14 @@
       }
     }
 
-    // ซิงก์กลุ่มวัตถุดิบกับกลุ่มรายการเมนู และอัปเดตหน้าเมนูหลักเรียลไทม์ทันที (ข้อ 2)
+    // ซิงก์กลุ่มวัตถุดิบ (รวมไก่ฉีก) กับกลุ่มรายการเมนู และอัปเดตหน้าเมนูหลักเรียลไทม์ทันที (ข้อ 2, 4)
     function syncAdminMenusFromIngredients() {
       var tempDisabledIngs = {};
       var ingChecks = document.querySelectorAll('#adminIngredientGroupContainer input[type="checkbox"]');
       for (var i = 0; i < ingChecks.length; i++) {
+        if (ingChecks[i].getAttribute('data-is-kaicheek') === '1') {
+          continue;
+        }
         if (!ingChecks[i].checked) {
           var idsStr = ingChecks[i].getAttribute('data-ing-ids') || "";
           var ids = idsStr.split(',');
@@ -2976,6 +2932,8 @@
       var menuChecks = document.querySelectorAll('#adminMenuListContainer input[type="checkbox"]');
       for (var c = 0; c < menuChecks.length; c++) {
         var menuId = menuChecks[c].getAttribute('data-menu-id');
+        if (menuId === "noodle-kaicheek") continue;
+
         var menuObj = null;
         for (var m = 0; m < MENU_LIST.length; m++) {
           if (MENU_LIST[m].id === menuId) {
@@ -3019,8 +2977,8 @@
 
     function openAdminPanelModal() {
       updateAdminShopToggleUI();
-      updateAdminKaicheekToggleUI();
-      document.getElementById('adminClosedReasonInput').value = (adminConfig.closedReason || "").trim() || DEFAULT_CLOSED_REASON;
+      var currentReason = (adminConfig.closedReason || "").trim();
+      document.getElementById('adminClosedReasonInput').value = currentReason || DEFAULT_CLOSED_REASON;
       document.getElementById('adminNewPassInput').value = adminConfig.password || "admin";
 
       var ingContainer = document.getElementById('adminIngredientGroupContainer');
@@ -3030,10 +2988,15 @@
       for (var g = 0; g < MASTER_INGREDIENTS.length; g++) {
         var mIng = MASTER_INGREDIENTS[g];
         var isAvailable = true;
-        for (var k = 0; k < mIng.ingIds.length; k++) {
-          if (disabledIngs[mIng.ingIds[k]]) {
-            isAvailable = false;
-            break;
+
+        if (mIng.isKaicheekToggle) {
+          isAvailable = isKaicheekActiveToday();
+        } else if (Array.isArray(mIng.ingIds)) {
+          for (var k = 0; k < mIng.ingIds.length; k++) {
+            if (disabledIngs[mIng.ingIds[k]]) {
+              isAvailable = false;
+              break;
+            }
           }
         }
 
@@ -3043,10 +3006,26 @@
         var chk = document.createElement('input');
         chk.type = 'checkbox';
         chk.checked = isAvailable;
-        chk.setAttribute('data-ing-ids', mIng.ingIds.join(','));
-        chk.onchange = function() {
-          syncAdminMenusFromIngredients();
-        };
+
+        if (mIng.isKaicheekToggle) {
+          chk.setAttribute('data-is-kaicheek', '1');
+          chk.onchange = function() {
+            var nextActive = this.checked;
+            adminConfig.kaicheekOverride = nextActive;
+            var menuChecks = document.querySelectorAll('#adminMenuListContainer input[type="checkbox"]');
+            for (var m = 0; m < menuChecks.length; m++) {
+              if (menuChecks[m].getAttribute('data-menu-id') === "noodle-kaicheek") {
+                menuChecks[m].checked = nextActive;
+              }
+            }
+            applyRealtimeAdminPreview();
+          };
+        } else {
+          chk.setAttribute('data-ing-ids', mIng.ingIds.join(','));
+          chk.onchange = function() {
+            syncAdminMenusFromIngredients();
+          };
+        }
 
         chipLabel.appendChild(chk);
         chipLabel.appendChild(document.createTextNode(" " + mIng.label));
@@ -3073,12 +3052,10 @@
           this.removeAttribute('data-auto-closed');
           if (menuId === "noodle-kaicheek") {
             adminConfig.kaicheekOverride = this.checked;
-            if (this.checked) {
-              delete adminConfig.disabledMenus["noodle-kaicheek"];
-            } else {
-              adminConfig.disabledMenus["noodle-kaicheek"] = true;
+            var kaicheekIngChk = document.querySelector('#adminIngredientGroupContainer input[data-is-kaicheek="1"]');
+            if (kaicheekIngChk) {
+              kaicheekIngChk.checked = this.checked;
             }
-            updateAdminKaicheekToggleUI();
           }
           applyRealtimeAdminPreview();
         };
@@ -3204,7 +3181,7 @@
       return "";
     }
 
-    // ==================== ตรวจสอบสถานะเมนู & สุ่มเมนู + สุ่มเส้น (ข้อ 3) ====================
+    // ==================== ตรวจสอบสถานะเมนู & สุ่มเมนู + สุ่มเส้น ====================
     function isMenuEnabledByAdmin(menuObj) {
       if (!menuObj) return false;
       if (!hasAnyAvailableIngredientForMenu(menuObj)) return false;
@@ -3279,7 +3256,7 @@
         }
       }
 
-      // สุ่มเส้น / รูปแบบสุกี้แห้ง-น้ำ ให้ด้วยเมื่อเมนูนั้นมีให้เลือกเส้น (ข้อ 3)
+      // สุ่มเส้น / รูปแบบสุกี้แห้ง-น้ำ และแสดงชื่อเส้นในหัวข้อพรีวิวทันที (ข้อ 1)
       if (chosen.menu.hasNoodle) {
         var noodleRadios = document.querySelectorAll('input[name="noodleType"]');
         if (noodleRadios.length > 0) {
@@ -3290,7 +3267,6 @@
         }
       }
 
-      // เลื่อนกลับขึ้นบนสุดให้เห็นชื่อเมนู รูป และสิ่งที่สุ่มได้ชัดเจน
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
 
@@ -4250,18 +4226,27 @@
       tryLoadNext();
     }
 
+    // อัปเดตชื่อเมนูและเส้นที่เลือก/สุ่มได้ในหัวข้อพรีวิวทันที (ข้อ 1)
     function updateDynamicMenuPreview() {
       if (!selectedMenuObj) return;
       var titleEl = document.getElementById('selectedPreviewTitle');
       var selectedIngs = getSelectedIngredientsList(selectedMenuObj);
       var composedName = computeComposedDishName(selectedMenuObj, selectedIngs);
 
+      var displayTitle = composedName;
+      if (selectedMenuObj.hasNoodle && selectedMenuObj.id !== "suki") {
+        var noodleEl = document.querySelector('input[name="noodleType"]:checked');
+        if (noodleEl && noodleEl.value) {
+          displayTitle += " (" + noodleEl.value + ")";
+        }
+      }
+
       if (titleEl) {
-        titleEl.innerText = composedName;
+        titleEl.innerText = displayTitle;
       }
 
       var candidates = resolveStrictPreviewImageCandidates(selectedMenuObj, selectedIngs);
-      setPreviewImageWithFallback(candidates, composedName);
+      setPreviewImageWithFallback(candidates, displayTitle);
     }
 
     function updateIngredientLockStates() {
@@ -4697,9 +4682,10 @@
           closedBadge.innerText = "หมดชั่วคราว";
           card.appendChild(closedBadge);
         } else if (Array.isArray(item.allowedDays) && item.allowedDays.length > 0) {
+          // แสดงป้ายสีเหลืองว่า "เมนูพิเศษ" แทน เฉพาะ จ.-อ. (ข้อ 5)
           var badge = document.createElement('span');
           badge.className = 'menu-day-badge is-mcd-yellow';
-          badge.innerText = availableToday ? (item.activeDayBadge || "เฉพาะ จ.-อ.") : (item.dayTagLabel || "เฉพาะ จ.-อ.");
+          badge.innerText = "เมนูพิเศษ";
           card.appendChild(badge);
         }
 
@@ -5352,7 +5338,6 @@
 
       var totalItems = getTotalItems(cartItems);
 
-      // ปุ่มลอยไอคอนสีเหลืองมุมขวาล่าง แสดงจำนวนเป็นตัวเลขอย่างเดียว ไม่มีคำว่าตะกร้าและไม่มีหน่วย (ข้อ 1)
       if (floatingBtn && floatingCountEl) {
         if (totalItems > 0) {
           floatingCountEl.innerText = String(totalItems);
