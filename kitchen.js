@@ -8,7 +8,7 @@ function buildVersionCodeFromDate(d) {
   return "YT-" + m + day + "-" + hh + mm + "-" + checkChar;
 }
 
-var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 22, 20, 0));
+var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 23, 21, 0));
 var FIREBASE_DB_URL = "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app";
 var FIREBASE_APP_CONFIG = {
   apiKey: "AIzaSyChKUrLj3VWLGnJpX2FhmDAbdwTHIUyHSM",
@@ -48,6 +48,7 @@ var expandedPastDates = {};
 var isFirstLoad = true;
 var soundEnabled = false;
 var userManuallyMuted = false;
+var hasPlayedWelcomeChime = false;
 var isUnlockInProgress = false;
 var audioCtx = null;
 var speakingOrderKey = null;
@@ -331,11 +332,11 @@ function initSettingsUI() {
     registerKitchenServiceWorkerAndToken();
   }
 
-  var launchedFromHomeOrPush = isRunningAsStandaloneApp() || window.location.search.indexOf("from_push=1") !== -1;
-  unlockAudioCore(launchedFromHomeOrPush, true);
+  // พยายามปลดล็อกเสียงทันทีที่เปิดหน้าเว็บ และเล่นเสียงยืนยันครั้งแรกทันทีที่เบราว์เซอร์อนุญาต
+  unlockAudioCore(!hasPlayedWelcomeChime, true);
   setTimeout(function() {
     if (!soundEnabled && !userManuallyMuted) {
-      unlockAudioCore(launchedFromHomeOrPush, true);
+      unlockAudioCore(!hasPlayedWelcomeChime, true);
     }
   }, 350);
 }
@@ -402,11 +403,6 @@ function addPaperBillOrder() {
 
 // ==================== จัดการเปิดจอค้างไว้ ====================
 function updateKeepAwakeUI() {
-  var textVal = keepAwakeMinutes > 0 ? (keepAwakeMinutes + " นาที") : "ปิด";
-  var label = document.getElementById("keepAwakeLabel");
-  if (label) {
-    label.innerText = textVal;
-  }
   var btns = document.querySelectorAll("#keepAwakeOptions .btn-awake-opt");
   for (var i = 0; i < btns.length; i++) {
     var m = Number(btns[i].getAttribute("data-mins"));
@@ -846,6 +842,7 @@ function unlockAudioCore(playChime, requireRunningState) {
 
     if (playedInThisCall || !playChime) return;
     playedInThisCall = true;
+    hasPlayedWelcomeChime = true;
     scheduleThreeToneChime(ctx, null);
   }
 
@@ -915,7 +912,7 @@ document.addEventListener("visibilitychange", function() {
     needsWakeRefresh = true;
     fetchOrdersFromFirebase();
     if (!userManuallyMuted) {
-      unlockAudioCore(false, true);
+      unlockAudioCore(!hasPlayedWelcomeChime, true);
     }
     if (keepAwakeMinutes > 0) {
       refreshScreenWakeLockTimer();
@@ -926,7 +923,7 @@ document.addEventListener("visibilitychange", function() {
 window.addEventListener("pageshow", function(ev) {
   syncForegroundStateToServiceWorker();
   if (!userManuallyMuted) {
-    unlockAudioCore(isRunningAsStandaloneApp(), true);
+    unlockAudioCore(!hasPlayedWelcomeChime, true);
   }
   if (ev && ev.persisted) {
     needsWakeRefresh = true;
@@ -936,10 +933,11 @@ window.addEventListener("pageshow", function(ev) {
 
 window.addEventListener("focus", function() {
   if (!soundEnabled && !userManuallyMuted) {
-    unlockAudioCore(false, true);
+    unlockAudioCore(!hasPlayedWelcomeChime, true);
   }
 });
 
+// แตะหรือสไลด์ครั้งแรกที่เข้ามา จะปลดล็อกเสียงและเล่นเสียงกระดิ่งยืนยันให้ทันที 1 ครั้ง
 function handleScreenGesture(ev) {
   var nowMs = Date.now();
   var wasIdleLongTime = (nowMs - lastUserInteractionAt) >= IDLE_WAKE_THRESHOLD_MS;
@@ -954,7 +952,7 @@ function handleScreenGesture(ev) {
     fetchOrdersFromFirebase();
     if (!userManuallyMuted && !isUnlockInProgress) {
       isUnlockInProgress = true;
-      unlockAudioCore(false, true);
+      unlockAudioCore(!hasPlayedWelcomeChime, true);
       setTimeout(function() {
         isUnlockInProgress = false;
       }, 350);
@@ -969,7 +967,7 @@ function handleScreenGesture(ev) {
     return;
   }
   isUnlockInProgress = true;
-  unlockAudioCore(isRunningAsStandaloneApp(), true);
+  unlockAudioCore(!hasPlayedWelcomeChime, true);
   setTimeout(function() {
     isUnlockInProgress = false;
   }, 300);
@@ -1024,7 +1022,7 @@ function updateSoundUI() {
     btn.innerText = "🔊 เปิดเสียงแล้ว";
   } else {
     btn.className = "btn-sound is-off";
-    btn.innerText = "🔇 แตะจอเพื่อเปิดเสียง";
+    btn.innerText = "🔇 แตะหรือสไลด์เพื่อเปิดเสียง";
   }
 }
 
