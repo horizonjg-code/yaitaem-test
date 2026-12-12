@@ -1,0 +1,1845 @@
+function buildVersionCodeFromDate(d) {
+  var dateObj = d instanceof Date ? d : new Date();
+  var m = (dateObj.getMonth() + 1).toString().padStart(2, "0");
+  var day = dateObj.getDate().toString().padStart(2, "0");
+  var hh = dateObj.getHours().toString().padStart(2, "0");
+  var mm = dateObj.getMinutes().toString().padStart(2, "0");
+  var checkChar = String.fromCharCode(65 + ((dateObj.getHours() + dateObj.getMinutes()) % 26));
+  return "YT-" + m + day + "-" + hh + mm + "-" + checkChar;
+}
+
+var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 22, 20, 0));
+var FIREBASE_DB_URL = "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app";
+var FIREBASE_APP_CONFIG = {
+  apiKey: "AIzaSyChKUrLj3VWLGnJpX2FhmDAbdwTHIUyHSM",
+  authDomain: "yaitaem.firebaseapp.com",
+  databaseURL: "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "yaitaem",
+  storageBucket: "yaitaem.firebasestorage.app",
+  messagingSenderId: "684082092982",
+  appId: "1:684082092982:web:696d55097f3f260490bf17",
+  measurementId: "G-CPBEYNJ16N"
+};
+var VAPID_PUBLIC_KEY = "BCMQOzrFIp_87FL22RAXPTNLhBxz2X7G-GA4v8D_8iky0DR4T_PCW2GzVR3lOMJjmLlu_d6bzRaHBDXdRv3yJo4";
+
+var firebaseMessagingInstance = null;
+try {
+  if (window.firebase && !firebase.apps.length) {
+    firebase.initializeApp(FIREBASE_APP_CONFIG);
+  }
+  if (window.firebase && firebase.messaging && firebase.messaging.isSupported()) {
+    firebaseMessagingInstance = firebase.messaging();
+  }
+} catch (e) {}
+
+function calculateActualChimeGain(volRatio) {
+  var clamped = Math.max(0.3, Math.min(1.0, Number(volRatio) || 1.0));
+  var t = (clamped - 0.3) / 0.7;
+  return 0.3 * Math.pow(10, t);
+}
+
+var allOrders = [];
+var currentFilter = "active";
+var knownBatchIds = {};
+var unreadOrderKeys = {};
+var unreadReadTimers = {};
+var unreadCardObserver = null;
+var expandedPastDates = {};
+var isFirstLoad = true;
+var soundEnabled = false;
+var userManuallyMuted = false;
+var isUnlockInProgress = false;
+var audioCtx = null;
+var speakingOrderKey = null;
+var speechQueue = [];
+var speechPhraseQueue = [];
+var speechPauseTimer = null;
+var isSpeakingQueueActive = false;
+var isClearingDoneOrders = false;
+var isAddingPaperBill = false;
+
+var clearHoldTimer = null;
+var clearCountdownInterval = null;
+var activeClearPointerId = null;
+
+var lastUserInteractionAt = Date.now();
+var hiddenSinceAt = 0;
+var needsWakeRefresh = false;
+var IDLE_WAKE_THRESHOLD_MS = 15 * 60 * 1000;
+var HARD_RELOAD_SLEEP_MS = 30 * 60 * 1000;
+
+var keepAwakeMinutes = Math.max(0, Math.min(120, Math.round(Number(localStorage.getItem("yt_kitchen_keep_awake_mins") || "0")) || 0));
+var screenWakeLockSentinel = null;
+var keepAwakeExpireTimer = null;
+
+var incomingChimeQueue = [];
+var isChimePlayingNow = false;
+var chimeDelayTimer = null;
+var lastChimeFinishedAt = 0;
+var CHIME_STAGGER_DELAY_MS = 2500;
+
+var activeHoldTimer = null;
+var activeHoldBtn = null;
+var activeHoldDefaultText = "";
+
+var storedVolRaw = localStorage.getItem("yt_kitchen_volume");
+var speechVolume = storedVolRaw !== null ? Number(storedVolRaw) : 1;
+if (isNaN(speechVolume) || speechVolume < 0.3 || speechVolume > 1) speechVolume = 1;
+
+var speechRate = Number(localStorage.getItem("yt_kitchen_rate") || "1");
+if (isNaN(speechRate) || speechRate < 0.6 || speechRate > 1.5) speechRate = 1;
+
+var autoPlayOrders = localStorage.getItem("yt_kitchen_autoplay") === "1";
+
+// ==================== ระบบติดตามการเลื่อนอ่านออเดอร์ใหม่ (เลื่อนดูแล้วหายเอง) ====================
+function setupUnreadIntersectionObserver() {
+  if (!("IntersectionObserver" in window)) return;
+  if (unreadCardObserver) {
+    unreadCardObserver.disconnect();
+  }
+  unreadCardObserver = new IntersectionObserver(function(entries) {
+    for (var i = 0; i < entries.length; i++) {
+      var entry = entries[i];
+      var key = entry.target.getAttribute("data-order-key");
+      if (!key || !unreadOrderKeys[key]) continue;
+
+      if (entry.isIntersecting && !document.hidden) {
+        if (!unreadReadTimers[key]) {
+          unreadReadTimers[key] = setTimeout((function(targetKey) {
+            return function() {
+              markOrderAsRead(targetKey);
+            };
+          })(key), 1200);
+        }
+      } else {
+        if (unreadReadTimers[key]) {
+          clearTimeout(unreadReadTimers[key]);
+          delete unreadReadTimers[key];
+        }
+      }
+    }
+  }, {
+    threshold: 0.45
+  });
+}
+
+function markOrderAsRead(orderKey) {
+  if (unreadReadTimers[orderKey]) {
+    clearTimeout(unreadReadTimers[orderKey]);
+    delete unreadReadTimers[orderKey];
+  }
+  if (!unreadOrderKeys[orderKey]) return;
+  delete unreadOrderKeys[orderKey];
+
+  var cardEl = document.querySelector('.order-card[data-order-key="' + orderKey + '"]');
+  if (cardEl) {
+    cardEl.classList.remove("is-unread");
+    var badgeEl = cardEl.querySelector(".ios-unread-badge");
+    if (badgeEl && badgeEl.parentNode) {
+      badgeEl.parentNode.removeChild(badgeEl);
+    }
+    if (unreadCardObserver) {
+      unreadCardObserver.unobserve(cardEl);
+    }
+  }
+}
+
+function syncForegroundStateToServiceWorker() {
+  if (!("serviceWorker" in navigator)) return;
+  var payload = {
+    type: "KITCHEN_APP_STATE",
+    isVisible: !document.hidden,
+    isSpeakingOrChiming: Boolean(isChimePlayingNow || isSpeakingQueueActive),
+    soundEnabled: Boolean(soundEnabled),
+    updatedAt: Date.now()
+  };
+  try {
+    if (navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage(payload);
+    }
+    navigator.serviceWorker.ready.then(function(reg) {
+      if (reg && reg.active) {
+        reg.active.postMessage(payload);
+      }
+    }).catch(function() {});
+  } catch (e) {}
+}
+
+// ==================== ระบบรับแจ้งเตือนตอนปิดหน้าจอ (PWA Push) ====================
+function isRunningAsStandaloneApp() {
+  return (window.navigator && window.navigator.standalone === true) ||
+    (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+}
+
+function isAppleMobileDevice() {
+  var ua = navigator.userAgent || "";
+  return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
+function setPushGuideMessage(text) {
+  var box = document.getElementById("pushGuideBanner");
+  if (!box) return;
+  if (!text) {
+    box.classList.remove("is-visible");
+    box.innerText = "";
+  } else {
+    box.innerText = text;
+    box.classList.add("is-visible");
+  }
+}
+
+function updatePushButtonUI() {
+  var btn = document.getElementById("pushEnableBtn");
+  var settingsDot = document.getElementById("settingsAlertDot");
+  if (!btn) return;
+
+  var isReady = false;
+
+  if (isAppleMobileDevice() && !isRunningAsStandaloneApp()) {
+    btn.className = "btn-push-status is-warn";
+    btn.innerText = "📲 เพิ่มลงหน้าจอโฮมก่อนเปิดแจ้งเตือน";
+  } else if (!("Notification" in window)) {
+    btn.className = "btn-push-status is-warn";
+    btn.innerText = "🔕 อุปกรณ์ไม่รองรับ Push";
+  } else if (Notification.permission === "granted" && localStorage.getItem("yt_kitchen_fcm_token")) {
+    btn.className = "btn-push-status is-ready";
+    btn.innerText = "🔔 แจ้งเตือนตอนปิดหน้าจอพร้อมแล้ว";
+    setPushGuideMessage("");
+    isReady = true;
+  } else if (Notification.permission === "denied") {
+    btn.className = "btn-push-status is-warn";
+    btn.innerText = "🔕 ถูกบล็อกแจ้งเตือนในเครื่อง";
+  } else {
+    btn.className = "btn-push-status";
+    btn.innerText = "🔔 เปิดแจ้งเตือนตอนปิดหน้าจอ";
+  }
+
+  if (settingsDot) {
+    settingsDot.classList.toggle("is-visible", !isReady);
+  }
+}
+
+function saveKitchenDeviceToken(token) {
+  if (!token) return;
+  localStorage.setItem("yt_kitchen_fcm_token", token);
+  var tokenKey = token.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 120);
+  var payload = {
+    token: token,
+    updatedAt: Date.now(),
+    platform: navigator.platform || "unknown",
+    standalone: isRunningAsStandaloneApp()
+  };
+  fetch(FIREBASE_DB_URL + "/kitchenPushTokens/" + tokenKey + ".json", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  }).catch(function() {});
+}
+
+function registerKitchenServiceWorkerAndToken() {
+  if (!("serviceWorker" in navigator) || !firebaseMessagingInstance) return;
+  navigator.serviceWorker.register("./sw-kitchen.js")
+    .then(function(swReg) {
+      if (swReg && typeof swReg.update === "function") {
+        swReg.update().catch(function() {});
+      }
+      syncForegroundStateToServiceWorker();
+      return firebaseMessagingInstance.getToken({
+        vapidKey: VAPID_PUBLIC_KEY,
+        serviceWorkerRegistration: swReg
+      });
+    })
+    .then(function(currentToken) {
+      if (currentToken) {
+        saveKitchenDeviceToken(currentToken);
+      }
+      updatePushButtonUI();
+    })
+    .catch(function() {
+      updatePushButtonUI();
+    });
+}
+
+function enableBackgroundPushNotification() {
+  if (isAppleMobileDevice() && !isRunningAsStandaloneApp()) {
+    setPushGuideMessage("วิธีเปิดแจ้งเตือนตอนปิดจอสำหรับ iPhone / iPad: กดปุ่ม แชร์ (สี่เหลี่ยมมีลูกศรชี้ขึ้น) ด้านล่างของ Safari แล้วเลือก 'เพิ่มไปยังหน้าจอโฮม' จากนั้นเปิดแอปจากไอคอนบนหน้าโฮมแล้วกดปุ่มนี้อีกครั้งครับ");
+    return;
+  }
+
+  if (!("Notification" in window)) {
+    setPushGuideMessage("เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือนตอนปิดหน้าจอครับ");
+    return;
+  }
+
+  if (Notification.permission === "denied") {
+    setPushGuideMessage("การแจ้งเตือนถูกปิดกั้นไว้ กรุณาเข้าไปเปิดสิทธิ์แจ้งเตือนของแอป 'จอครัว ร้านยายแต้ม' ในเมนู การตั้งค่า (Settings) ของเครื่องครับ");
+    return;
+  }
+
+  Notification.requestPermission().then(function(permission) {
+    if (permission === "granted") {
+      setPushGuideMessage("");
+      registerKitchenServiceWorkerAndToken();
+    } else {
+      updatePushButtonUI();
+    }
+  }).catch(function() {});
+}
+
+if (firebaseMessagingInstance) {
+  firebaseMessagingInstance.onMessage(function() {
+    syncForegroundStateToServiceWorker();
+    fetchOrdersFromFirebase();
+  });
+}
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener("message", function(event) {
+    if (event.data && event.data.type === "PLAY_KITCHEN_CHIME") {
+      unlockAudioCore(true, false);
+      fetchOrdersFromFirebase();
+    }
+  });
+}
+
+function initSettingsUI() {
+  setupUnreadIntersectionObserver();
+
+  var volSlider = document.getElementById("volumeSlider");
+  var volLabel = document.getElementById("volumeLabel");
+  var spdSlider = document.getElementById("speedSlider");
+  var spdLabel = document.getElementById("speedLabel");
+  var autoToggle = document.getElementById("autoPlayToggle");
+  var verBadge = document.getElementById("appVersionBadge");
+
+  var volPct = Math.max(30, Math.min(100, Math.round(speechVolume * 100)));
+  if (volSlider) volSlider.value = volPct;
+  if (volLabel) volLabel.innerText = volPct + "%";
+
+  if (spdSlider) spdSlider.value = speechRate.toFixed(1);
+  if (spdLabel) spdLabel.innerText = formatSpeedLabel(speechRate);
+
+  updateKeepAwakeUI();
+  updatePushButtonUI();
+  updateClearDoneButtonState();
+  syncForegroundStateToServiceWorker();
+
+  if (autoToggle) autoToggle.checked = autoPlayOrders;
+  if (verBadge) verBadge.innerText = APP_VERSION;
+
+  if ("Notification" in window && Notification.permission === "granted") {
+    registerKitchenServiceWorkerAndToken();
+  }
+
+  var launchedFromHomeOrPush = isRunningAsStandaloneApp() || window.location.search.indexOf("from_push=1") !== -1;
+  unlockAudioCore(launchedFromHomeOrPush, true);
+  setTimeout(function() {
+    if (!soundEnabled && !userManuallyMuted) {
+      unlockAudioCore(launchedFromHomeOrPush, true);
+    }
+  }, 350);
+}
+
+// ==================== เพิ่มคิวบิลกระดาษแทรกตามลำดับเวลา ====================
+function addPaperBillOrder() {
+  if (isAddingPaperBill) return;
+  isAddingPaperBill = true;
+
+  var btn = document.getElementById("addPaperBillBottomBtn");
+  if (btn) btn.disabled = true;
+
+  var now = Date.now();
+  var d = new Date(now);
+  var todayKey = getTodayDateKey();
+  var timeStr = d.getHours().toString().padStart(2, "0") + ":" + d.getMinutes().toString().padStart(2, "0") + " น.";
+
+  var paperCountToday = 0;
+  for (var i = 0; i < allOrders.length; i++) {
+    if (allOrders[i]._dateKey === todayKey && allOrders[i].isPaperBill) {
+      paperCountToday += 1;
+    }
+  }
+  var paperLetter = String.fromCharCode(65 + (paperCountToday % 26));
+
+  var newOrderObj = {
+    customer: "บิลกระดาษ " + paperLetter,
+    isPaperBill: true,
+    status: "pending",
+    orderDate: todayKey,
+    time: timeStr,
+    createdAt: now,
+    items: [
+      {
+        menu: "บิลกระดาษ",
+        menuLabel: "บิลกระดาษ",
+        qty: 1,
+        unitWord: "ใบ",
+        done: false
+      }
+    ]
+  };
+
+  fetch(FIREBASE_DB_URL + "/orders.json", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(newOrderObj)
+  })
+    .then(function(res) { return res.json(); })
+    .then(function(resData) {
+      if (resData && resData.name) {
+        knownBatchIds[resData.name] = true;
+      }
+      playActionChimeEffect("complete");
+      fetchOrdersFromFirebase();
+    })
+    .catch(function() {})
+    .finally(function() {
+      isAddingPaperBill = false;
+      var b = document.getElementById("addPaperBillBottomBtn");
+      if (b) b.disabled = false;
+    });
+}
+
+// ==================== จัดการเปิดจอค้างไว้ ====================
+function updateKeepAwakeUI() {
+  var textVal = keepAwakeMinutes > 0 ? (keepAwakeMinutes + " นาที") : "ปิด";
+  var label = document.getElementById("keepAwakeLabel");
+  if (label) {
+    label.innerText = textVal;
+  }
+  var btns = document.querySelectorAll("#keepAwakeOptions .btn-awake-opt");
+  for (var i = 0; i < btns.length; i++) {
+    var m = Number(btns[i].getAttribute("data-mins"));
+    btns[i].classList.toggle("is-selected", m === keepAwakeMinutes);
+  }
+}
+
+function releaseScreenWakeLock() {
+  if (keepAwakeExpireTimer) {
+    clearTimeout(keepAwakeExpireTimer);
+    keepAwakeExpireTimer = null;
+  }
+  if (screenWakeLockSentinel) {
+    try {
+      screenWakeLockSentinel.release();
+    } catch (e) {}
+    screenWakeLockSentinel = null;
+  }
+}
+
+function refreshScreenWakeLockTimer() {
+  if (keepAwakeMinutes <= 0) {
+    releaseScreenWakeLock();
+    return;
+  }
+
+  if (keepAwakeExpireTimer) {
+    clearTimeout(keepAwakeExpireTimer);
+  }
+
+  keepAwakeExpireTimer = setTimeout(function() {
+    if (screenWakeLockSentinel) {
+      try {
+        screenWakeLockSentinel.release();
+      } catch (e) {}
+      screenWakeLockSentinel = null;
+    }
+  }, keepAwakeMinutes * 60 * 1000);
+
+  if (!screenWakeLockSentinel && "wakeLock" in navigator && !document.hidden) {
+    navigator.wakeLock.request("screen").then(function(sentinel) {
+      screenWakeLockSentinel = sentinel;
+      sentinel.addEventListener("release", function() {
+        if (screenWakeLockSentinel === sentinel) {
+          screenWakeLockSentinel = null;
+        }
+      });
+    }).catch(function() {});
+  }
+}
+
+function setKeepAwakeMinutes(mins) {
+  var parsed = Math.round(Number(mins) || 0);
+  keepAwakeMinutes = Math.max(0, Math.min(120, parsed));
+  localStorage.setItem("yt_kitchen_keep_awake_mins", String(keepAwakeMinutes));
+  updateKeepAwakeUI();
+  if (keepAwakeMinutes > 0) {
+    refreshScreenWakeLockTimer();
+  } else {
+    releaseScreenWakeLock();
+  }
+}
+
+function formatSpeedLabel(rateVal) {
+  var r = Number(rateVal);
+  if (Math.abs(r - 1.0) < 0.05) return "ปกติ (1.0x)";
+  if (r < 1.0) return "ช้า (" + r.toFixed(1) + "x)";
+  return "เร็ว (" + r.toFixed(1) + "x)";
+}
+
+function forceReloadPageNow() {
+  try {
+    var url = new URL(window.location.href);
+    url.searchParams.set("v", String(Date.now()));
+    window.location.replace(url.toString());
+  } catch (e) {
+    window.location.reload(true);
+  }
+}
+
+function manualRefreshOrders() {
+  var btn = document.getElementById("refreshCornerBtn");
+  if (btn) {
+    btn.classList.remove("is-spinning");
+    void btn.offsetWidth;
+    btn.classList.add("is-spinning");
+  }
+  setTimeout(forceReloadPageNow, 250);
+}
+
+function openSettingsModal() {
+  var backdrop = document.getElementById("settingsModalBackdrop");
+  var btn = document.getElementById("settingsCornerBtn");
+  if (!backdrop) return;
+  document.body.classList.add("modal-open");
+  backdrop.classList.add("is-visible");
+  if (btn) btn.classList.add("is-open");
+  updateClearDoneButtonState();
+  updatePushButtonUI();
+}
+
+function closeSettingsModal() {
+  var backdrop = document.getElementById("settingsModalBackdrop");
+  var btn = document.getElementById("settingsCornerBtn");
+  cancelClearDoneHold(false);
+  document.body.classList.remove("modal-open");
+  if (backdrop) backdrop.classList.remove("is-visible");
+  if (btn) btn.classList.remove("is-open");
+}
+
+function onSettingsBackdropClick(ev) {
+  if (ev && ev.target && ev.target.id === "settingsModalBackdrop") {
+    closeSettingsModal();
+  }
+}
+
+function updateClearDoneButtonState() {
+  var clearBtn = document.getElementById("clearDoneOrdersBtn");
+  if (!clearBtn) return;
+  var labelEl = clearBtn.querySelector(".clear-btn-label");
+
+  if (isClearingDoneOrders) {
+    clearBtn.disabled = true;
+    if (labelEl) labelEl.innerText = "กำลังล้างรายการ...";
+    return;
+  }
+
+  var hasDoneOrders = allOrders.some(function(ord) {
+    return ord && ord.status === "done";
+  });
+  clearBtn.disabled = !hasDoneOrders;
+  if (!clearHoldTimer && labelEl) {
+    labelEl.innerText = "ล้างรายการที่ทำเสร็จแล้ว";
+  }
+}
+
+function startClearDoneHold(btnEl, ev) {
+  if (!btnEl || btnEl.disabled || isClearingDoneOrders) return;
+  if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+  cancelClearDoneHold(false);
+
+  if (ev && ev.pointerId !== undefined) {
+    activeClearPointerId = ev.pointerId;
+    try {
+      btnEl.setPointerCapture(ev.pointerId);
+    } catch (e) {}
+  }
+
+  var labelEl = btnEl.querySelector(".clear-btn-label");
+  var secsLeft = 3;
+  if (labelEl) {
+    labelEl.innerText = "กดค้าง " + secsLeft + " วิ เพื่อล้าง...";
+  }
+
+  void btnEl.offsetWidth;
+  btnEl.classList.add("is-holding");
+
+  clearCountdownInterval = setInterval(function() {
+    secsLeft -= 1;
+    if (secsLeft > 0 && labelEl) {
+      labelEl.innerText = "กดค้าง " + secsLeft + " วิ เพื่อล้าง...";
+    }
+  }, 1000);
+
+  clearHoldTimer = setTimeout(function() {
+    cancelClearDoneHold(true);
+    clearCompletedKitchenOrders();
+  }, 3000);
+}
+
+function checkClearDoneMove(btnEl, ev) {
+  if (!clearHoldTimer || !btnEl || !ev) return;
+  var rect = btnEl.getBoundingClientRect();
+  var margin = 30;
+  var isOutside =
+    ev.clientX < rect.left - margin ||
+    ev.clientX > rect.right + margin ||
+    ev.clientY < rect.top - margin ||
+    ev.clientY > rect.bottom + margin;
+
+  if (isOutside) {
+    cancelClearDoneHold(false, ev);
+  }
+}
+
+function cancelClearDoneHold(isCompleted, ev) {
+  if (clearCountdownInterval) {
+    clearInterval(clearCountdownInterval);
+    clearCountdownInterval = null;
+  }
+  if (clearHoldTimer) {
+    clearTimeout(clearHoldTimer);
+    clearHoldTimer = null;
+  }
+  var clearBtn = document.getElementById("clearDoneOrdersBtn");
+  if (clearBtn) {
+    if (activeClearPointerId !== null) {
+      try {
+        clearBtn.releasePointerCapture(activeClearPointerId);
+      } catch (e) {}
+      activeClearPointerId = null;
+    }
+    clearBtn.classList.remove("is-holding");
+    if (!isCompleted) {
+      var labelEl = clearBtn.querySelector(".clear-btn-label");
+      if (labelEl) {
+        labelEl.innerText = "ล้างรายการที่ทำเสร็จแล้ว";
+      }
+    }
+  }
+}
+
+function clearCompletedKitchenOrders() {
+  if (isClearingDoneOrders) return;
+
+  var doneOrders = allOrders.filter(function(ord) {
+    return ord && ord.status === "done";
+  });
+
+  if (doneOrders.length === 0) {
+    updateClearDoneButtonState();
+    return;
+  }
+
+  isClearingDoneOrders = true;
+  updateClearDoneButtonState();
+
+  var doneKeyMap = {};
+  var deletePromises = doneOrders.map(function(ord) {
+    doneKeyMap[ord._key] = true;
+    delete knownBatchIds[ord._key];
+    delete unreadOrderKeys[ord._key];
+    return fetch(FIREBASE_DB_URL + "/orders/" + ord._key + ".json", {
+      method: "DELETE"
+    }).catch(function() {});
+  });
+
+  Promise.all(deletePromises).then(function() {
+    allOrders = allOrders.filter(function(ord) {
+      return !doneKeyMap[ord._key];
+    });
+    expandedPastDates = {};
+    isClearingDoneOrders = false;
+    playActionChimeEffect("complete");
+    renderOrders();
+  });
+}
+
+function onVolumeSliderInput(val) {
+  var pct = Math.max(30, Math.min(100, Number(val)));
+  speechVolume = pct / 100;
+  localStorage.setItem("yt_kitchen_volume", String(speechVolume));
+  var volLabel = document.getElementById("volumeLabel");
+  if (volLabel) volLabel.innerText = pct + "%";
+}
+
+function previewChimeSetting() {
+  if (!soundEnabled) {
+    unlockAudioCore(true, false);
+    return;
+  }
+  playSingleChimeOnce(null);
+}
+
+function onSpeedSliderInput(val) {
+  speechRate = Math.max(0.6, Math.min(1.5, Number(val)));
+  localStorage.setItem("yt_kitchen_rate", String(speechRate));
+  var spdLabel = document.getElementById("speedLabel");
+  if (spdLabel) spdLabel.innerText = formatSpeedLabel(speechRate);
+}
+
+function onAutoPlayToggleChange(isChecked) {
+  autoPlayOrders = Boolean(isChecked);
+  localStorage.setItem("yt_kitchen_autoplay", autoPlayOrders ? "1" : "0");
+}
+
+function previewVoiceSetting(sampleText) {
+  if (!soundEnabled) unlockAudioCore(false, false);
+  if (!("speechSynthesis" in window)) return;
+  try {
+    stopSpeakingNow();
+
+    var utter = new SpeechSynthesisUtterance(sampleText);
+    utter.lang = "th-TH";
+    utter.volume = 1.0;
+    utter.rate = speechRate;
+    window.speechSynthesis.speak(utter);
+  } catch (e) {}
+}
+
+// ==================== ระบบเสียงระฆังและคิวเสียงแจ้งเตือนทุกออเดอร์ ====================
+function getOrCreateAudioContext() {
+  var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return null;
+  if (!audioCtx || audioCtx.state === "closed") {
+    audioCtx = new AudioContextClass();
+  }
+  return audioCtx;
+}
+
+function playActionChimeEffect(effectType) {
+  if (!soundEnabled || speechVolume <= 0) return;
+
+  function runEffectWithContext(ctx) {
+    if (!ctx) return;
+    var now = ctx.currentTime + 0.01;
+    var baseGain = Math.min(1.6, calculateActualChimeGain(speechVolume) * 0.58);
+
+    var masterGain = ctx.createGain();
+    masterGain.gain.setValueAtTime(baseGain, now);
+    masterGain.connect(ctx.destination);
+
+    if (effectType === "reopen") {
+      var reopenTones = [
+        { freq: 349.23, start: 0.00, dur: 0.11, vol: 0.42 },
+        { freq: 293.66, start: 0.09, dur: 0.12, vol: 0.44 },
+        { freq: 261.63, start: 0.18, dur: 0.28, vol: 0.48 }
+      ];
+      for (var r = 0; r < reopenTones.length; r++) {
+        var rt = reopenTones[r];
+        var rOsc = ctx.createOscillator();
+        var rGain = ctx.createGain();
+        rOsc.type = "triangle";
+        rOsc.frequency.setValueAtTime(rt.freq, now + rt.start);
+
+        rGain.gain.setValueAtTime(0.0001, now + rt.start);
+        rGain.gain.exponentialRampToValueAtTime(rt.vol, now + rt.start + 0.015);
+        rGain.gain.exponentialRampToValueAtTime(0.0001, now + rt.start + rt.dur);
+
+        rOsc.connect(rGain);
+        rGain.connect(masterGain);
+
+        rOsc.start(now + rt.start);
+        rOsc.stop(now + rt.start + rt.dur + 0.02);
+      }
+    } else {
+      var doneTones = [
+        { freq: 587.33, start: 0.00, dur: 0.13, vol: 0.44 },
+        { freq: 880.00, start: 0.10, dur: 0.28, vol: 0.52 }
+      ];
+      for (var d = 0; d < doneTones.length; d++) {
+        var dt = doneTones[d];
+        var dOsc = ctx.createOscillator();
+        var dGain = ctx.createGain();
+        dOsc.type = "sine";
+        dOsc.frequency.setValueAtTime(dt.freq, now + dt.start);
+
+        dGain.gain.setValueAtTime(0.0001, now + dt.start);
+        dGain.gain.exponentialRampToValueAtTime(dt.vol, now + dt.start + 0.018);
+        dGain.gain.exponentialRampToValueAtTime(0.0001, now + dt.start + dt.dur);
+
+        dOsc.connect(dGain);
+        dGain.connect(masterGain);
+
+        dOsc.start(now + dt.start);
+        dOsc.stop(now + dt.start + dt.dur + 0.02);
+      }
+    }
+  }
+
+  try {
+    var ctx = getOrCreateAudioContext();
+    if (!ctx) return;
+    if (ctx.state === "running") {
+      runEffectWithContext(ctx);
+    } else if (typeof ctx.resume === "function") {
+      ctx.resume().then(function() {
+        runEffectWithContext(ctx);
+      }).catch(function() {});
+    }
+  } catch (e) {}
+}
+
+function scheduleThreeToneChime(ctx, onFinishedCallback) {
+  if (speechVolume <= 0 || !ctx) {
+    if (typeof onFinishedCallback === "function") onFinishedCallback();
+    return;
+  }
+
+  var now = ctx.currentTime + 0.03;
+  var effectiveGainScale = calculateActualChimeGain(speechVolume);
+
+  var masterGain = ctx.createGain();
+  masterGain.gain.setValueAtTime(effectiveGainScale, now);
+
+  if (typeof ctx.createDynamicsCompressor === "function") {
+    var compressor = ctx.createDynamicsCompressor();
+    compressor.threshold.setValueAtTime(-12, now);
+    compressor.knee.setValueAtTime(10, now);
+    compressor.ratio.setValueAtTime(6, now);
+    compressor.attack.setValueAtTime(0.002, now);
+    compressor.release.setValueAtTime(0.14, now);
+    masterGain.connect(compressor);
+    compressor.connect(ctx.destination);
+  } else {
+    masterGain.connect(ctx.destination);
+  }
+
+  var notes = [
+    { freq: 659.25, start: 0.00, dur: 0.42, vol: 0.46 },
+    { freq: 830.61, start: 0.15, dur: 0.50, vol: 0.50 },
+    { freq: 987.77, start: 0.30, dur: 0.80, vol: 0.55 }
+  ];
+
+  for (var i = 0; i < notes.length; i++) {
+    var n = notes[i];
+    var osc = ctx.createOscillator();
+    var noteGain = ctx.createGain();
+
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(n.freq, now + n.start);
+
+    noteGain.gain.setValueAtTime(0.0001, now + n.start);
+    noteGain.gain.exponentialRampToValueAtTime(Math.max(0.0002, n.vol), now + n.start + 0.025);
+    noteGain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
+
+    osc.connect(noteGain);
+    noteGain.connect(masterGain);
+
+    osc.start(now + n.start);
+    osc.stop(now + n.start + n.dur + 0.02);
+  }
+
+  if (typeof onFinishedCallback === "function") {
+    setTimeout(onFinishedCallback, 1400);
+  }
+}
+
+function unlockAudioCore(playChime, requireRunningState) {
+  var playedInThisCall = false;
+
+  function confirmUnlockedAndPlay(ctx) {
+    soundEnabled = true;
+    userManuallyMuted = false;
+    updateSoundUI();
+    syncForegroundStateToServiceWorker();
+
+    if (playedInThisCall || !playChime) return;
+    playedInThisCall = true;
+    scheduleThreeToneChime(ctx, null);
+  }
+
+  try {
+    var ctx = getOrCreateAudioContext();
+    if (!ctx) {
+      if (!requireRunningState) {
+        soundEnabled = true;
+        userManuallyMuted = false;
+        updateSoundUI();
+        syncForegroundStateToServiceWorker();
+      }
+      return;
+    }
+
+    if (ctx.state === "running") {
+      confirmUnlockedAndPlay(ctx);
+    } else if (typeof ctx.resume === "function") {
+      ctx.resume().then(function() {
+        if (ctx.state === "running" || !requireRunningState) {
+          confirmUnlockedAndPlay(ctx);
+        }
+      }).catch(function() {
+        if (!requireRunningState) {
+          confirmUnlockedAndPlay(ctx);
+        }
+      });
+    } else if (!requireRunningState) {
+      confirmUnlockedAndPlay(ctx);
+    }
+  } catch (e) {}
+
+  try {
+    if ("speechSynthesis" in window) {
+      var dummyUtter = new SpeechSynthesisUtterance(" ");
+      dummyUtter.volume = 0;
+      window.speechSynthesis.speak(dummyUtter);
+    }
+  } catch (e) {}
+}
+
+function toggleKitchenSound() {
+  if (!soundEnabled) {
+    unlockAudioCore(true, false);
+  } else {
+    soundEnabled = false;
+    userManuallyMuted = true;
+    isUnlockInProgress = false;
+    stopChimeQueueNow();
+    stopSpeakingNow();
+    updateSoundUI();
+    syncForegroundStateToServiceWorker();
+  }
+}
+
+document.addEventListener("visibilitychange", function() {
+  syncForegroundStateToServiceWorker();
+  if (document.hidden) {
+    hiddenSinceAt = Date.now();
+  } else {
+    var sleptMs = hiddenSinceAt > 0 ? (Date.now() - hiddenSinceAt) : 0;
+    hiddenSinceAt = 0;
+    if (sleptMs >= HARD_RELOAD_SLEEP_MS) {
+      forceReloadPageNow();
+      return;
+    }
+    needsWakeRefresh = true;
+    fetchOrdersFromFirebase();
+    if (!userManuallyMuted) {
+      unlockAudioCore(false, true);
+    }
+    if (keepAwakeMinutes > 0) {
+      refreshScreenWakeLockTimer();
+    }
+  }
+});
+
+window.addEventListener("pageshow", function(ev) {
+  syncForegroundStateToServiceWorker();
+  if (!userManuallyMuted) {
+    unlockAudioCore(isRunningAsStandaloneApp(), true);
+  }
+  if (ev && ev.persisted) {
+    needsWakeRefresh = true;
+    fetchOrdersFromFirebase();
+  }
+});
+
+window.addEventListener("focus", function() {
+  if (!soundEnabled && !userManuallyMuted) {
+    unlockAudioCore(false, true);
+  }
+});
+
+function handleScreenGesture(ev) {
+  var nowMs = Date.now();
+  var wasIdleLongTime = (nowMs - lastUserInteractionAt) >= IDLE_WAKE_THRESHOLD_MS;
+  lastUserInteractionAt = nowMs;
+
+  if (keepAwakeMinutes > 0) {
+    refreshScreenWakeLockTimer();
+  }
+
+  if (needsWakeRefresh || wasIdleLongTime) {
+    needsWakeRefresh = false;
+    fetchOrdersFromFirebase();
+    if (!userManuallyMuted && !isUnlockInProgress) {
+      isUnlockInProgress = true;
+      unlockAudioCore(false, true);
+      setTimeout(function() {
+        isUnlockInProgress = false;
+      }, 350);
+    }
+    return;
+  }
+
+  if (soundEnabled || userManuallyMuted || isUnlockInProgress) {
+    return;
+  }
+  if (ev && ev.target && ev.target.closest && ev.target.closest("#soundToggleBtn")) {
+    return;
+  }
+  isUnlockInProgress = true;
+  unlockAudioCore(isRunningAsStandaloneApp(), true);
+  setTimeout(function() {
+    isUnlockInProgress = false;
+  }, 300);
+}
+
+document.addEventListener("touchstart", handleScreenGesture, { passive: true });
+document.addEventListener("touchmove", handleScreenGesture, { passive: true });
+document.addEventListener("touchend", handleScreenGesture, { passive: true });
+document.addEventListener("pointerdown", handleScreenGesture, { passive: true });
+document.addEventListener("pointerup", handleScreenGesture, { passive: true });
+document.addEventListener("wheel", handleScreenGesture, { passive: true });
+document.addEventListener("click", handleScreenGesture);
+
+function stopSpeakingNow() {
+  speechQueue = [];
+  speechPhraseQueue = [];
+  if (speechPauseTimer) {
+    clearTimeout(speechPauseTimer);
+    speechPauseTimer = null;
+  }
+  isSpeakingQueueActive = false;
+  syncForegroundStateToServiceWorker();
+  try {
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  } catch (e) {}
+  if (speakingOrderKey !== null) {
+    speakingOrderKey = null;
+    renderOrders();
+  }
+  if (incomingChimeQueue.length > 0 && !isChimePlayingNow) {
+    scheduleNextIncomingChime();
+  }
+}
+
+function stopChimeQueueNow() {
+  incomingChimeQueue = [];
+  isChimePlayingNow = false;
+  if (chimeDelayTimer) {
+    clearTimeout(chimeDelayTimer);
+    chimeDelayTimer = null;
+  }
+  syncForegroundStateToServiceWorker();
+}
+
+function updateSoundUI() {
+  var btn = document.getElementById("soundToggleBtn");
+  if (!btn) return;
+  if (soundEnabled) {
+    btn.className = "btn-sound is-on";
+    btn.innerText = "🔊 เปิดเสียงแล้ว";
+  } else {
+    btn.className = "btn-sound is-off";
+    btn.innerText = "🔇 แตะจอเพื่อเปิดเสียง";
+  }
+}
+
+function playSingleChimeOnce(onFinishedCallback) {
+  if (!soundEnabled || speechVolume <= 0) {
+    if (typeof onFinishedCallback === "function") onFinishedCallback();
+    return;
+  }
+
+  try {
+    var ctx = getOrCreateAudioContext();
+    if (!ctx) {
+      if (typeof onFinishedCallback === "function") onFinishedCallback();
+      return;
+    }
+    if (ctx.state !== "running" && typeof ctx.resume === "function") {
+      ctx.resume().then(function() {
+        scheduleThreeToneChime(ctx, onFinishedCallback);
+      }).catch(function() {
+        if (typeof onFinishedCallback === "function") onFinishedCallback();
+      });
+      return;
+    }
+    scheduleThreeToneChime(ctx, onFinishedCallback);
+  } catch (e) {
+    if (typeof onFinishedCallback === "function") onFinishedCallback();
+  }
+}
+
+function scheduleNextIncomingChime() {
+  if (!soundEnabled) {
+    stopChimeQueueNow();
+    return;
+  }
+  if (isChimePlayingNow || isSpeakingQueueActive || chimeDelayTimer) {
+    return;
+  }
+  if (incomingChimeQueue.length === 0) {
+    syncForegroundStateToServiceWorker();
+    return;
+  }
+
+  var nowMs = Date.now();
+  var elapsedSinceLast = lastChimeFinishedAt > 0 ? (nowMs - lastChimeFinishedAt) : CHIME_STAGGER_DELAY_MS;
+  var waitMs = elapsedSinceLast < CHIME_STAGGER_DELAY_MS
+    ? (CHIME_STAGGER_DELAY_MS - elapsedSinceLast)
+    : 0;
+
+  chimeDelayTimer = setTimeout(function() {
+    chimeDelayTimer = null;
+    if (!soundEnabled || incomingChimeQueue.length === 0) {
+      syncForegroundStateToServiceWorker();
+      return;
+    }
+    if (isSpeakingQueueActive) {
+      return;
+    }
+
+    var nextOrderKey = incomingChimeQueue.shift();
+    isChimePlayingNow = true;
+    syncForegroundStateToServiceWorker();
+
+    playSingleChimeOnce(function() {
+      isChimePlayingNow = false;
+      lastChimeFinishedAt = Date.now();
+      syncForegroundStateToServiceWorker();
+
+      if (soundEnabled && autoPlayOrders && nextOrderKey) {
+        enqueueOrderSpeech(nextOrderKey, true);
+      } else if (incomingChimeQueue.length > 0) {
+        scheduleNextIncomingChime();
+      }
+    });
+  }, waitMs);
+}
+
+function triggerIncomingOrderChime(newOrderKeys) {
+  if (!soundEnabled || !Array.isArray(newOrderKeys) || newOrderKeys.length === 0) return;
+  for (var i = 0; i < newOrderKeys.length; i++) {
+    incomingChimeQueue.push(newOrderKeys[i]);
+  }
+  scheduleNextIncomingChime();
+}
+
+function detectDishCategory(item) {
+  if (!item) return "other";
+  var opts = item.options || {};
+  var menuId = (opts.menuId || "").toLowerCase();
+  var title = (item.menuLabel || item.menu || item.baseMenu || "").toLowerCase();
+  var combined = menuId + " " + title;
+
+  if (
+    menuId === "radna" ||
+    menuId === "padseeew" ||
+    menuId === "noodle" ||
+    /ราดหน้า|ผัดซีอิ๊ว|ก๋วยเตี๋ยว|เส้นใหญ่|เส้นหมี่|เส้นเล็ก|บะหมี่|หมี่กรอบ|วุ้นเส้น|เกาเหลา|โกยซีหมี่|คั่วไก่/.test(combined)
+  ) {
+    return "noodle";
+  }
+
+  if (
+    menuId === "rice" ||
+    menuId === "krapao" ||
+    menuId === "plainrice" ||
+    menuId === "steamedrice" ||
+    /ข้าว|กะเพรา|กระเพรา|พริกแกง|คะน้า|หมูกระเทียม|ไข่เจียว|ไข่ดาว|ผัดผงกะหรี่|ผัดพริกเผา|ผัดน้ำมันหอย|ราดข้าว|กับข้าว/.test(combined)
+  ) {
+    return "rice";
+  }
+
+  return "other";
+}
+
+function getDisplayUnitWord(item) {
+  if (!item) return "รายการ";
+  var opts = item.options || {};
+  var menuId = (opts.menuId || "").toLowerCase();
+  var rawTitle = item.menuLabel || item.menu || item.baseMenu || "";
+  var orderType = opts.orderType || (rawTitle.indexOf("กลับบ้าน") !== -1 ? "กลับบ้าน" : "ทานที่ร้าน");
+
+  if (orderType === "กลับบ้าน") {
+    if (menuId === "radna" || rawTitle.indexOf("ราดหน้า") === 0) {
+      return "ถุง";
+    }
+    if (menuId === "plainrice" || menuId === "steamedrice" || /ข้าวเปล่า/.test(rawTitle)) {
+      return "ถุง";
+    }
+  }
+  return item.unitWord || "รายการ";
+}
+
+function formatSpeechDishTitle(item) {
+  var clean = formatCleanDishTitle(item);
+  return clean
+    .replace(/\s*\+\s*/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function buildOrderSpeechPhrases(targetOrder, isAutoIncoming) {
+  if (!targetOrder || targetOrder.status === "done" || targetOrder.isPaperBill) return [];
+
+  var itemsList = Array.isArray(targetOrder.items) ? targetOrder.items : [];
+  var dishPhrases = [];
+
+  for (var j = 0; j < itemsList.length; j++) {
+    var it = itemsList[j];
+    if (Boolean(it.done)) continue;
+
+    var title = formatSpeechDishTitle(it);
+    var qty = it.qty || 1;
+    var unit = getDisplayUnitWord(it);
+    var line = title + " " + qty + " " + unit;
+    if (it.note && it.note.trim() !== "" && it.note.trim() !== "-") {
+      var cleanNote = it.note.trim().replace(/\s*\+\s*/g, " ").replace(/\s+/g, " ");
+      line += " หมายเหตุ " + cleanNote;
+    }
+    dishPhrases.push(line);
+  }
+
+  if (dishPhrases.length === 0) return [];
+
+  var phrases = [];
+  var headerText = (isAutoIncoming ? "ออเดอร์ใหม่ " : "") + (targetOrder.customer || "ไม่ระบุโต๊ะ");
+  phrases.push({ text: headerText, pauseAfterMs: 550 });
+
+  for (var k = 0; k < dishPhrases.length; k++) {
+    var isLastDish = (k === dishPhrases.length - 1);
+    var spokenDishText = (dishPhrases.length > 1 && isLastDish)
+      ? ("และ " + dishPhrases[k])
+      : dishPhrases[k];
+
+    phrases.push({
+      text: spokenDishText,
+      pauseAfterMs: isLastDish ? 400 : 700
+    });
+  }
+
+  return phrases;
+}
+
+function speakNextPhraseInOrder() {
+  if (speechPhraseQueue.length === 0) {
+    processNextSpeechQueue();
+    return;
+  }
+
+  var currentPhrase = speechPhraseQueue.shift();
+  var phraseText = currentPhrase.text;
+  var pauseMs = currentPhrase.pauseAfterMs || 650;
+
+  try {
+    if (window.speechSynthesis.paused) {
+      window.speechSynthesis.resume();
+    }
+
+    var utter = new SpeechSynthesisUtterance(phraseText);
+    utter.lang = "th-TH";
+    utter.volume = 1.0;
+    utter.rate = speechRate;
+
+    var advanced = false;
+    function advanceAfterPause() {
+      if (advanced) return;
+      advanced = true;
+      clearTimeout(safetyTimeout);
+      if (speechPhraseQueue.length > 0) {
+        speechPauseTimer = setTimeout(function() {
+          speechPauseTimer = null;
+          speakNextPhraseInOrder();
+        }, pauseMs);
+      } else {
+        processNextSpeechQueue();
+      }
+    }
+
+    var safetyTimeout = setTimeout(advanceAfterPause, Math.max(3000, phraseText.length * 160));
+
+    utter.onend = advanceAfterPause;
+    utter.onerror = advanceAfterPause;
+
+    window.speechSynthesis.speak(utter);
+  } catch (e) {
+    processNextSpeechQueue();
+  }
+}
+
+function processNextSpeechQueue() {
+  if (speechPauseTimer) {
+    clearTimeout(speechPauseTimer);
+    speechPauseTimer = null;
+  }
+
+  if (speechQueue.length === 0) {
+    isSpeakingQueueActive = false;
+    speakingOrderKey = null;
+    syncForegroundStateToServiceWorker();
+    renderOrders();
+    if (incomingChimeQueue.length > 0) {
+      scheduleNextIncomingChime();
+    }
+    return;
+  }
+
+  var job = speechQueue.shift();
+  var targetOrder = null;
+  for (var i = 0; i < allOrders.length; i++) {
+    if (allOrders[i]._key === job.orderKey) {
+      targetOrder = allOrders[i];
+      break;
+    }
+  }
+
+  if (!targetOrder || targetOrder.status === "done" || targetOrder.isPaperBill) {
+    processNextSpeechQueue();
+    return;
+  }
+
+  var phrases = buildOrderSpeechPhrases(targetOrder, Boolean(job.isAutoIncoming));
+  if (!phrases || phrases.length === 0) {
+    processNextSpeechQueue();
+    return;
+  }
+
+  isSpeakingQueueActive = true;
+  speakingOrderKey = job.orderKey;
+  speechPhraseQueue = phrases;
+  syncForegroundStateToServiceWorker();
+  renderOrders();
+
+  speakNextPhraseInOrder();
+}
+
+function enqueueOrderSpeech(orderKey, isAutoIncoming) {
+  if (!("speechSynthesis" in window)) return;
+  speechQueue.push({ orderKey: orderKey, isAutoIncoming: Boolean(isAutoIncoming) });
+  if (!isSpeakingQueueActive) {
+    processNextSpeechQueue();
+  }
+}
+
+function speakOrderDetails(orderKey, ev) {
+  if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+  if (!("speechSynthesis" in window)) return;
+
+  var targetOrder = null;
+  for (var i = 0; i < allOrders.length; i++) {
+    if (allOrders[i]._key === orderKey) {
+      targetOrder = allOrders[i];
+      break;
+    }
+  }
+  if (!targetOrder || targetOrder.status === "done" || targetOrder.isPaperBill) return;
+
+  markOrderAsRead(orderKey);
+
+  if (!soundEnabled) unlockAudioCore(false, false);
+  if (speakingOrderKey === orderKey && isSpeakingQueueActive) {
+    stopSpeakingNow();
+    return;
+  }
+  stopSpeakingNow();
+  speechQueue = [{ orderKey: orderKey, isAutoIncoming: false }];
+  processNextSpeechQueue();
+}
+
+function formatCleanDishTitle(item) {
+  if (!item) return "";
+  var raw = item.menuLabel || item.menu || "";
+  return raw
+    .replace(/\s*·\s*ทานที่ร้าน/g, "")
+    .replace(/\s*·\s*กลับบ้าน/g, "")
+    .trim();
+}
+
+function getDateKeyOffset(daysOffset) {
+  var d = new Date();
+  d.setDate(d.getDate() + (daysOffset || 0));
+  var y = d.getFullYear();
+  var m = (d.getMonth() + 1).toString().padStart(2, "0");
+  var day = d.getDate().toString().padStart(2, "0");
+  return y + "-" + m + "-" + day;
+}
+
+function getTodayDateKey() {
+  return getDateKeyOffset(0);
+}
+
+function getOrderDateKey(ord) {
+  if (ord && typeof ord.orderDate === "string" && ord.orderDate.trim() !== "") {
+    return ord.orderDate.trim();
+  }
+  if (ord && ord.createdAt) {
+    var d = new Date(Number(ord.createdAt));
+    if (!isNaN(d.getTime())) {
+      var y = d.getFullYear();
+      var m = (d.getMonth() + 1).toString().padStart(2, "0");
+      var day = d.getDate().toString().padStart(2, "0");
+      return y + "-" + m + "-" + day;
+    }
+  }
+  return getTodayDateKey();
+}
+
+function formatThaiDateHeading(dateKey) {
+  var todayKey = getTodayDateKey();
+  var yesterdayKey = getDateKeyOffset(-1);
+
+  var parts = (dateKey || "").split("-");
+  var dateText = dateKey;
+  if (parts.length === 3) {
+    var months = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+    var day = parseInt(parts[2], 10);
+    var mIdx = parseInt(parts[1], 10) - 1;
+    var thaiYear = parseInt(parts[0], 10) + 543;
+    dateText = day + " " + (months[mIdx] || parts[1]) + " " + thaiYear;
+  }
+
+  if (dateKey === todayKey) return "วันนี้ (" + dateText + ")";
+  if (dateKey === yesterdayKey) return "เมื่อวาน (" + dateText + ")";
+  return "วันที่ " + dateText;
+}
+
+function togglePastDateGroup(dateKey) {
+  expandedPastDates[dateKey] = !expandedPastDates[dateKey];
+  renderOrders();
+}
+
+function formatOrderTimeFallback(ord) {
+  if (ord && typeof ord.time === "string" && ord.time.trim() !== "") {
+    return ord.time.trim();
+  }
+  if (ord && ord.createdAt) {
+    var d = new Date(Number(ord.createdAt));
+    if (!isNaN(d.getTime())) {
+      return d.getHours().toString().padStart(2, "0") + ":" + d.getMinutes().toString().padStart(2, "0") + " น.";
+    }
+  }
+  return "";
+}
+
+function fetchOrdersFromFirebase() {
+  if (activeHoldTimer || isClearingDoneOrders) return;
+
+  fetch(FIREBASE_DB_URL + "/orders.json?t=" + Date.now())
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+      if (isClearingDoneOrders) return;
+      var today = getTodayDateKey();
+      var list = [];
+      var newlyArrivedOrders = [];
+
+      if (data && typeof data === "object") {
+        var keys = Object.keys(data);
+        for (var i = 0; i < keys.length; i++) {
+          var k = keys[i];
+          var ord = data[k];
+          if (!ord || typeof ord !== "object") continue;
+          ord._key = k;
+          ord._dateKey = getOrderDateKey(ord);
+          ord._timeLabel = formatOrderTimeFallback(ord);
+
+          list.push(ord);
+
+          if (!knownBatchIds[k]) {
+            knownBatchIds[k] = true;
+            if (!isFirstLoad && ord._dateKey === today && ord.status !== "done" && !ord.isPaperBill) {
+              unreadOrderKeys[k] = true;
+              newlyArrivedOrders.push(ord);
+            }
+          }
+        }
+      }
+
+      list.sort(function(a, b) {
+        return (a.createdAt || 0) - (b.createdAt || 0);
+      });
+
+      var dailyCounters = {};
+      for (var idx = 0; idx < list.length; idx++) {
+        var dKey = list[idx]._dateKey;
+        dailyCounters[dKey] = (dailyCounters[dKey] || 0) + 1;
+        list[idx]._queueNo = dailyCounters[dKey];
+      }
+
+      allOrders = list;
+      isFirstLoad = false;
+
+      renderOrders();
+
+      if (newlyArrivedOrders.length > 0 && soundEnabled) {
+        newlyArrivedOrders.sort(function(a, b) {
+          return (a.createdAt || 0) - (b.createdAt || 0);
+        });
+        var newKeys = [];
+        for (var n = 0; n < newlyArrivedOrders.length; n++) {
+          newKeys.push(newlyArrivedOrders[n]._key);
+        }
+        triggerIncomingOrderChime(newKeys);
+      }
+    })
+    .catch(function() {});
+}
+
+function setFilter(filterKey, btnEl) {
+  currentFilter = filterKey;
+  var btns = document.querySelectorAll(".filter-btn");
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].classList.remove("active");
+  }
+  if (btnEl) btnEl.classList.add("active");
+  renderOrders();
+}
+
+function startHoldAction(btnEl, orderKey, nextStatus, defaultLabelText) {
+  cancelHoldAction(false);
+  activeHoldBtn = btnEl;
+  activeHoldDefaultText = defaultLabelText;
+
+  var labelEl = btnEl.querySelector(".hold-btn-label");
+  if (labelEl) {
+    labelEl.innerText = "กดค้าง 1 วิ...";
+  }
+
+  void btnEl.offsetWidth;
+  btnEl.classList.add("is-holding");
+
+  activeHoldTimer = setTimeout(function() {
+    cancelHoldAction(true);
+    markOrderStatus(orderKey, nextStatus);
+  }, 500);
+}
+
+function cancelHoldAction(isCompleted) {
+  if (activeHoldTimer) {
+    clearTimeout(activeHoldTimer);
+    activeHoldTimer = null;
+  }
+  if (activeHoldBtn) {
+    activeHoldBtn.classList.remove("is-holding");
+    if (!isCompleted) {
+      var labelEl = activeHoldBtn.querySelector(".hold-btn-label");
+      if (labelEl) {
+        labelEl.innerText = activeHoldDefaultText;
+      }
+    }
+    activeHoldBtn = null;
+  }
+}
+
+function toggleDishDone(orderKey, itemIndex, ev) {
+  if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+  var targetOrder = null;
+  for (var i = 0; i < allOrders.length; i++) {
+    if (allOrders[i]._key === orderKey) {
+      targetOrder = allOrders[i];
+      break;
+    }
+  }
+  if (!targetOrder || targetOrder.status === "done" || targetOrder.isPaperBill) return;
+  if (!Array.isArray(targetOrder.items) || !targetOrder.items[itemIndex]) return;
+
+  var nextItemDone = !Boolean(targetOrder.items[itemIndex].done);
+  targetOrder.items[itemIndex].done = nextItemDone;
+  markOrderAsRead(orderKey);
+
+  renderOrders();
+
+  fetch(FIREBASE_DB_URL + "/orders/" + orderKey + "/items/" + itemIndex + "/done.json", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(nextItemDone)
+  }).catch(function() {});
+}
+
+function markOrderStatus(orderKey, nextStatus) {
+  var targetOrder = null;
+  for (var i = 0; i < allOrders.length; i++) {
+    if (allOrders[i]._key === orderKey) {
+      targetOrder = allOrders[i];
+      break;
+    }
+  }
+  if (!targetOrder) return;
+
+  targetOrder.status = nextStatus;
+  markOrderAsRead(orderKey);
+
+  if (nextStatus === "done") {
+    targetOrder.doneAt = Date.now();
+    if (speakingOrderKey === orderKey) {
+      stopSpeakingNow();
+    }
+    playActionChimeEffect("complete");
+  } else {
+    playActionChimeEffect("reopen");
+  }
+
+  if (Array.isArray(targetOrder.items)) {
+    for (var j = 0; j < targetOrder.items.length; j++) {
+      targetOrder.items[j].done = (nextStatus === "done");
+    }
+  }
+
+  renderOrders();
+
+  fetch(FIREBASE_DB_URL + "/orders/" + orderKey + "/status.json", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(nextStatus)
+  }).catch(function() {});
+
+  if (Array.isArray(targetOrder.items)) {
+    fetch(FIREBASE_DB_URL + "/orders/" + orderKey + "/items.json", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(targetOrder.items)
+    }).catch(function() {});
+  }
+}
+
+function createOrderCardElement(ord) {
+  var isDoneCard = ord.status === "done";
+  var isPaper = Boolean(ord.isPaperBill);
+  var isUnread = Boolean(unreadOrderKeys[ord._key]) && !isDoneCard && !isPaper;
+  var itemsList = Array.isArray(ord.items) ? ord.items : [];
+  var isSpeakingThis = (!isDoneCard && !isPaper && speakingOrderKey === ord._key && isSpeakingQueueActive);
+
+  var card = document.createElement("div");
+  card.setAttribute("data-order-key", ord._key);
+  card.className = "order-card" +
+    (isPaper ? " is-paper-bill" : "") +
+    (isUnread ? " is-unread" : "") +
+    (isDoneCard ? " is-done" : "");
+
+  if (isPaper) {
+    var paperBtnText = isDoneCard ? "↩ ย้อนกลับ" : "✓ เสร็จ";
+    var paperBtnHTML = isDoneCard
+      ? '<button type="button" class="btn-hold-action btn-hold-reopen" ' +
+          'onpointerdown="startHoldAction(this, \'' + ord._key + '\', \'pending\', \'' + paperBtnText + '\')" ' +
+          'onpointerup="cancelHoldAction(false)" ' +
+          'onpointerleave="cancelHoldAction(false)" ' +
+          'onpointercancel="cancelHoldAction(false)" ' +
+          'oncontextmenu="return false;">' +
+          '<span class="hold-progress-fill"></span>' +
+          '<span class="hold-btn-label">' + paperBtnText + '</span>' +
+        '</button>'
+      : '<button type="button" class="btn-hold-action btn-hold-complete" ' +
+          'onpointerdown="startHoldAction(this, \'' + ord._key + '\', \'done\', \'' + paperBtnText + '\')" ' +
+          'onpointerup="cancelHoldAction(false)" ' +
+          'onpointerleave="cancelHoldAction(false)" ' +
+          'onpointercancel="cancelHoldAction(false)" ' +
+          'oncontextmenu="return false;">' +
+          '<span class="hold-progress-fill"></span>' +
+          '<span class="hold-btn-label">' + paperBtnText + '</span>' +
+        '</button>';
+
+    card.innerHTML =
+      '<div class="header-left-group">' +
+        '<span class="queue-num">#' + (ord._queueNo || 1) + '</span>' +
+        '<span class="customer-tag">' + (ord.customer || "บิลกระดาษ") + '</span>' +
+        '<span class="time-tag">' + (ord._timeLabel || "") + '</span>' +
+      '</div>' +
+      paperBtnHTML;
+
+    return card;
+  }
+
+  if (isUnread) {
+    card.onclick = function() {
+      markOrderAsRead(ord._key);
+    };
+  }
+
+  var unreadBadgeHTML = isUnread
+    ? '<span class="ios-unread-badge" title="ออเดอร์ใหม่ยังไม่ได้อ่าน">ใหม่</span>'
+    : '';
+
+  var dishesHTML = "";
+  for (var j = 0; j < itemsList.length; j++) {
+    var it = itemsList[j];
+    var title = formatCleanDishTitle(it);
+    var qty = it.qty || 1;
+    var unit = getDisplayUnitWord(it);
+    var isItemDone = Boolean(it.done) || isDoneCard;
+    var hasNote = it.note && it.note.trim() !== "" && it.note.trim() !== "-";
+    var clickAttr = isDoneCard ? '' : ' onclick="toggleDishDone(\'' + ord._key + '\', ' + j + ', event)" title="แตะเพื่อติ๊กเสร็จเฉพาะเมนูนี้"';
+
+    var dishCat = detectDishCategory(it);
+    var catRowClass = dishCat === "rice" ? " is-cat-rice" : (dishCat === "noodle" ? " is-cat-noodle" : "");
+
+    dishesHTML +=
+      '<div class="dish-row' + catRowClass + (isItemDone ? ' is-item-done' : '') + '"' + clickAttr + '>' +
+        '<div class="dish-top-line">' +
+          '<div class="dish-left-check">' +
+            '<span class="dish-check-circle">✓</span>' +
+            '<div class="dish-name">' + title + '</div>' +
+          '</div>' +
+          '<span class="dish-qty-badge">' + qty + ' ' + unit + '</span>' +
+        '</div>' +
+        (hasNote ? '<div><span class="dish-note">หมายเหตุ: ' + it.note + '</span></div>' : '') +
+      '</div>';
+  }
+  var bodyHTML = '<div class="dish-list">' + dishesHTML + '</div>';
+
+  var queueLabel = 'ลำดับ #' + (ord._queueNo || 1);
+  var queueBadgeHTML = '<span class="queue-num">' + queueLabel + '</span>';
+
+  var playTriangleSVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
+  var stopSquareSVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"></rect></svg>';
+
+  var speakBtnHTML = isDoneCard
+    ? ''
+    : '<button type="button" class="btn-speak-order' + (isSpeakingThis ? ' is-speaking' : '') + '" onclick="speakOrderDetails(\'' + ord._key + '\', event)" title="อ่านรายการออเดอร์นี้" aria-label="อ่านรายการออเดอร์นี้">' +
+        (isSpeakingThis ? stopSquareSVG : playTriangleSVG) +
+      '</button>';
+
+  var defaultDoneText = "✓ ทำเสร็จแล้ว";
+  var defaultReopenText = "↩ ย้อนกลับ";
+
+  var actionBtnHTML = isDoneCard
+    ? '<button type="button" class="btn-hold-action btn-hold-reopen" ' +
+        'onpointerdown="startHoldAction(this, \'' + ord._key + '\', \'pending\', \'' + defaultReopenText + '\')" ' +
+        'onpointerup="cancelHoldAction(false)" ' +
+        'onpointerleave="cancelHoldAction(false)" ' +
+        'onpointercancel="cancelHoldAction(false)" ' +
+        'oncontextmenu="return false;">' +
+        '<span class="hold-progress-fill"></span>' +
+        '<span class="hold-btn-label">' + defaultReopenText + '</span>' +
+      '</button>'
+    : '<button type="button" class="btn-hold-action btn-hold-complete" ' +
+        'onpointerdown="startHoldAction(this, \'' + ord._key + '\', \'done\', \'' + defaultDoneText + '\')" ' +
+        'onpointerup="cancelHoldAction(false)" ' +
+        'onpointerleave="cancelHoldAction(false)" ' +
+        'onpointercancel="cancelHoldAction(false)" ' +
+        'oncontextmenu="return false;">' +
+        '<span class="hold-progress-fill"></span>' +
+        '<span class="hold-btn-label">' + defaultDoneText + '</span>' +
+      '</button>';
+
+  card.innerHTML =
+    unreadBadgeHTML +
+    '<div class="order-card-header">' +
+      '<div class="header-left-group">' +
+        queueBadgeHTML +
+        '<div class="customer-tag">' + (ord.customer || "ไม่ระบุโต๊ะ") + '</div>' +
+      '</div>' +
+      '<div class="header-right-group">' +
+        speakBtnHTML +
+        '<div class="time-tag">' + (ord._timeLabel || "") + '</div>' +
+      '</div>' +
+    '</div>' +
+    bodyHTML +
+    '<div class="order-card-footer">' + actionBtnHTML + '</div>';
+
+  if (isUnread && unreadCardObserver) {
+    unreadCardObserver.observe(card);
+  }
+
+  return card;
+}
+
+function createAddPaperBillBottomButton() {
+  var btn = document.createElement("button");
+  btn.type = "button";
+  btn.id = "addPaperBillBottomBtn";
+  btn.className = "btn-add-paper-bottom";
+  btn.disabled = isAddingPaperBill;
+  btn.innerHTML = "+ เพิ่มบิลกระดาษ";
+  btn.onclick = addPaperBillOrder;
+  return btn;
+}
+
+function renderOrders() {
+  var todayKey = getTodayDateKey();
+  var activeTodayList = [];
+  var doneTodayList = [];
+  var allDoneList = [];
+
+  for (var i = 0; i < allOrders.length; i++) {
+    var ord = allOrders[i];
+    var isToday = ord._dateKey === todayKey;
+    if (ord.status === "done") {
+      allDoneList.push(ord);
+      if (isToday) doneTodayList.push(ord);
+    } else if (isToday) {
+      activeTodayList.push(ord);
+    }
+  }
+
+  document.getElementById("countActive").innerText = activeTodayList.length;
+  document.getElementById("countDone").innerText = doneTodayList.length;
+  updateClearDoneButtonState();
+
+  var grid = document.getElementById("ordersGrid");
+  grid.innerHTML = "";
+
+  if (currentFilter === "active") {
+    if (activeTodayList.length === 0) {
+      grid.innerHTML =
+        '<div class="empty-state">' +
+          '<div class="empty-icon">✨</div>' +
+          '<div>ยังไม่มีรายการออเดอร์จ้า</div>' +
+        '</div>';
+    } else {
+      for (var k = 0; k < activeTodayList.length; k++) {
+        grid.appendChild(createOrderCardElement(activeTodayList[k]));
+      }
+    }
+    grid.appendChild(createAddPaperBillBottomButton());
+    return;
+  }
+
+  if (allDoneList.length === 0) {
+    grid.innerHTML =
+      '<div class="empty-state">' +
+        '<div class="empty-icon">✨</div>' +
+        '<div>ยังไม่มีรายการที่ทำเสร็จแล้วจ้า</div>' +
+      '</div>';
+    return;
+  }
+
+  var groupedMap = {};
+  var dateKeys = [];
+
+  for (var d = 0; d < allDoneList.length; d++) {
+    var dk = allDoneList[d]._dateKey || todayKey;
+    if (!groupedMap[dk]) {
+      groupedMap[dk] = [];
+      dateKeys.push(dk);
+    }
+    groupedMap[dk].push(allDoneList[d]);
+  }
+
+  dateKeys.sort(function(a, b) {
+    return b.localeCompare(a);
+  });
+
+  for (var g = 0; g < dateKeys.length; g++) {
+    var groupDateKey = dateKeys[g];
+    var groupOrders = groupedMap[groupDateKey];
+    var isTodayGroup = groupDateKey === todayKey;
+    var isExpanded = isTodayGroup ? true : Boolean(expandedPastDates[groupDateKey]);
+
+    var headerEl = document.createElement("div");
+    headerEl.className = "date-group-header" + (isTodayGroup ? " is-today-group" : "");
+    if (!isTodayGroup) {
+      headerEl.onclick = (function(targetDate) {
+        return function() { togglePastDateGroup(targetDate); };
+      })(groupDateKey);
+    }
+
+    var arrowText = isTodayGroup ? "" : (isExpanded ? "▲ ซ่อน" : "▼ แตะดูรายการ");
+    headerEl.innerHTML =
+      '<div class="date-group-left">' +
+        '<span>' + formatThaiDateHeading(groupDateKey) + '</span>' +
+        '<span class="date-group-count">' + groupOrders.length + ' ออเดอร์</span>' +
+      '</div>' +
+      (arrowText ? '<span class="date-group-toggle-hint">' + arrowText + '</span>' : '');
+
+    grid.appendChild(headerEl);
+
+    if (isExpanded) {
+      for (var m = 0; m < groupOrders.length; m++) {
+        grid.appendChild(createOrderCardElement(groupOrders[m]));
+      }
+    }
+  }
+}
+
+initSettingsUI();
+fetchOrdersFromFirebase();
+setInterval(function() {
+  syncForegroundStateToServiceWorker();
+  if (!document.hidden) {
+    fetchOrdersFromFirebase();
+  }
+}, 3000);
