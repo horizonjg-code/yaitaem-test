@@ -768,7 +768,7 @@
 
         <div class="settings-version-row">
           <span>เวอร์ชันหน้าจอครัว</span>
-          <span id="appVersionBadge" class="version-code-badge">YT-1212-1006-Q</span>
+          <span id="appVersionBadge" class="version-code-badge">YT-1212-1014-Z</span>
         </div>
       </div>
     </div>
@@ -798,8 +798,8 @@
       return "YT-" + m + day + "-" + hh + mm + "-" + checkChar;
     }
 
-    // รหัสเวอร์ชันอัปเดตตามวัน-เดือน-เวลาของโค้ดชุดนี้ (2026-12-12 10:06 -> YT-1212-1006-Q)
-    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 10, 6, 0));
+    // รหัสเวอร์ชันอัปเดตตามวัน-เดือน-เวลาของโค้ดชุดนี้ (2026-12-12 10:14 -> YT-1212-1014-Y)
+    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 10, 14, 0));
     var FIREBASE_DB_URL = "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app";
 
     var allOrders = [];
@@ -809,6 +809,7 @@
     var isFirstLoad = true;
     var soundEnabled = false;
     var userManuallyMuted = false;
+    var isUnlockInProgress = false;
     var audioCtx = null;
     var speakingOrderKey = null;
     var speechQueue = [];
@@ -914,7 +915,7 @@
       } catch (e) {}
     }
 
-    // ==================== ระบบเสียงแจ้งเตือน & ปลดล็อกตอนแตะจอครั้งแรก ====================
+    // ==================== ระบบเสียงแจ้งเตือน & ปลดล็อกตอนกดหรือปัดเลื่อนหน้าจอครั้งแรก ====================
     function getOrCreateAudioContext() {
       var AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return null;
@@ -969,18 +970,27 @@
       updateSoundUI();
 
       var shouldPlay = Boolean(playTestSound || !wasAlreadyEnabled);
+      var playedInThisCall = false;
+
+      function playOnceWhenReady(ctx) {
+        if (playedInThisCall || !shouldPlay) return;
+        playedInThisCall = true;
+        scheduleThreeToneChime(ctx, null);
+      }
 
       try {
         var ctx = getOrCreateAudioContext();
         if (ctx) {
-          if (ctx.state !== "running" && typeof ctx.resume === "function") {
+          if (ctx.state === "running") {
+            playOnceWhenReady(ctx);
+          } else if (typeof ctx.resume === "function") {
             ctx.resume().then(function() {
-              if (shouldPlay) scheduleThreeToneChime(ctx, null);
+              playOnceWhenReady(ctx);
             }).catch(function() {
-              if (shouldPlay) scheduleThreeToneChime(ctx, null);
+              playOnceWhenReady(ctx);
             });
-          } else if (shouldPlay) {
-            scheduleThreeToneChime(ctx, null);
+          } else {
+            playOnceWhenReady(ctx);
           }
         }
       } catch (e) {}
@@ -1000,21 +1010,33 @@
       } else {
         soundEnabled = false;
         userManuallyMuted = true;
+        isUnlockInProgress = false;
         stopChimeQueueNow();
         stopSpeakingNow();
         updateSoundUI();
       }
     }
 
-    // แตะตรงไหนก็ได้บนหน้าจอครั้งแรก ให้ทำงานเหมือนกดปุ่มเปิดเสียงเป๊ะ
-    document.addEventListener("click", function(ev) {
-      if (!soundEnabled && !userManuallyMuted) {
-        if (ev && ev.target && ev.target.closest && ev.target.closest("#soundToggleBtn")) {
-          return;
-        }
-        toggleKitchenSound();
+    // ปลดล็อกเสียงและดังระฆังทันทีทั้งตอนกดหน้าจอและตอนปัดเลื่อนหน้าจอครั้งแรก
+    function handleFirstScreenGesture(ev) {
+      if (soundEnabled || userManuallyMuted || isUnlockInProgress) {
+        return;
       }
-    });
+      if (ev && ev.target && ev.target.closest && ev.target.closest("#soundToggleBtn")) {
+        return;
+      }
+      isUnlockInProgress = true;
+      unlockAudioCore(true);
+      setTimeout(function() {
+        isUnlockInProgress = false;
+      }, 400);
+    }
+
+    document.addEventListener("touchstart", handleFirstScreenGesture, { passive: true });
+    document.addEventListener("touchmove", handleFirstScreenGesture, { passive: true });
+    document.addEventListener("pointerdown", handleFirstScreenGesture, { passive: true });
+    document.addEventListener("wheel", handleFirstScreenGesture, { passive: true });
+    document.addEventListener("click", handleFirstScreenGesture);
 
     function stopSpeakingNow() {
       speechQueue = [];
