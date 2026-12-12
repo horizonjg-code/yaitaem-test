@@ -6,9 +6,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="จอครัว ร้านยายแต้ม">
+  <meta name="theme-color" content="#059642">
   <title>จอครัว - ร้านยายแต้ม</title>
+  <link rel="manifest" href="manifest-kitchen.json">
   <link rel="icon" type="image/png" href="images/kitchen-icon.png">
   <link rel="apple-touch-icon" href="images/kitchen-icon.png">
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
   <style>
     :root {
       --bg: #f5f5f7;
@@ -326,11 +330,13 @@
       border-radius: 999px;
     }
 
-    /* แถวปุ่มเปิดเสียงปุ่มเดียวตรงกลาง */
+    /* แถวปุ่มเปิดเสียง และปุ่มรับแจ้งเตือนตอนปิดหน้าจอ */
     .sound-row {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: center;
+      gap: 8px;
       width: 100%;
     }
 
@@ -339,10 +345,10 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 9px 22px;
+      padding: 9px 18px;
       border-radius: 999px;
       border: 1.5px solid var(--border);
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 700;
       cursor: pointer;
       font-family: inherit;
@@ -364,6 +370,59 @@
       background: #fff2f0;
       border-color: #ffccc7;
       color: #cf1322;
+    }
+
+    .btn-push-status {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn-push-status:active {
+      transform: scale(0.96);
+    }
+
+    .btn-push-status.is-ready {
+      background: var(--accent-soft);
+      border-color: var(--accent-dark);
+      color: #047a35;
+    }
+
+    .btn-push-status.is-warn {
+      background: var(--orange-soft);
+      border-color: var(--orange-main);
+      color: var(--orange-dark);
+    }
+
+    .push-guide-banner {
+      display: none;
+      width: 100%;
+      max-width: 520px;
+      background: var(--orange-soft);
+      border: 1.5px solid #ffd591;
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #874d00;
+      line-height: 1.45;
+      text-align: center;
+    }
+
+    .push-guide-banner.is-visible {
+      display: block;
     }
 
     /* แถบตัวกรอง 2 หัวข้อ: กำลังทำ / ทำเสร็จแล้ว */
@@ -394,7 +453,7 @@
       color: #ffffff;
     }
 
-    /* กริดรายการบิลเข้าครัว (แถวเดียวทุกขนาดหน้าจอรวมถึง iPad/แท็บเล็ต) */
+    /* กริดรายการบิลเข้าครัว */
     .orders-grid {
       display: grid;
       grid-template-columns: 1fr;
@@ -532,7 +591,6 @@
       flex-shrink: 0;
     }
 
-    /* ป้ายลำดับในหน้าทำเสร็จแล้ว เป็นสีส้ม */
     .order-card.is-done .queue-num {
       background: var(--orange-main);
       color: #ffffff;
@@ -589,7 +647,6 @@
       margin-bottom: 16px;
     }
 
-    /* แถวเมนูแต่ละจาน กดเพื่อติ๊กทำเสร็จรายเมนูได้ (แค่จางลง ไม่ย้ายหมวดจนกว่าจะกดปุ่มทำเสร็จแล้ว) */
     .dish-row {
       background: var(--surface-alt);
       border-radius: var(--radius-md);
@@ -720,13 +777,11 @@
       color: #047a35;
     }
 
-    /* เมื่อติ๊กครบทุกเมนูในบิลแล้ว ปุ่มจะเข้มขึ้นเพื่อบอกว่าพร้อมกดย้ายหมวด */
     .btn-hold-complete.is-all-checked {
       background: #d3f3e0;
       border-width: 2px;
     }
 
-    /* ปุ่มย้อนกลับสีส้ม */
     .btn-hold-reopen {
       border: 1.5px solid var(--orange-main);
       background: var(--orange-soft);
@@ -852,7 +907,12 @@
         <button type="button" id="soundToggleBtn" class="btn-sound is-off" onclick="toggleKitchenSound()">
           🔇 เปิดเสียง
         </button>
+        <button type="button" id="pushEnableBtn" class="btn-push-status" onclick="enableBackgroundPushNotification()">
+          🔔 เปิดแจ้งเตือนปิดจอ
+        </button>
       </div>
+
+      <div id="pushGuideBanner" class="push-guide-banner"></div>
 
       <!-- แถบตั้งค่า: เสียง, ความเร็ว, เปิดจอค้าง, Auto-Play และรหัสเวอร์ชัน -->
       <div id="settingsPanel" class="settings-popover">
@@ -898,7 +958,7 @@
 
         <div class="settings-version-row">
           <span>เวอร์ชันหน้าจอครัว</span>
-          <span id="appVersionBadge" class="version-code-badge">YT-1212-1114-W</span>
+          <span id="appVersionBadge" class="version-code-badge">YT-1212-1146-F</span>
         </div>
       </div>
     </div>
@@ -928,14 +988,34 @@
       return "YT-" + m + day + "-" + hh + mm + "-" + checkChar;
     }
 
-    // รหัสเวอร์ชันอัปเดตตามวัน-เดือน-เวลาของโค้ดชุดนี้ (2026-12-12 11:14 -> YT-1212-1114-Z)
-    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 11, 14, 0));
+    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 11, 46, 0));
     var FIREBASE_DB_URL = "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app";
+    var FIREBASE_APP_CONFIG = {
+      apiKey: "AIzaSyChKUrLj3VWLGnJpX2FhmDAbdwTHIUyHSM",
+      authDomain: "yaitaem.firebaseapp.com",
+      databaseURL: "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "yaitaem",
+      storageBucket: "yaitaem.firebasestorage.app",
+      messagingSenderId: "684082092982",
+      appId: "1:684082092982:web:696d55097f3f260490bf17",
+      measurementId: "G-CPBEYNJ16N"
+    };
+    var VAPID_PUBLIC_KEY = "BCMQOzrFIp_87FL22RAXPTNLhBxz2X7G-GA4v8D_8iky0DR4T_PCW2GzVR3lOMJjmLlu_d6bzRaHBDXdRv3yJo4";
+
+    var firebaseMessagingInstance = null;
+    try {
+      if (window.firebase && !firebase.apps.length) {
+        firebase.initializeApp(FIREBASE_APP_CONFIG);
+      }
+      if (window.firebase && firebase.messaging && firebase.messaging.isSupported()) {
+        firebaseMessagingInstance = firebase.messaging();
+      }
+    } catch (e) {}
 
     // คำนวณตัวคูณความดังเสียงระฆัง: 30% -> 0.30 (30% จริง), 100% -> 3.00 (300% จริง)
     function calculateActualChimeGain(volRatio) {
       var clamped = Math.max(0.3, Math.min(1.0, Number(volRatio) || 1.0));
-      var t = (clamped - 0.3) / 0.7; // 0.0 ที่ 30% ถึง 1.0 ที่ 100%
+      var t = (clamped - 0.3) / 0.7;
       return 0.3 * Math.pow(10, t);
     }
 
@@ -952,20 +1032,17 @@
     var speechQueue = [];
     var isSpeakingQueueActive = false;
 
-    // ตรวจจับการเปิดจอค้างไว้นาน หรือพับจอ/จอดับแล้วกลับมาเปิดใหม่
     var lastUserInteractionAt = Date.now();
     var hiddenSinceAt = 0;
     var needsWakeRefreshAndChime = false;
     var IDLE_WAKE_THRESHOLD_MS = 15 * 60 * 1000;
     var HARD_RELOAD_SLEEP_MS = 30 * 60 * 1000;
 
-    // ระบบเปิดจอค้างไว้ (Screen Wake Lock + ตัวนับถอยหลัง 3 / 5 / 10 นาที)
     var keepAwakeMinutes = Number(localStorage.getItem("yt_kitchen_keep_awake_mins") || "0");
     if ([0, 3, 5, 10].indexOf(keepAwakeMinutes) === -1) keepAwakeMinutes = 0;
     var screenWakeLockSentinel = null;
     var keepAwakeExpireTimer = null;
 
-    // สถานะคิวเสียงเตือน 3 ครั้ง (ถ้าออเดอร์เข้าติดกันไม่เกิน 5 วินาที หรือระหว่างกำลังดัง จะรวมเป็น 3 ทีเดิมไม่เพิ่มรอบ)
     var chimeRemainingRepeats = 0;
     var chimeLoopTimer = null;
     var isChimePlayingNow = false;
@@ -976,7 +1053,6 @@
     var activeHoldBtn = null;
     var activeHoldDefaultText = "";
 
-    // ค่าความดังเสียงที่แสดงบนแถบ (0.3 - 1.0 -> 30% - 100%), ความเร็ว (0.6 - 1.5) และ Auto-Play
     var storedVolRaw = localStorage.getItem("yt_kitchen_volume");
     var speechVolume = storedVolRaw !== null ? Number(storedVolRaw) : 1;
     if (isNaN(speechVolume) || speechVolume < 0.3 || speechVolume > 1) speechVolume = 1;
@@ -985,6 +1061,127 @@
     if (isNaN(speechRate) || speechRate < 0.6 || speechRate > 1.5) speechRate = 1;
 
     var autoPlayOrders = localStorage.getItem("yt_kitchen_autoplay") === "1";
+
+    // ==================== ระบบรับแจ้งเตือนตอนปิดหน้าจอ (PWA Push) ====================
+    function isRunningAsStandaloneApp() {
+      return (window.navigator && window.navigator.standalone === true) ||
+        (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+    }
+
+    function isAppleMobileDevice() {
+      var ua = navigator.userAgent || "";
+      return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    }
+
+    function setPushGuideMessage(text) {
+      var box = document.getElementById("pushGuideBanner");
+      if (!box) return;
+      if (!text) {
+        box.classList.remove("is-visible");
+        box.innerText = "";
+      } else {
+        box.innerText = text;
+        box.classList.add("is-visible");
+      }
+    }
+
+    function updatePushButtonUI() {
+      var btn = document.getElementById("pushEnableBtn");
+      if (!btn) return;
+
+      if (isAppleMobileDevice() && !isRunningAsStandaloneApp()) {
+        btn.className = "btn-push-status is-warn";
+        btn.innerText = "📲 เพิ่มลงหน้าจอโฮมก่อน";
+        return;
+      }
+
+      if (!("Notification" in window)) {
+        btn.className = "btn-push-status is-warn";
+        btn.innerText = "🔕 อุปกรณ์ไม่รองรับ Push";
+        return;
+      }
+
+      if (Notification.permission === "granted" && localStorage.getItem("yt_kitchen_fcm_token")) {
+        btn.className = "btn-push-status is-ready";
+        btn.innerText = "🔔 แจ้งเตือนปิดจอพร้อมแล้ว";
+        setPushGuideMessage("");
+      } else if (Notification.permission === "denied") {
+        btn.className = "btn-push-status is-warn";
+        btn.innerText = "🔕 ถูกบล็อกแจ้งเตือน";
+      } else {
+        btn.className = "btn-push-status";
+        btn.innerText = "🔔 เปิดแจ้งเตือนปิดจอ";
+      }
+    }
+
+    function saveKitchenDeviceToken(token) {
+      if (!token) return;
+      localStorage.setItem("yt_kitchen_fcm_token", token);
+      var tokenKey = token.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 120);
+      var payload = {
+        token: token,
+        updatedAt: Date.now(),
+        platform: navigator.platform || "unknown",
+        standalone: isRunningAsStandaloneApp()
+      };
+      fetch(FIREBASE_DB_URL + "/kitchenPushTokens/" + tokenKey + ".json", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      }).catch(function() {});
+    }
+
+    function registerKitchenServiceWorkerAndToken() {
+      if (!("serviceWorker" in navigator) || !firebaseMessagingInstance) return;
+      navigator.serviceWorker.register("./sw-kitchen.js")
+        .then(function(swReg) {
+          return firebaseMessagingInstance.getToken({
+            vapidKey: VAPID_PUBLIC_KEY,
+            serviceWorkerRegistration: swReg
+          });
+        })
+        .then(function(currentToken) {
+          if (currentToken) {
+            saveKitchenDeviceToken(currentToken);
+          }
+          updatePushButtonUI();
+        })
+        .catch(function() {
+          updatePushButtonUI();
+        });
+    }
+
+    function enableBackgroundPushNotification() {
+      if (isAppleMobileDevice() && !isRunningAsStandaloneApp()) {
+        setPushGuideMessage("วิธีเปิดแจ้งเตือนตอนปิดจอสำหรับ iPhone / iPad: กดปุ่ม แชร์ (สี่เหลี่ยมมีลูกศรชี้ขึ้น) ด้านล่างของ Safari แล้วเลือก 'เพิ่มไปยังหน้าจอโฮม' จากนั้นเปิดแอปจากไอคอนบนหน้าโฮมแล้วกดปุ่มนี้อีกครั้งครับ");
+        return;
+      }
+
+      if (!("Notification" in window)) {
+        setPushGuideMessage("เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือนตอนปิดหน้าจอครับ");
+        return;
+      }
+
+      if (Notification.permission === "denied") {
+        setPushGuideMessage("การแจ้งเตือนถูกปิดกั้นไว้ กรุณาเข้าไปเปิดสิทธิ์แจ้งเตือนของแอป 'จอครัว ร้านยายแต้ม' ในเมนู การตั้งค่า (Settings) ของเครื่องครับ");
+        return;
+      }
+
+      Notification.requestPermission().then(function(permission) {
+        if (permission === "granted") {
+          setPushGuideMessage("");
+          registerKitchenServiceWorkerAndToken();
+        } else {
+          updatePushButtonUI();
+        }
+      }).catch(function() {});
+    }
+
+    if (firebaseMessagingInstance) {
+      firebaseMessagingInstance.onMessage(function() {
+        fetchOrdersFromFirebase();
+      });
+    }
 
     function initSettingsUI() {
       var volSlider = document.getElementById("volumeSlider");
@@ -1002,9 +1199,14 @@
       if (spdLabel) spdLabel.innerText = formatSpeedLabel(speechRate);
 
       updateKeepAwakeUI();
+      updatePushButtonUI();
 
       if (autoToggle) autoToggle.checked = autoPlayOrders;
       if (verBadge) verBadge.innerText = APP_VERSION;
+
+      if ("Notification" in window && Notification.permission === "granted") {
+        registerKitchenServiceWorkerAndToken();
+      }
     }
 
     // ==================== จัดการเปิดจอค้างไว้ 3 / 5 / 10 นาที ====================
@@ -1043,7 +1245,6 @@
         clearTimeout(keepAwakeExpireTimer);
       }
 
-      // เมื่อครบเวลาที่ตั้งไว้ (3 / 5 / 10 นาที) ให้ปล่อยล็อกหน้าจอเพื่อให้เครื่องดับหน้าจอตามปกติ
       keepAwakeExpireTimer = setTimeout(function() {
         if (screenWakeLockSentinel) {
           try {
@@ -1093,7 +1294,6 @@
       }
     }
 
-    // กดปุ่ม Refresh มุมขวาบนเพื่อรีโหลดหน้าเว็บทั้งหน้าพร้อมล้างแคชให้ได้โค้ดล่าสุดทันที
     function manualRefreshOrders() {
       var btn = document.getElementById("refreshCornerBtn");
       if (btn) {
@@ -1120,7 +1320,6 @@
       if (volLabel) volLabel.innerText = pct + "%";
     }
 
-    // เลื่อนแถบเสียงแล้วปล่อยนิ้ว -> ดังเสียงระฆังทดสอบ 1 ครั้งตามระดับเสียงที่ตั้ง
     function previewChimeSetting() {
       if (!soundEnabled) {
         unlockAudioCore(true, false);
@@ -1178,7 +1377,6 @@
       }
 
       var now = ctx.currentTime + 0.03;
-      // 30% บนแถบ = 0.30 (30% จริง), 100% บนแถบ = 3.00 (300% จริง)
       var effectiveGainScale = calculateActualChimeGain(speechVolume);
 
       var masterGain = ctx.createGain();
@@ -1292,7 +1490,6 @@
       }
     }
 
-    // ติดตามการพับจอ / จอดับ / กลับมาเปิดหน้าจอใหม่
     document.addEventListener("visibilitychange", function() {
       if (document.hidden) {
         hiddenSinceAt = Date.now();
@@ -1318,18 +1515,15 @@
       }
     });
 
-    // ทำงานตอนแตะหรือปัดเลื่อนหน้าจอ (ทั้งตอนเปิดครั้งแรก และตอนเปิดจอค้างไว้นาน/จอดับแล้วกลับมาแตะ)
     function handleScreenGesture(ev) {
       var nowMs = Date.now();
       var wasIdleLongTime = (nowMs - lastUserInteractionAt) >= IDLE_WAKE_THRESHOLD_MS;
       lastUserInteractionAt = nowMs;
 
-      // รีเซ็ตเวลานับถอยหลังเปิดจอค้างไว้ทุกครั้งที่สัมผัสหน้าจอ
       if (keepAwakeMinutes > 0) {
         refreshScreenWakeLockTimer();
       }
 
-      // กรณีเปิดจอค้างไว้นาน หรือเพิ่งปลุกจอจากพับ/ดับ แล้วกลับมาแตะหน้าจอ
       if (needsWakeRefreshAndChime || wasIdleLongTime) {
         needsWakeRefreshAndChime = false;
         fetchOrdersFromFirebase();
@@ -1457,14 +1651,12 @@
           flushPendingAutoSpeakOrders();
           return;
         }
-        // เว้นระยะห่างระหว่างรอบเสียงเตือน 3 ครั้งให้ชัดเจน
         chimeLoopTimer = setTimeout(function() {
           advanceChimeQueue();
         }, 750);
       });
     }
 
-    // ถ้าออเดอร์เข้ามาติดกันไม่เกิน 5 วินาที หรือเสียง 3 ทียังดังไม่จบ ให้ใช้รอบ 3 ทีเดิมจบเลยไม่เพิ่มรอบใหม่
     function triggerIncomingOrderChime(newOrderKeys) {
       if (!soundEnabled) return;
       if (autoPlayOrders && Array.isArray(newOrderKeys) && newOrderKeys.length > 0) {
@@ -1483,7 +1675,6 @@
       advanceChimeQueue();
     }
 
-    // ==================== หน่วยเรียกภาชนะ (ราดหน้ากลับบ้าน = ถุง) ====================
     function getDisplayUnitWord(item) {
       if (!item) return "รายการ";
       var opts = item.options || {};
@@ -1497,7 +1688,6 @@
       return item.unitWord || "รายการ";
     }
 
-    // ==================== ระบบคิวอ่านเสียงออเดอร์ ====================
     function buildOrderSpeechText(targetOrder, isAutoIncoming) {
       if (!targetOrder || targetOrder.status === "done") return "";
 
@@ -1506,7 +1696,7 @@
 
       for (var j = 0; j < itemsList.length; j++) {
         var it = itemsList[j];
-        if (Boolean(it.done)) continue; // ไม่อ่านเมนูที่ทำเสร็จแล้ว
+        if (Boolean(it.done)) continue;
 
         var title = formatCleanDishTitle(it);
         var qty = it.qty || 1;
@@ -1621,7 +1811,6 @@
       processNextSpeechQueue();
     }
 
-    // ==================== ตัดคำว่า "ทานที่ร้าน / กลับบ้าน" ออกจากชื่ออาหาร ====================
     function formatCleanDishTitle(item) {
       if (!item) return "";
       var raw = item.menuLabel || item.menu || "";
@@ -1631,7 +1820,6 @@
         .trim();
     }
 
-    // ==================== จัดการวันที่และแยกกลุ่มรายวัน ====================
     function getDateKeyOffset(daysOffset) {
       var d = new Date();
       d.setDate(d.getDate() + (daysOffset || 0));
@@ -1698,7 +1886,6 @@
       return "";
     }
 
-    // ==================== ดึงข้อมูลออเดอร์จาก Firebase ====================
     function fetchOrdersFromFirebase() {
       if (activeHoldTimer) return;
 
@@ -1735,7 +1922,6 @@
             return (a.createdAt || 0) - (b.createdAt || 0);
           });
 
-          // จัดเลขลำดับคิวแยกตามแต่ละวัน (#1, #2, #3 ใหม่ทุกวัน)
           var dailyCounters = {};
           for (var idx = 0; idx < list.length; idx++) {
             var dKey = list[idx]._dateKey;
@@ -1772,7 +1958,6 @@
       renderOrders();
     }
 
-    // ==================== กดค้างจริง 0.5 วินาที แต่แสดงข้อความหลอก 1 วินาที (ทั้งปุ่มทำเสร็จแล้ว และปุ่มย้อนกลับ) ====================
     function startHoldAction(btnEl, orderKey, nextStatus, defaultLabelText) {
       cancelHoldAction(false);
       activeHoldBtn = btnEl;
@@ -1809,7 +1994,6 @@
       }
     }
 
-    // ==================== กดติ๊กที่เมนูรายจาน: แค่จางลง ไม่ย้ายหมวดจนกว่าจะกดปุ่ม "ทำเสร็จแล้ว" ====================
     function toggleDishDone(orderKey, itemIndex) {
       var targetOrder = null;
       for (var i = 0; i < allOrders.length; i++) {
@@ -1834,7 +2018,6 @@
       }).catch(function() {});
     }
 
-    // ==================== กดปุ่ม "ทำเสร็จแล้ว" เพื่อย้ายไปหมวดทำเสร็จแล้ว / หรือกด "ย้อนกลับ" ====================
     function markOrderStatus(orderKey, nextStatus) {
       var targetOrder = null;
       for (var i = 0; i < allOrders.length; i++) {
@@ -2002,7 +2185,6 @@
         return;
       }
 
-      // หมวด "ทำเสร็จแล้ว": แยกกลุ่มตามแต่ละวัน (วันนี้เปิดแสดงตลอด, วันก่อนหน้าพับเก็บกดดูได้)
       if (allDoneList.length === 0) {
         grid.innerHTML =
           '<div class="empty-state">' +
@@ -2024,7 +2206,6 @@
         groupedMap[dk].push(allDoneList[d]);
       }
 
-      // เรียงวันที่ล่าสุดไว้ด้านบนสุด (วันนี้ -> เมื่อวาน -> วันก่อนหน้า)
       dateKeys.sort(function(a, b) {
         return b.localeCompare(a);
       });
