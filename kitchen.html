@@ -1,2452 +1,780 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="จอครัว ร้านยายแต้ม">
-  <meta name="theme-color" content="#059642">
-  <title>จอครัว - ร้านยายแต้ม</title>
-  <link rel="manifest" href="manifest-kitchen.json">
-  <link rel="icon" type="image/png" href="images/kitchen-icon.png">
-  <link rel="apple-touch-icon" href="images/kitchen-icon.png">
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบคิวครัว & แทรกบิลกระดาษ (KDS Queue)</title>
   <style>
     :root {
-      --bg: #f5f5f7;
+      --bg: #f4f6f9;
       --surface: #ffffff;
-      --surface-alt: #f2f2f7;
-      --text-primary: #1d1d1f;
-      --text-secondary: #6e6e73;
-      --accent: #06C755;
-      --accent-dark: #059642;
-      --accent-soft: #e6f9ee;
-      --orange-main: #ff9500;
-      --orange-dark: #c96a00;
-      --orange-soft: #fff5e6;
-      --border: #e5e5ea;
-      --radius-lg: 22px;
-      --radius-md: 15px;
-      --radius-sm: 10px;
+      --text: #18202c;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0f766e;
+      --primary-soft: #ccfbf1;
+      --paper-bg: #eff6ff;
+      --paper-border: #3b82f6;
+      --paper-text: #1d4ed8;
+      --paper-badge: #dbeafe;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
     }
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
-    }
-
-    html, body {
-      overflow-x: hidden;
-      -webkit-text-size-adjust: 100%;
-    }
+    * { box-sizing: border-box; }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
       margin: 0;
-      padding: 16px 16px 48px 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
       background: var(--bg);
-      color: var(--text-primary);
-      font-size: 18px;
-      line-height: 1.4;
-      cursor: pointer;
+      color: var(--text);
+      line-height: 1.5;
+      user-select: none;
+      -webkit-user-select: none;
     }
 
-    .container {
-      width: 100%;
-      max-width: 1600px;
-      margin: 0 auto;
-    }
-
-    /* แถบหัวข้อด้านบน */
-    .topbar {
-      position: relative;
-      background: var(--surface);
-      border-radius: var(--radius-lg);
-      padding: 18px 20px;
-      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      margin-bottom: 16px;
-      text-align: center;
-    }
-
-    .brand-row {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      width: 100%;
-      padding: 0 76px;
-    }
-
-    h1 {
-      margin: 0;
-      font-size: clamp(21px, 2.6vw, 28px);
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      white-space: nowrap;
-    }
-
-    .live-dot-only {
-      display: inline-block;
-      width: 13px;
-      height: 13px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 0 4px var(--accent-soft);
-      animation: pulseDot 1.6s infinite;
-      flex-shrink: 0;
-    }
-
-    @keyframes pulseDot {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.85); }
-    }
-
-    /* กลุ่มไอคอนมุมขวาบนแบบไร้กรอบ */
-    .corner-icons-group {
-      position: absolute;
-      top: 16px;
-      right: 16px;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .btn-icon-plain {
-      width: 34px;
-      height: 34px;
-      padding: 0;
-      border: none;
-      background: transparent;
-      color: #b0b0b6;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      border-radius: 50%;
-      transition: color 0.15s ease, transform 0.15s ease;
-    }
-
-    .btn-icon-plain:hover {
-      color: var(--text-secondary);
-    }
-
-    .btn-icon-plain:active {
-      transform: scale(0.9);
-    }
-
-    .btn-icon-plain.is-open {
-      color: var(--text-primary);
-    }
-
-    @keyframes spinOnce {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
-    }
-
-    .btn-icon-plain.is-spinning svg {
-      animation: spinOnce 0.55s ease;
-    }
-
-    /* กล่องแถบปรับเสียง แถบความเร็ว เปิดจอค้าง และ Auto-Play */
-    .settings-popover {
-      display: none;
-      width: 100%;
-      max-width: 440px;
-      background: var(--surface-alt);
-      border: 1.5px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 14px 16px;
-      margin-top: 2px;
-      text-align: left;
-    }
-
-    .settings-popover.is-visible {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .slider-group {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .slider-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 14.5px;
-      font-weight: 700;
-      color: var(--text-primary);
-    }
-
-    .slider-val-badge {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      padding: 2px 10px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--accent-dark);
-    }
-
-    .range-bar {
-      width: 100%;
-      accent-color: var(--accent-dark);
-      height: 6px;
-      cursor: pointer;
-    }
-
-    /* กลุ่มปุ่มเลือกเวลาเปิดจอค้างไว้ */
-    .awake-options-row {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      margin-top: 2px;
-    }
-
-    .btn-awake-opt {
-      background: var(--surface);
-      border: 1.5px solid var(--border);
-      border-radius: 999px;
-      padding: 6px 4px;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-primary);
-      cursor: pointer;
-      font-family: inherit;
-      text-align: center;
-      transition: all 0.15s ease;
-    }
-
-    .btn-awake-opt:active {
-      transform: scale(0.96);
-    }
-
-    .btn-awake-opt.is-selected {
-      background: var(--accent-soft);
-      border-color: var(--accent-dark);
-      color: #047a35;
-    }
-
-    /* แถวสวิตช์ Auto-Play อ่านเมนูอัตโนมัติ */
-    .settings-toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-    }
-
-    .toggle-text-col {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .toggle-title {
-      font-size: 14.5px;
-      font-weight: 700;
-      color: var(--text-primary);
-    }
-
-    .toggle-desc {
-      font-size: 12px;
-      color: var(--text-secondary);
-    }
-
-    .switch-pill {
-      position: relative;
-      display: inline-block;
-      width: 50px;
-      height: 28px;
-      flex-shrink: 0;
-    }
-
-    .switch-pill input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-
-    .switch-slider {
-      position: absolute;
-      cursor: pointer;
+    header {
+      position: sticky;
       top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background-color: #d1d1d6;
-      transition: 0.2s;
-      border-radius: 999px;
-    }
-
-    .switch-slider:before {
-      position: absolute;
-      content: "";
-      height: 22px;
-      width: 22px;
-      left: 3px;
-      bottom: 3px;
-      background-color: white;
-      transition: 0.2s;
-      border-radius: 50%;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-    }
-
-    .switch-pill input:checked + .switch-slider {
-      background-color: var(--accent-dark);
-    }
-
-    .switch-pill input:checked + .switch-slider:before {
-      transform: translateX(22px);
-    }
-
-    /* ปุ่มล้างประวัติออเดอร์ที่ทำเสร็จแล้วในจอครัว */
-    .settings-clear-row {
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-    }
-
-    .btn-clear-done {
-      width: 100%;
-      padding: 10px 14px;
-      border-radius: var(--radius-sm);
-      border: 1.5px solid #ffccc7;
-      background: #fff2f0;
-      color: #cf1322;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      font-family: inherit;
-      text-align: center;
-      transition: all 0.15s ease;
-    }
-
-    .btn-clear-done:active:not(:disabled) {
-      transform: scale(0.98);
-    }
-
-    .btn-clear-done:disabled {
-      border-color: #e5e5ea;
-      background: #ececf0;
-      color: #a1a1a6;
-      cursor: default;
-      pointer-events: none;
-    }
-
-    .settings-version-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-      font-size: 13.5px;
-      font-weight: 600;
-      color: var(--text-secondary);
-    }
-
-    .version-code-badge {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--text-primary);
+      z-index: 20;
       background: var(--surface);
-      border: 1px solid var(--border);
-      padding: 2px 9px;
-      border-radius: 999px;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
     }
 
-    /* แถวปุ่มเปิดเสียง และปุ่มรับแจ้งเตือนตอนปิดหน้าจอ */
-    .sound-row {
+    .top-bar {
+      max-width: 1120px;
+      margin: 0 auto;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: center;
-      gap: 8px;
-      width: 100%;
+      justify-content: space-between;
+      gap: 10px;
     }
 
-    .btn-sound {
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+
+    .sync-pill {
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #ecfeff;
+      color: #0e7490;
+      border: 1px solid #a5f3fc;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button {
+      font: inherit;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 14px;
+      cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 9px 18px;
-      border-radius: 999px;
-      border: 1.5px solid var(--border);
-      font-size: 14.5px;
-      font-weight: 700;
-      cursor: pointer;
-      font-family: inherit;
-      transition: all 0.15s ease;
-      white-space: nowrap;
-    }
-
-    .btn-sound:active {
-      transform: scale(0.96);
-    }
-
-    .btn-sound.is-on {
-      background: var(--accent-soft);
-      border-color: var(--accent-dark);
-      color: #047a35;
-    }
-
-    .btn-sound.is-off {
-      background: #fff2f0;
-      border-color: #ffccc7;
-      color: #cf1322;
-    }
-
-    .btn-push-status {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 9px 16px;
-      border-radius: 999px;
-      border: 1.5px solid var(--border);
-      background: var(--surface-alt);
-      color: var(--text-primary);
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      font-family: inherit;
-      transition: all 0.15s ease;
-      white-space: nowrap;
-    }
-
-    .btn-push-status:active {
-      transform: scale(0.96);
-    }
-
-    .btn-push-status.is-ready {
-      background: var(--accent-soft);
-      border-color: var(--accent-dark);
-      color: #047a35;
-    }
-
-    .btn-push-status.is-warn {
-      background: var(--orange-soft);
-      border-color: var(--orange-main);
-      color: var(--orange-dark);
-    }
-
-    .push-guide-banner {
-      display: none;
-      width: 100%;
-      max-width: 520px;
-      background: var(--orange-soft);
-      border: 1.5px solid #ffd591;
-      border-radius: var(--radius-md);
-      padding: 10px 14px;
-      font-size: 13.5px;
       font-weight: 600;
-      color: #874d00;
-      line-height: 1.45;
-      text-align: center;
-    }
-
-    .push-guide-banner.is-visible {
-      display: block;
-    }
-
-    /* แถบตัวกรอง 2 หัวข้อ: กำลังทำ / ทำเสร็จแล้ว */
-    .filter-bar {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-
-    .filter-btn {
-      background: var(--surface);
-      border: 1.5px solid var(--border);
-      border-radius: 999px;
-      padding: 13px 16px;
-      font-size: 17px;
-      font-weight: 700;
-      color: var(--text-primary);
-      cursor: pointer;
-      font-family: inherit;
-      text-align: center;
-      transition: all 0.15s ease;
-    }
-
-    .filter-btn.active {
-      background: var(--text-primary);
-      border-color: var(--text-primary);
-      color: #ffffff;
-    }
-
-    /* กริดรายการบิลเข้าครัว */
-    .orders-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      justify-content: center;
-      gap: 18px;
-      align-items: start;
-      width: 100%;
-    }
-
-    /* หัวข้อคั่นวันที่ในหมวดทำเสร็จแล้ว */
-    .date-group-header {
-      grid-column: 1 / -1;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: var(--surface);
-      border: 1.5px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 12px 18px;
-      margin-top: 6px;
-      font-size: 16.5px;
-      font-weight: 800;
-      color: var(--text-primary);
-      cursor: pointer;
-    }
-
-    .date-group-header:first-child {
-      margin-top: 0;
-    }
-
-    .date-group-header.is-today-group {
-      border-color: rgba(255, 149, 0, 0.45);
-      background: #fffcf7;
-    }
-
-    .date-group-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .date-group-count {
-      font-size: 13.5px;
-      font-weight: 700;
-      color: var(--orange-dark);
-      background: var(--orange-soft);
-      padding: 3px 11px;
-      border-radius: 999px;
-    }
-
-    .date-group-toggle-hint {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text-secondary);
-    }
-
-    .order-card {
-      width: 100%;
-      background: var(--surface);
-      border-radius: var(--radius-lg);
-      padding: 20px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
-      border: 1.5px solid var(--border);
-      transition: opacity 0.2s ease, transform 0.15s ease;
-    }
-
-    .order-card.is-new {
-      border-color: var(--accent-dark);
-      box-shadow: 0 6px 24px rgba(5, 150, 66, 0.14);
-    }
-
-    /* การ์ดในหมวดทำเสร็จแล้ว */
-    .order-card.is-done {
-      background: #fcfcfd;
-      border-color: #ffd8a8;
-      box-shadow: 0 4px 16px rgba(255, 149, 0, 0.06);
-    }
-
-    .order-card.is-done .dish-row {
-      opacity: 0.58;
-      background: #f2f2f7;
-      border-left-color: #8e8e93;
-      pointer-events: none;
-      cursor: default;
-    }
-
-    .order-card.is-done .dish-name {
-      text-decoration: line-through;
-      color: var(--text-secondary);
-    }
-
-    .order-card.is-done .dish-qty-badge {
-      background: #8e8e93;
-    }
-
-    .order-card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding-bottom: 14px;
-      margin-bottom: 14px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .header-left-group {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-      flex: 1;
-    }
-
-    .header-right-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    .queue-num {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      height: 32px;
-      padding: 0 13px;
-      border-radius: 999px;
-      background: var(--accent-dark);
-      color: #ffffff;
-      font-size: 15px;
-      font-weight: 800;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .order-card.is-done .queue-num {
-      background: var(--orange-main);
-      color: #ffffff;
-    }
-
-    .customer-tag {
-      font-size: 21px;
-      font-weight: 800;
-      color: var(--text-primary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .time-tag {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      background: var(--surface-alt);
-      padding: 6px 12px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-
-    .btn-speak-order {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      border: 1.5px solid var(--border);
-      background: var(--surface-alt);
-      color: var(--text-primary);
-      font-size: 17px;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .btn-speak-order:active {
-      transform: scale(0.92);
-    }
-
-    .btn-speak-order.is-speaking {
-      background: var(--accent-soft);
-      border-color: var(--accent-dark);
-      color: #047a35;
-    }
-
-    .dish-list {
-      display: flex;
-      flex-direction: column;
-      gap: 11px;
-      margin-bottom: 16px;
-    }
-
-    .dish-row {
-      background: var(--surface-alt);
-      border-radius: var(--radius-md);
-      padding: 15px 16px;
-      border-left: 5px solid var(--accent-dark);
-      cursor: pointer;
-      transition: opacity 0.15s ease, background 0.15s ease;
-    }
-
-    .dish-row:active {
-      transform: scale(0.99);
-    }
-
-    .dish-row.is-item-done {
-      opacity: 0.45;
-      background: #ececf0;
-      border-left-color: #8e8e93;
-    }
-
-    .dish-row.is-item-done .dish-name {
-      text-decoration: line-through;
-      color: var(--text-secondary);
-    }
-
-    .dish-row.is-item-done .dish-qty-badge {
-      background: #8e8e93;
-    }
-
-    .dish-top-line {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .dish-left-check {
-      display: flex;
-      align-items: flex-start;
-      gap: 11px;
-      min-width: 0;
-      flex: 1;
-    }
-
-    .dish-check-circle {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 25px;
-      height: 25px;
-      border-radius: 50%;
-      border: 2px solid var(--accent-dark);
-      background: #ffffff;
-      color: transparent;
-      font-size: 14px;
-      font-weight: 900;
-      flex-shrink: 0;
-      margin-top: 2px;
-      transition: all 0.15s ease;
-    }
-
-    .dish-row.is-item-done .dish-check-circle,
-    .order-card.is-done .dish-check-circle {
-      background: var(--accent-dark);
-      border-color: var(--accent-dark);
-      color: #ffffff;
-    }
-
-    .order-card.is-done .dish-check-circle {
-      background: #8e8e93;
-      border-color: #8e8e93;
-    }
-
-    .dish-name {
-      font-size: 18.5px;
-      font-weight: 700;
-      color: var(--text-primary);
-      line-height: 1.4;
-    }
-
-    .dish-qty-badge {
-      background: var(--text-primary);
-      color: #ffffff;
-      font-size: 15px;
-      font-weight: 700;
-      padding: 4px 13px;
-      border-radius: 999px;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .dish-note {
-      margin-top: 8px;
-      margin-left: 36px;
-      font-size: 15.5px;
-      font-weight: 700;
-      color: #d93025;
-      background: #fff1f0;
-      padding: 5px 11px;
-      border-radius: 8px;
-      display: inline-block;
-    }
-
-    .order-card-footer {
-      display: flex;
-      gap: 8px;
-    }
-
-    /* ปุ่มกดค้างจริง 0.5 วินาที (แสดงข้อความหลอก 1 วิ) */
-    .btn-hold-action {
-      position: relative;
-      overflow: hidden;
-      flex: 1;
-      padding: 15px 14px;
-      border-radius: var(--radius-md);
-      font-size: 17.5px;
-      font-weight: 700;
-      cursor: pointer;
-      font-family: inherit;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
       touch-action: manipulation;
     }
 
-    .btn-hold-complete {
-      border: 1.5px solid var(--accent-dark);
-      background: var(--accent-soft);
-      color: #047a35;
+    button:active { transform: scale(0.98); }
+
+    .btn-add-paper {
+      background: #2563eb;
+      color: #fff;
+      border-color: #1d4ed8;
+    }
+    .btn-add-paper:hover { background: #1d4ed8; }
+
+    .btn-settings {
+      background: #f8fafc;
     }
 
-    .btn-hold-complete.is-all-checked {
-      background: #d3f3e0;
-      border-width: 2px;
+    .filter-bar {
+      max-width: 1120px;
+      margin: 10px auto 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
     }
 
-    .btn-hold-reopen {
-      border: 1.5px solid var(--orange-main);
-      background: var(--orange-soft);
-      color: var(--orange-dark);
+    .tab-btn {
+      background: #f1f5f9;
+      border-color: transparent;
+      color: var(--muted);
     }
 
-    .btn-hold-action .hold-progress-fill {
+    .tab-btn.active {
+      background: var(--text);
+      color: #fff;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 18px auto 48px;
+      padding: 0 16px;
+    }
+
+    .queue-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      position: relative;
+    }
+
+    /* การ์ดบิลกระดาษ โทนสีน้ำเงินแยกชัดเจน */
+    .card.paper-bill {
+      background: var(--paper-bg);
+      border: 2px solid var(--paper-border);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .seq-badge {
+      font-weight: 800;
+      font-size: 0.95rem;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    .card.paper-bill .seq-badge {
+      background: var(--paper-badge);
+      color: var(--paper-text);
+    }
+
+    .time-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .paper-notice {
+      background: #dbeafe;
+      color: #1e3a8a;
+      border: 1px dashed #3b82f6;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .items-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.92rem;
+    }
+
+    .items-list li { margin-bottom: 4px; }
+
+    /* ปุ่มกดค้าง 5 วินาที */
+    .hold-btn {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      z-index: 1;
+    }
+
+    .hold-btn .fill {
       position: absolute;
-      top: 0;
       left: 0;
+      top: 0;
       bottom: 0;
       width: 0%;
-      z-index: 1;
-      pointer-events: none;
+      opacity: 0.28;
+      z-index: -1;
+      transition: none;
     }
 
-    .btn-hold-complete .hold-progress-fill {
-      background: var(--accent-dark);
+    .hold-done {
+      border-color: #86efac;
+      color: #15803d;
+      background: #f0fdf4;
+    }
+    .hold-done .fill { background: var(--success); }
+
+    .hold-back {
+      border-color: #cbd5e1;
+      color: #334155;
+      background: #f8fafc;
+    }
+    .hold-back .fill { background: #475569; }
+
+    .hold-danger {
+      border-color: #fca5a5;
+      color: #b91c1c;
+      background: #fef2f2;
+    }
+    .hold-danger .fill { background: var(--danger); }
+
+    .card-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
     }
 
-    .btn-hold-reopen .hold-progress-fill {
-      background: var(--orange-main);
+    /* หน้าตั้งค่า / Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
     }
 
-    .btn-hold-action.is-holding .hold-progress-fill {
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 16px;
       width: 100%;
-      transition: width 0.5s linear;
+      max-width: 460px;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
     }
 
-    .btn-hold-action .hold-btn-label {
-      position: relative;
-      z-index: 2;
-      transition: color 0.12s ease;
+    .modal h2 {
+      margin: 0 0 8px;
+      font-size: 1.15rem;
     }
 
-    .btn-hold-action.is-holding .hold-btn-label {
-      color: #ffffff;
+    .modal p {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
 
     .empty-state {
-      grid-column: 1 / -1;
-      width: 100%;
-      background: var(--surface);
-      border-radius: var(--radius-lg);
-      padding: 64px 24px;
       text-align: center;
-      color: var(--text-secondary);
-      font-size: 18px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
-    }
-
-    .empty-icon {
-      font-size: 46px;
-      margin-bottom: 10px;
-    }
-
-    @media (max-width: 560px) {
-      body {
-        padding: 10px 10px 44px 10px;
-        font-size: 16px;
-      }
-      .topbar {
-        padding: 14px 12px;
-      }
-      .brand-row {
-        padding: 0 68px;
-      }
-      h1 {
-        font-size: 18px;
-      }
-      .corner-icons-group {
-        top: 11px;
-        right: 10px;
-        gap: 2px;
-      }
-      .btn-icon-plain {
-        width: 30px;
-        height: 30px;
-      }
-      .orders-grid {
-        grid-template-columns: 1fr;
-      }
-      .dish-name {
-        font-size: 16px;
-      }
-      .customer-tag {
-        font-size: 18px;
-      }
-      .btn-hold-action {
-        font-size: 16px;
-        padding: 13px 12px;
-      }
+      padding: 48px 16px;
+      color: var(--muted);
+      background: var(--surface);
+      border-radius: 14px;
+      border: 1px dashed var(--border);
     }
   </style>
 </head>
-<body onselectstart="return false;" oncontextmenu="return false;">
-  <div class="container">
-    <div class="topbar">
-      <!-- ไอคอนมุมขวาบนแบบไร้กรอบ -->
-      <div class="corner-icons-group">
-        <button type="button" id="refreshCornerBtn" class="btn-icon-plain" onclick="manualRefreshOrders()" title="รีโหลดหน้าเว็บเพื่ออัปเดตล่าสุด" aria-label="รีโหลดหน้าเว็บเพื่ออัปเดตล่าสุด">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="23 4 23 10 17 10"></polyline>
-            <polyline points="1 20 1 14 7 14"></polyline>
-            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
-          </svg>
-        </button>
-
-        <button type="button" id="settingsCornerBtn" class="btn-icon-plain" onclick="toggleSettingsPanel()" title="ตั้งค่า" aria-label="ตั้งค่า">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-          </svg>
-        </button>
+<body>
+  <header>
+    <div class="top-bar">
+      <div class="brand">
+        <span>ครัว & คิวออเดอร์</span>
+        <span class="sync-pill" id="syncStatus">โหมดจำลองในเครื่อง (พร้อมเชื่อมต่อ Firebase /orders)</span>
       </div>
-
-      <div class="brand-row">
-        <h1>จอครัว - ร้านยายแต้ม</h1>
-        <span class="live-dot-only" title="เชื่อมต่อข้อมูลออเดอร์สด"></span>
-      </div>
-
-      <div class="sound-row">
-        <button type="button" id="soundToggleBtn" class="btn-sound is-off" onclick="toggleKitchenSound()">
-          🔇 เปิดเสียง
-        </button>
-        <button type="button" id="pushEnableBtn" class="btn-push-status" onclick="enableBackgroundPushNotification()">
-          🔔 เปิดแจ้งเตือนปิดจอ
-        </button>
-      </div>
-
-      <div id="pushGuideBanner" class="push-guide-banner"></div>
-
-      <!-- แถบตั้งค่า: เสียง, ความเร็ว, เปิดจอค้าง, Auto-Play, ล้างรายการเสร็จแล้ว และรหัสเวอร์ชัน -->
-      <div id="settingsPanel" class="settings-popover">
-        <div class="slider-group">
-          <div class="slider-header">
-            <span>เสียง</span>
-            <span id="volumeLabel" class="slider-val-badge">100%</span>
-          </div>
-          <input type="range" id="volumeSlider" class="range-bar" min="30" max="100" step="10" value="100" oninput="onVolumeSliderInput(this.value)" onchange="previewChimeSetting()">
-        </div>
-
-        <div class="slider-group">
-          <div class="slider-header">
-            <span>ความเร็ว</span>
-            <span id="speedLabel" class="slider-val-badge">ปกติ (1.0x)</span>
-          </div>
-          <input type="range" id="speedSlider" class="range-bar" min="0.6" max="1.5" step="0.1" value="1.0" oninput="onSpeedSliderInput(this.value)" onchange="previewVoiceSetting('ทดสอบความเร็วเสียง')">
-        </div>
-
-        <div class="slider-group" style="padding-top: 10px; border-top: 1px solid var(--border);">
-          <div class="slider-header">
-            <span>เปิดจอค้างไว้</span>
-            <span id="keepAwakeLabel" class="slider-val-badge">ปิด</span>
-          </div>
-          <div class="awake-options-row" id="keepAwakeOptions">
-            <button type="button" class="btn-awake-opt is-selected" data-mins="0" onclick="setKeepAwakeMinutes(0)">ปิด</button>
-            <button type="button" class="btn-awake-opt" data-mins="3" onclick="setKeepAwakeMinutes(3)">3 นาที</button>
-            <button type="button" class="btn-awake-opt" data-mins="5" onclick="setKeepAwakeMinutes(5)">5 นาที</button>
-            <button type="button" class="btn-awake-opt" data-mins="10" onclick="setKeepAwakeMinutes(10)">10 นาที</button>
-          </div>
-        </div>
-
-        <div class="settings-toggle-row">
-          <div class="toggle-text-col">
-            <span class="toggle-title">อ่านรายการอัตโนมัติ (Auto-Play)</span>
-            <span class="toggle-desc">เตือน 3 ครั้งแล้วพูดชื่อโต๊ะและเมนูต่อทันที</span>
-          </div>
-          <label class="switch-pill" aria-label="เปิดปิดอ่านรายการอัตโนมัติ">
-            <input type="checkbox" id="autoPlayToggle" onchange="onAutoPlayToggleChange(this.checked)">
-            <span class="switch-slider"></span>
-          </label>
-        </div>
-
-        <div class="settings-clear-row">
-          <button type="button" id="clearDoneOrdersBtn" class="btn-clear-done" onclick="clearCompletedKitchenOrders()" disabled>
-            🗑️ ล้างรายการที่ทำเสร็จแล้ว
-          </button>
-        </div>
-
-        <div class="settings-version-row">
-          <span>เวอร์ชันหน้าจอครัว</span>
-          <span id="appVersionBadge" class="version-code-badge">YT-1212-1425-T</span>
-        </div>
+      <div class="header-actions">
+        <button class="btn-settings" id="openSettingsBtn">⚙️ ตั้งค่า</button>
       </div>
     </div>
 
-    <!-- ตัวกรอง 2 หัวข้อ: กำลังทำ / ทำเสร็จแล้ว -->
     <div class="filter-bar">
-      <button type="button" class="filter-btn active" data-filter="active" onclick="setFilter('active', this)">กำลังทำ (<span id="countActive">0</span>)</button>
-      <button type="button" class="filter-btn" data-filter="done" onclick="setFilter('done', this)">ทำเสร็จแล้ว (<span id="countDone">0</span>)</button>
+      <button class="tab-btn active" data-filter="active">กำลังทำ (<span id="countActive">0</span>)</button>
+      <button class="tab-btn" data-filter="done">ทำเสร็จแล้ว (<span id="countDone">0</span>)</button>
+      <button class="btn-add-paper" id="addPaperBillBtn">＋ บิลกระดาษ</button>
     </div>
+  </header>
 
-    <div id="ordersGrid" class="orders-grid">
-      <div class="empty-state">
-        <div class="empty-icon">⏳</div>
-        <div>กำลังโหลดออเดอร์...</div>
+  <main class="container">
+    <div class="queue-grid" id="queueGrid"></div>
+  </main>
+
+  <!-- หน้าต่างตั้งค่า -->
+  <div class="modal-backdrop" id="settingsModal" aria-hidden="true">
+    <div class="modal">
+      <h2>⚙️ ตั้งค่าระบบคิว</h2>
+      <p>
+        รายการที่ทำเสร็จแล้วในวันนี้ (รวมบิลออนไลน์และบิลกระดาษ): <strong id="doneSummaryCount">0</strong> รายการ<br />
+        ปุ่มล้างรายการด้านล่างต้อง<strong>กดค้างต่อเนื่อง 5 วินาที</strong>เพื่อป้องกันการกดพลาด
+      </p>
+
+      <button
+        type="button"
+        class="hold-btn hold-danger"
+        id="clearDoneHoldBtn"
+        data-hold-label="🗑️ กดค้าง 5 วิ เพื่อล้างรายการที่ทำเสร็จแล้ว"
+      >
+        <span class="fill"></span>
+        <span class="label">🗑️ กดค้าง 5 วิ เพื่อล้างรายการที่ทำเสร็จแล้ว</span>
+      </button>
+
+      <div class="modal-footer">
+        <button type="button" id="closeSettingsBtn">ปิดหน้าต่าง</button>
       </div>
     </div>
   </div>
 
+  <div class="toast" id="toast"></div>
+
   <script>
-    function buildVersionCodeFromDate(d) {
-      var dateObj = d instanceof Date ? d : new Date();
-      var m = (dateObj.getMonth() + 1).toString().padStart(2, "0");
-      var day = dateObj.getDate().toString().padStart(2, "0");
-      var hh = dateObj.getHours().toString().padStart(2, "0");
-      var mm = dateObj.getMinutes().toString().padStart(2, "0");
-      var checkChar = String.fromCharCode(65 + ((dateObj.getHours() + dateObj.getMinutes()) % 26));
-      return "YT-" + m + day + "-" + hh + mm + "-" + checkChar;
-    }
+    /**
+     * =========================================================================
+     * 1. เอฟเฟกต์เสียงเฉพาะตัวด้วย Web Audio API (ไม่มีเสียงตอนเข้าแอป)
+     * =========================================================================
+     */
+    const SoundFX = (() => {
+      let ctx = null;
 
-    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 14, 25, 0));
-    var FIREBASE_DB_URL = "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app";
-    var FIREBASE_APP_CONFIG = {
-      apiKey: "AIzaSyChKUrLj3VWLGnJpX2FhmDAbdwTHIUyHSM",
-      authDomain: "yaitaem.firebaseapp.com",
-      databaseURL: "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "yaitaem",
-      storageBucket: "yaitaem.firebasestorage.app",
-      messagingSenderId: "684082092982",
-      appId: "1:684082092982:web:696d55097f3f260490bf17",
-      measurementId: "G-CPBEYNJ16N"
-    };
-    var VAPID_PUBLIC_KEY = "BCMQOzrFIp_87FL22RAXPTNLhBxz2X7G-GA4v8D_8iky0DR4T_PCW2GzVR3lOMJjmLlu_d6bzRaHBDXdRv3yJo4";
-
-    var firebaseMessagingInstance = null;
-    try {
-      if (window.firebase && !firebase.apps.length) {
-        firebase.initializeApp(FIREBASE_APP_CONFIG);
-      }
-      if (window.firebase && firebase.messaging && firebase.messaging.isSupported()) {
-        firebaseMessagingInstance = firebase.messaging();
-      }
-    } catch (e) {}
-
-    // คำนวณตัวคูณความดังเสียงระฆัง: 30% -> 0.30 (30% จริง), 100% -> 3.00 (300% จริง)
-    function calculateActualChimeGain(volRatio) {
-      var clamped = Math.max(0.3, Math.min(1.0, Number(volRatio) || 1.0));
-      var t = (clamped - 0.3) / 0.7;
-      return 0.3 * Math.pow(10, t);
-    }
-
-    var allOrders = [];
-    var currentFilter = "active";
-    var knownBatchIds = {};
-    var expandedPastDates = {};
-    var isFirstLoad = true;
-    var soundEnabled = false;
-    var userManuallyMuted = false;
-    var isUnlockInProgress = false;
-    var audioCtx = null;
-    var speakingOrderKey = null;
-    var speechQueue = [];
-    var speechPhraseQueue = [];
-    var speechPauseTimer = null;
-    var isSpeakingQueueActive = false;
-    var isClearingDoneOrders = false;
-
-    var lastUserInteractionAt = Date.now();
-    var hiddenSinceAt = 0;
-    var needsWakeRefreshAndChime = false;
-    var IDLE_WAKE_THRESHOLD_MS = 15 * 60 * 1000;
-    var HARD_RELOAD_SLEEP_MS = 30 * 60 * 1000;
-
-    var keepAwakeMinutes = Number(localStorage.getItem("yt_kitchen_keep_awake_mins") || "0");
-    if ([0, 3, 5, 10].indexOf(keepAwakeMinutes) === -1) keepAwakeMinutes = 0;
-    var screenWakeLockSentinel = null;
-    var keepAwakeExpireTimer = null;
-
-    var chimeRemainingRepeats = 0;
-    var chimeLoopTimer = null;
-    var isChimePlayingNow = false;
-    var lastChimeBatchStartedAt = 0;
-    var pendingAutoSpeakKeys = [];
-
-    var activeHoldTimer = null;
-    var activeHoldBtn = null;
-    var activeHoldDefaultText = "";
-
-    var storedVolRaw = localStorage.getItem("yt_kitchen_volume");
-    var speechVolume = storedVolRaw !== null ? Number(storedVolRaw) : 1;
-    if (isNaN(speechVolume) || speechVolume < 0.3 || speechVolume > 1) speechVolume = 1;
-
-    var speechRate = Number(localStorage.getItem("yt_kitchen_rate") || "1");
-    if (isNaN(speechRate) || speechRate < 0.6 || speechRate > 1.5) speechRate = 1;
-
-    var autoPlayOrders = localStorage.getItem("yt_kitchen_autoplay") === "1";
-
-    // แจ้งสถานะหน้าจอและเสียงพูดไปยัง Service Worker เพื่อไม่ให้แบนเนอร์/เสียง Push แย่งดังตอนเปิดจอหรือกำลังพูดอยู่
-    function syncForegroundStateToServiceWorker() {
-      if (!("serviceWorker" in navigator)) return;
-      var payload = {
-        type: "KITCHEN_APP_STATE",
-        isVisible: !document.hidden,
-        isSpeakingOrChiming: Boolean(isChimePlayingNow || isSpeakingQueueActive),
-        soundEnabled: Boolean(soundEnabled),
-        updatedAt: Date.now()
-      };
-      try {
-        if (navigator.serviceWorker.controller) {
-          navigator.serviceWorker.controller.postMessage(payload);
+      function getContext() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
         }
-        navigator.serviceWorker.ready.then(function(reg) {
-          if (reg && reg.active) {
-            reg.active.postMessage(payload);
-          }
-        }).catch(function() {});
-      } catch (e) {}
-    }
-
-    // ==================== ระบบรับแจ้งเตือนตอนปิดหน้าจอ (PWA Push) ====================
-    function isRunningAsStandaloneApp() {
-      return (window.navigator && window.navigator.standalone === true) ||
-        (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
-    }
-
-    function isAppleMobileDevice() {
-      var ua = navigator.userAgent || "";
-      return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    }
-
-    function setPushGuideMessage(text) {
-      var box = document.getElementById("pushGuideBanner");
-      if (!box) return;
-      if (!text) {
-        box.classList.remove("is-visible");
-        box.innerText = "";
-      } else {
-        box.innerText = text;
-        box.classList.add("is-visible");
-      }
-    }
-
-    function updatePushButtonUI() {
-      var btn = document.getElementById("pushEnableBtn");
-      if (!btn) return;
-
-      if (isAppleMobileDevice() && !isRunningAsStandaloneApp()) {
-        btn.className = "btn-push-status is-warn";
-        btn.innerText = "📲 เพิ่มลงหน้าจอโฮมก่อน";
-        return;
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        return ctx;
       }
 
-      if (!("Notification" in window)) {
-        btn.className = "btn-push-status is-warn";
-        btn.innerText = "🔕 อุปกรณ์ไม่รองรับ Push";
-        return;
-      }
+      // เสียงตอน "เมนูเสร็จแล้ว" -> โทนใส สั้น กระชับ ให้ความรู้สึกปิดจบลงตัว
+      function playCompleted() {
+        const audio = getContext();
+        if (!audio) return;
+        const now = audio.currentTime;
 
-      if (Notification.permission === "granted" && localStorage.getItem("yt_kitchen_fcm_token")) {
-        btn.className = "btn-push-status is-ready";
-        btn.innerText = "🔔 แจ้งเตือนปิดจอพร้อมแล้ว";
-        setPushGuideMessage("");
-      } else if (Notification.permission === "denied") {
-        btn.className = "btn-push-status is-warn";
-        btn.innerText = "🔕 ถูกบล็อกแจ้งเตือน";
-      } else {
-        btn.className = "btn-push-status";
-        btn.innerText = "🔔 เปิดแจ้งเตือนปิดจอ";
-      }
-    }
+        const notes = [659.25, 880]; // E5 -> A5
+        notes.forEach((freq, idx) => {
+          const osc = audio.createOscillator();
+          const gain = audio.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.065);
 
-    function saveKitchenDeviceToken(token) {
-      if (!token) return;
-      localStorage.setItem("yt_kitchen_fcm_token", token);
-      var tokenKey = token.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 120);
-      var payload = {
-        token: token,
-        updatedAt: Date.now(),
-        platform: navigator.platform || "unknown",
-        standalone: isRunningAsStandaloneApp()
-      };
-      fetch(FIREBASE_DB_URL + "/kitchenPushTokens/" + tokenKey + ".json", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      }).catch(function() {});
-    }
+          gain.gain.setValueAtTime(0.001, now + idx * 0.065);
+          gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.065 + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + idx * 0.065 + 0.16);
 
-    function registerKitchenServiceWorkerAndToken() {
-      if (!("serviceWorker" in navigator) || !firebaseMessagingInstance) return;
-      navigator.serviceWorker.register("./sw-kitchen.js")
-        .then(function(swReg) {
-          if (swReg && typeof swReg.update === "function") {
-            swReg.update().catch(function() {});
-          }
-          syncForegroundStateToServiceWorker();
-          return firebaseMessagingInstance.getToken({
-            vapidKey: VAPID_PUBLIC_KEY,
-            serviceWorkerRegistration: swReg
-          });
-        })
-        .then(function(currentToken) {
-          if (currentToken) {
-            saveKitchenDeviceToken(currentToken);
-          }
-          updatePushButtonUI();
-        })
-        .catch(function() {
-          updatePushButtonUI();
+          osc.connect(gain);
+          gain.connect(audio.destination);
+
+          osc.start(now + idx * 0.065);
+          osc.stop(now + idx * 0.065 + 0.18);
         });
+      }
+
+      // เสียงตอน "ย้อนกลับ" -> โทนถอยลงนุ่มๆ สั้น เบา แยกความรู้สึกชัดเจน
+      function playBack() {
+        const audio = getContext();
+        if (!audio) return;
+        const now = audio.currentTime;
+
+        const osc = audio.createOscillator();
+        const gain = audio.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, now); // C5
+        osc.frequency.exponentialRampToValueAtTime(349.23, now + 0.14); // ลงไป F4
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.12, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.16);
+
+        osc.connect(gain);
+        gain.connect(audio.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.18);
+      }
+
+      return { playCompleted, playBack };
+    })();
+
+    /**
+     * =========================================================================
+     * 2. ตัวสร้างรหัสบิลกระดาษรายวัน (A, B, C ... Z, AA, AB ...)
+     * =========================================================================
+     */
+    function indexToPaperCode(indexZeroBased) {
+      let n = indexZeroBased;
+      let code = '';
+      while (n >= 0) {
+        code = String.fromCharCode(65 + (n % 26)) + code;
+        n = Math.floor(n / 26) - 1;
+      }
+      return code;
     }
 
-    function enableBackgroundPushNotification() {
-      if (isAppleMobileDevice() && !isRunningAsStandaloneApp()) {
-        setPushGuideMessage("วิธีเปิดแจ้งเตือนตอนปิดจอสำหรับ iPhone / iPad: กดปุ่ม แชร์ (สี่เหลี่ยมมีลูกศรชี้ขึ้น) ด้านล่างของ Safari แล้วเลือก 'เพิ่มไปยังหน้าจอโฮม' จากนั้นเปิดแอปจากไอคอนบนหน้าโฮมแล้วกดปุ่มนี้อีกครั้งครับ");
-        return;
-      }
-
-      if (!("Notification" in window)) {
-        setPushGuideMessage("เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือนตอนปิดหน้าจอครับ");
-        return;
-      }
-
-      if (Notification.permission === "denied") {
-        setPushGuideMessage("การแจ้งเตือนถูกปิดกั้นไว้ กรุณาเข้าไปเปิดสิทธิ์แจ้งเตือนของแอป 'จอครัว ร้านยายแต้ม' ในเมนู การตั้งค่า (Settings) ของเครื่องครับ");
-        return;
-      }
-
-      Notification.requestPermission().then(function(permission) {
-        if (permission === "granted") {
-          setPushGuideMessage("");
-          registerKitchenServiceWorkerAndToken();
-        } else {
-          updatePushButtonUI();
-        }
-      }).catch(function() {});
+    function getTodayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
-    // เมื่อเปิดหน้าจอครัวค้างไว้ ไม่ให้แสดงแบนเนอร์ Push ซ้อนทับเสียงพูดของแอป
-    if (firebaseMessagingInstance) {
-      firebaseMessagingInstance.onMessage(function() {
-        syncForegroundStateToServiceWorker();
-        fetchOrdersFromFirebase();
-      });
-    }
+    /**
+     * =========================================================================
+     * 3. โครงสร้างข้อมูลออเดอร์ (/orders) และโหมดจำลองข้อมูลเริ่มต้น
+     * =========================================================================
+     */
+    const STORAGE_KEY = 'kds_orders_v1';
+    const PAPER_SEQ_KEY = 'kds_paper_seq_v1';
 
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.addEventListener("message", function(event) {
-        if (event.data && event.data.type === "PLAY_KITCHEN_CHIME") {
-          if (!isChimePlayingNow && !isSpeakingQueueActive) {
-            unlockAudioCore(true, false);
-          }
-          fetchOrdersFromFirebase();
-        }
-      });
-    }
+    let currentFilter = 'active';
+    let orders = loadInitialOrders();
+    let paperSeq = loadPaperSeq();
 
-    function initSettingsUI() {
-      var volSlider = document.getElementById("volumeSlider");
-      var volLabel = document.getElementById("volumeLabel");
-      var spdSlider = document.getElementById("speedSlider");
-      var spdLabel = document.getElementById("speedLabel");
-      var autoToggle = document.getElementById("autoPlayToggle");
-      var verBadge = document.getElementById("appVersionBadge");
-
-      var volPct = Math.max(30, Math.min(100, Math.round(speechVolume * 100)));
-      if (volSlider) volSlider.value = volPct;
-      if (volLabel) volLabel.innerText = volPct + "%";
-
-      if (spdSlider) spdSlider.value = speechRate.toFixed(1);
-      if (spdLabel) spdLabel.innerText = formatSpeedLabel(speechRate);
-
-      updateKeepAwakeUI();
-      updatePushButtonUI();
-      updateClearDoneButtonState();
-      syncForegroundStateToServiceWorker();
-
-      if (autoToggle) autoToggle.checked = autoPlayOrders;
-      if (verBadge) verBadge.innerText = APP_VERSION;
-
-      if ("Notification" in window && Notification.permission === "granted") {
-        registerKitchenServiceWorkerAndToken();
-      }
-
-      if (window.location.search.indexOf("from_push=1") !== -1) {
-        setTimeout(function() {
-          unlockAudioCore(true, false);
-        }, 300);
-      }
-    }
-
-    // ==================== จัดการเปิดจอค้างไว้ 3 / 5 / 10 นาที ====================
-    function updateKeepAwakeUI() {
-      var label = document.getElementById("keepAwakeLabel");
-      if (label) {
-        label.innerText = keepAwakeMinutes > 0 ? (keepAwakeMinutes + " นาที") : "ปิด";
-      }
-      var btns = document.querySelectorAll("#keepAwakeOptions .btn-awake-opt");
-      for (var i = 0; i < btns.length; i++) {
-        var m = Number(btns[i].getAttribute("data-mins"));
-        btns[i].classList.toggle("is-selected", m === keepAwakeMinutes);
-      }
-    }
-
-    function releaseScreenWakeLock() {
-      if (keepAwakeExpireTimer) {
-        clearTimeout(keepAwakeExpireTimer);
-        keepAwakeExpireTimer = null;
-      }
-      if (screenWakeLockSentinel) {
-        try {
-          screenWakeLockSentinel.release();
-        } catch (e) {}
-        screenWakeLockSentinel = null;
-      }
-    }
-
-    function refreshScreenWakeLockTimer() {
-      if (keepAwakeMinutes <= 0) {
-        releaseScreenWakeLock();
-        return;
-      }
-
-      if (keepAwakeExpireTimer) {
-        clearTimeout(keepAwakeExpireTimer);
-      }
-
-      keepAwakeExpireTimer = setTimeout(function() {
-        if (screenWakeLockSentinel) {
-          try {
-            screenWakeLockSentinel.release();
-          } catch (e) {}
-          screenWakeLockSentinel = null;
-        }
-      }, keepAwakeMinutes * 60 * 1000);
-
-      if (!screenWakeLockSentinel && "wakeLock" in navigator && !document.hidden) {
-        navigator.wakeLock.request("screen").then(function(sentinel) {
-          screenWakeLockSentinel = sentinel;
-          sentinel.addEventListener("release", function() {
-            if (screenWakeLockSentinel === sentinel) {
-              screenWakeLockSentinel = null;
-            }
-          });
-        }).catch(function() {});
-      }
-    }
-
-    function setKeepAwakeMinutes(mins) {
-      keepAwakeMinutes = [0, 3, 5, 10].indexOf(Number(mins)) !== -1 ? Number(mins) : 0;
-      localStorage.setItem("yt_kitchen_keep_awake_mins", String(keepAwakeMinutes));
-      updateKeepAwakeUI();
-      if (keepAwakeMinutes > 0) {
-        refreshScreenWakeLockTimer();
-      } else {
-        releaseScreenWakeLock();
-      }
-    }
-
-    function formatSpeedLabel(rateVal) {
-      var r = Number(rateVal);
-      if (Math.abs(r - 1.0) < 0.05) return "ปกติ (1.0x)";
-      if (r < 1.0) return "ช้า (" + r.toFixed(1) + "x)";
-      return "เร็ว (" + r.toFixed(1) + "x)";
-    }
-
-    function forceReloadPageNow() {
+    function loadInitialOrders() {
       try {
-        var url = new URL(window.location.href);
-        url.searchParams.set("v", String(Date.now()));
-        window.location.replace(url.toString());
-      } catch (e) {
-        window.location.reload(true);
-      }
-    }
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (_) {}
 
-    function manualRefreshOrders() {
-      var btn = document.getElementById("refreshCornerBtn");
-      if (btn) {
-        btn.classList.remove("is-spinning");
-        void btn.offsetWidth;
-        btn.classList.add("is-spinning");
-      }
-      setTimeout(forceReloadPageNow, 250);
-    }
-
-    function toggleSettingsPanel() {
-      var panel = document.getElementById("settingsPanel");
-      var btn = document.getElementById("settingsCornerBtn");
-      if (!panel || !btn) return;
-      var isOpen = panel.classList.toggle("is-visible");
-      btn.classList.toggle("is-open", isOpen);
-      if (isOpen) {
-        updateClearDoneButtonState();
-      }
-    }
-
-    function updateClearDoneButtonState() {
-      var clearBtn = document.getElementById("clearDoneOrdersBtn");
-      if (!clearBtn) return;
-      if (isClearingDoneOrders) {
-        clearBtn.disabled = true;
-        clearBtn.innerText = "กำลังล้างรายการ...";
-        return;
-      }
-      var hasDoneOrders = allOrders.some(function(ord) {
-        return ord && ord.status === "done";
-      });
-      clearBtn.disabled = !hasDoneOrders;
-      clearBtn.innerText = "🗑️ ล้างรายการที่ทำเสร็จแล้ว";
-    }
-
-    // ล้างเฉพาะออเดอร์ที่ทำเสร็จแล้ว (status === "done") ออกจาก Firebase ทันทีโดยไม่มีป๊อปอัป
-    function clearCompletedKitchenOrders() {
-      if (isClearingDoneOrders) return;
-
-      var doneOrders = allOrders.filter(function(ord) {
-        return ord && ord.status === "done";
-      });
-
-      if (doneOrders.length === 0) {
-        updateClearDoneButtonState();
-        return;
-      }
-
-      isClearingDoneOrders = true;
-      updateClearDoneButtonState();
-
-      var doneKeyMap = {};
-      var deletePromises = doneOrders.map(function(ord) {
-        doneKeyMap[ord._key] = true;
-        delete knownBatchIds[ord._key];
-        return fetch(FIREBASE_DB_URL + "/orders/" + ord._key + ".json", {
-          method: "DELETE"
-        }).catch(function() {});
-      });
-
-      Promise.all(deletePromises).then(function() {
-        allOrders = allOrders.filter(function(ord) {
-          return !doneKeyMap[ord._key];
-        });
-        expandedPastDates = {};
-        isClearingDoneOrders = false;
-        renderOrders();
-      });
-    }
-
-    function onVolumeSliderInput(val) {
-      var pct = Math.max(30, Math.min(100, Number(val)));
-      speechVolume = pct / 100;
-      localStorage.setItem("yt_kitchen_volume", String(speechVolume));
-      var volLabel = document.getElementById("volumeLabel");
-      if (volLabel) volLabel.innerText = pct + "%";
-    }
-
-    function previewChimeSetting() {
-      if (!soundEnabled) {
-        unlockAudioCore(true, false);
-        return;
-      }
-      playSingleChimeOnce(null);
-    }
-
-    function onSpeedSliderInput(val) {
-      speechRate = Math.max(0.6, Math.min(1.5, Number(val)));
-      localStorage.setItem("yt_kitchen_rate", String(speechRate));
-      var spdLabel = document.getElementById("speedLabel");
-      if (spdLabel) spdLabel.innerText = formatSpeedLabel(speechRate);
-    }
-
-    function onAutoPlayToggleChange(isChecked) {
-      autoPlayOrders = Boolean(isChecked);
-      localStorage.setItem("yt_kitchen_autoplay", autoPlayOrders ? "1" : "0");
-      if (!autoPlayOrders) {
-        pendingAutoSpeakKeys = [];
-      }
-    }
-
-    function previewVoiceSetting(sampleText) {
-      if (!soundEnabled) unlockAudioCore(false, false);
-      if (!("speechSynthesis" in window)) return;
-      try {
-        stopSpeakingNow();
-
-        var utter = new SpeechSynthesisUtterance(sampleText);
-        utter.lang = "th-TH";
-        utter.volume = 1.0;
-        utter.rate = speechRate;
-        window.speechSynthesis.speak(utter);
-      } catch (e) {}
-    }
-
-    // ==================== ระบบเสียงแจ้งเตือน & ปลดล็อกตอนแตะหรือปัดเลื่อนหน้าจอ ====================
-    function getOrCreateAudioContext() {
-      var AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) return null;
-      if (!audioCtx || audioCtx.state === "closed") {
-        audioCtx = new AudioContextClass();
-      }
-      return audioCtx;
-    }
-
-    function scheduleThreeToneChime(ctx, onFinishedCallback) {
-      if (speechVolume <= 0 || !ctx) {
-        if (typeof onFinishedCallback === "function") onFinishedCallback();
-        return;
-      }
-
-      var now = ctx.currentTime + 0.03;
-      var effectiveGainScale = calculateActualChimeGain(speechVolume);
-
-      var masterGain = ctx.createGain();
-      masterGain.gain.setValueAtTime(effectiveGainScale, now);
-
-      if (typeof ctx.createDynamicsCompressor === "function") {
-        var compressor = ctx.createDynamicsCompressor();
-        compressor.threshold.setValueAtTime(-12, now);
-        compressor.knee.setValueAtTime(10, now);
-        compressor.ratio.setValueAtTime(6, now);
-        compressor.attack.setValueAtTime(0.002, now);
-        compressor.release.setValueAtTime(0.14, now);
-        masterGain.connect(compressor);
-        compressor.connect(ctx.destination);
-      } else {
-        masterGain.connect(ctx.destination);
-      }
-
-      var notes = [
-        { freq: 659.25, start: 0.00, dur: 0.42, vol: 0.46 },
-        { freq: 830.61, start: 0.15, dur: 0.50, vol: 0.50 },
-        { freq: 987.77, start: 0.30, dur: 0.80, vol: 0.55 }
+      const base = Date.now() - 1000 * 60 * 12;
+      return [
+        {
+          id: 'ord-101',
+          type: 'online',
+          orderNumber: 'ON-014',
+          items: ['กะเพราหมูกรอบ ไข่ดาว', 'ชาเย็น'],
+          status: 'active',
+          createdAt: base + 1000 * 60 * 1
+        },
+        {
+          id: 'ord-102',
+          type: 'online',
+          orderNumber: 'ON-015',
+          items: ['ข้าวผัดกุ้ง', 'ต้มยำน้ำข้น'],
+          status: 'active',
+          createdAt: base + 1000 * 60 * 4
+        },
+        {
+          id: 'ord-103',
+          type: 'online',
+          orderNumber: 'ON-016',
+          items: ['ผัดซีอิ๊วหมู'],
+          status: 'done',
+          createdAt: base - 1000 * 60 * 5
+        }
       ];
-
-      for (var i = 0; i < notes.length; i++) {
-        var n = notes[i];
-        var osc = ctx.createOscillator();
-        var noteGain = ctx.createGain();
-
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(n.freq, now + n.start);
-
-        noteGain.gain.setValueAtTime(0.0001, now + n.start);
-        noteGain.gain.exponentialRampToValueAtTime(Math.max(0.0002, n.vol), now + n.start + 0.025);
-        noteGain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
-
-        osc.connect(noteGain);
-        noteGain.connect(masterGain);
-
-        osc.start(now + n.start);
-        osc.stop(now + n.start + n.dur + 0.02);
-      }
-
-      if (typeof onFinishedCallback === "function") {
-        setTimeout(onFinishedCallback, 1400);
-      }
     }
 
-    function unlockAudioCore(playTestSound, requireRunningState) {
-      var wasAlreadyEnabled = soundEnabled;
-      var shouldPlay = Boolean(playTestSound || !wasAlreadyEnabled);
-      var playedInThisCall = false;
+    function loadPaperSeq() {
+      const today = getTodayKey();
+      try {
+        const parsed = JSON.parse(localStorage.getItem(PAPER_SEQ_KEY) || '{}');
+        if (parsed.date === today && typeof parsed.count === 'number') {
+          return parsed;
+        }
+      } catch (_) {}
+      return { date: today, count: 0 };
+    }
 
-      function confirmUnlockedAndPlay(ctx) {
-        soundEnabled = true;
-        userManuallyMuted = false;
-        updateSoundUI();
-        syncForegroundStateToServiceWorker();
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+      localStorage.setItem(PAPER_SEQ_KEY, JSON.stringify(paperSeq));
+    }
 
-        if (playedInThisCall || !shouldPlay) return;
-        playedInThisCall = true;
-        scheduleThreeToneChime(ctx, null);
+    // สร้างบิลกระดาษใหม่และแทรกตามเวลาปัจจุบัน (createdAt)
+    function createPaperBill() {
+      const today = getTodayKey();
+      if (paperSeq.date !== today) {
+        paperSeq = { date: today, count: 0 };
       }
 
-      try {
-        var ctx = getOrCreateAudioContext();
-        if (!ctx) {
-          if (!requireRunningState) {
-            soundEnabled = true;
-            userManuallyMuted = false;
-            updateSoundUI();
-            syncForegroundStateToServiceWorker();
-          }
+      const letterCode = indexToPaperCode(paperSeq.count);
+      paperSeq.count += 1;
+
+      const newBill = {
+        id: 'paper-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        type: 'paper',
+        paperCode: letterCode,
+        status: 'active',
+        createdAt: Date.now() // ใช้เวลาปัจจุบันแทรกคิวรวมกับ /orders
+      };
+
+      orders.push(newBill);
+      saveState();
+      render();
+      showToast(`เพิ่มบิลกระดาษ ${letterCode} แทรกคิวตามเวลาปัจจุบันแล้ว`);
+    }
+
+    /**
+     * =========================================================================
+     * 4. กลไกปุ่มกดค้างอย่างน้อย 5 วินาที (5000 ms)
+     * =========================================================================
+     */
+    const HOLD_DURATION_MS = 5000;
+
+    function attachLongPress5Sec(buttonEl, onComplete) {
+      let rafId = null;
+      let startTime = null;
+      let triggered = false;
+
+      const fillEl = buttonEl.querySelector('.fill');
+      const labelEl = buttonEl.querySelector('.label');
+      const defaultText = labelEl ? labelEl.textContent : buttonEl.textContent;
+
+      function resetVisual() {
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = null;
+        startTime = null;
+        if (fillEl) fillEl.style.width = '0%';
+        if (labelEl) labelEl.textContent = defaultText;
+      }
+
+      function tick(now) {
+        if (!startTime || triggered) return;
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / HOLD_DURATION_MS, 1);
+        const remainingSec = Math.max(0.1, ((HOLD_DURATION_MS - elapsed) / 1000)).toFixed(1);
+
+        if (fillEl) fillEl.style.width = `${progress * 100}%`;
+        if (labelEl) labelEl.textContent = `กดค้างอีก ${remainingSec} วิ...`;
+
+        if (progress >= 1) {
+          triggered = true;
+          resetVisual();
+          onComplete();
           return;
         }
+        rafId = requestAnimationFrame(tick);
+      }
 
-        if (ctx.state === "running") {
-          confirmUnlockedAndPlay(ctx);
-        } else if (typeof ctx.resume === "function") {
-          ctx.resume().then(function() {
-            if (!requireRunningState || ctx.state === "running") {
-              confirmUnlockedAndPlay(ctx);
-            }
-          }).catch(function() {
-            if (!requireRunningState) {
-              confirmUnlockedAndPlay(ctx);
-            }
+      buttonEl.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+        triggered = false;
+        startTime = performance.now();
+        try { buttonEl.setPointerCapture(e.pointerId); } catch (_) {}
+        rafId = requestAnimationFrame(tick);
+      });
+
+      const cancelHold = () => {
+        if (!triggered && startTime !== null) {
+          resetVisual();
+        }
+        startTime = null;
+      };
+
+      buttonEl.addEventListener('pointerup', cancelHold);
+      buttonEl.addEventListener('pointercancel', cancelHold);
+      buttonEl.addEventListener('lostpointercapture', cancelHold);
+    }
+
+    /**
+     * =========================================================================
+     * 5. การเรียงลำดับคิวและการวาดหน้าจอ (Render)
+     * =========================================================================
+     */
+    function getSortedOrders() {
+      // เรียงตาม createdAt จากเก่าไปใหม่ เพื่อให้บิลกระดาษแทรกอยู่ระหว่างบิลออนไลน์ตามเวลาจริง
+      return [...orders].sort((a, b) => a.createdAt - b.createdAt);
+    }
+
+    function formatTime(ts) {
+      return new Date(ts).toLocaleTimeString('th-TH', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    }
+
+    function render() {
+      const sortedAll = getSortedOrders();
+      const activeList = sortedAll.filter((o) => o.status === 'active');
+      const doneList = sortedAll.filter((o) => o.status === 'done');
+
+      document.getElementById('countActive').textContent = activeList.length;
+      document.getElementById('countDone').textContent = doneList.length;
+      document.getElementById('doneSummaryCount').textContent = doneList.length;
+
+      const visibleList = currentFilter === 'active' ? activeList : doneList;
+      const grid = document.getElementById('queueGrid');
+      grid.innerHTML = '';
+
+      if (visibleList.length === 0) {
+        grid.innerHTML = `
+          <div class="empty-state" style="grid-column: 1 / -1;">
+            ไม่มีรายการในหมวด "${currentFilter === 'active' ? 'กำลังทำ' : 'ทำเสร็จแล้ว'}"
+          </div>
+        `;
+        return;
+      }
+
+      visibleList.forEach((order) => {
+        // เลขลำดับคิวอ้างอิงจากลำดับรวมตามเวลาสร้าง
+        const overallIndex = sortedAll.findIndex((item) => item.id === order.id) + 1;
+        const isPaper = order.type === 'paper';
+
+        const card = document.createElement('article');
+        card.className = `card${isPaper ? ' paper-bill' : ''}`;
+
+        const titleBadge = isPaper
+          ? `ลำดับ #${overallIndex} • บิลกระดาษ ${order.paperCode}`
+          : `ลำดับ #${overallIndex} • ${order.orderNumber || 'บิลออนไลน์'}`;
+
+        const bodyHtml = isPaper
+          ? `<div class="paper-notice">📄 ดูรายการจากใบกระดาษ (รหัส ${order.paperCode})</div>`
+          : `<ul class="items-list">${(order.items || []).map((it) => `<li>${escapeHtml(it)}</li>`).join('')}</ul>`;
+
+        card.innerHTML = `
+          <div>
+            <div class="card-top">
+              <span class="seq-badge">${escapeHtml(titleBadge)}</span>
+              <span class="time-label">${formatTime(order.createdAt)}</span>
+            </div>
+            <div style="margin-top: 10px;">${bodyHtml}</div>
+          </div>
+          <div class="card-actions" id="actions-${order.id}"></div>
+        `;
+
+        grid.appendChild(card);
+
+        const actionsWrap = card.querySelector(`#actions-${order.id}`);
+
+        if (order.status === 'active') {
+          actionsWrap.style.gridTemplateColumns = '1fr';
+          const doneBtn = document.createElement('button');
+          doneBtn.type = 'button';
+          doneBtn.className = 'hold-btn hold-done';
+          doneBtn.innerHTML = `<span class="fill"></span><span class="label">✓ กดค้าง 5 วิ ทำเสร็จแล้ว</span>`;
+          attachLongPress5Sec(doneBtn, () => {
+            order.status = 'done';
+            saveState();
+            SoundFX.playCompleted();
+            render();
+            showToast(`ทำเสร็จแล้ว: ${isPaper ? 'บิลกระดาษ ' + order.paperCode : order.orderNumber}`);
           });
-        } else if (!requireRunningState) {
-          confirmUnlockedAndPlay(ctx);
+          actionsWrap.appendChild(doneBtn);
+        } else {
+          actionsWrap.style.gridTemplateColumns = '1fr';
+          const backBtn = document.createElement('button');
+          backBtn.type = 'button';
+          backBtn.className = 'hold-btn hold-back';
+          backBtn.innerHTML = `<span class="fill"></span><span class="label">↩ กดค้าง 5 วิ ย้อนกลับ</span>`;
+          attachLongPress5Sec(backBtn, () => {
+            order.status = 'active';
+            saveState();
+            SoundFX.playBack();
+            render();
+            showToast(`ย้อนกลับไปกำลังทำ: ${isPaper ? 'บิลกระดาษ ' + order.paperCode : order.orderNumber}`);
+          });
+          actionsWrap.appendChild(backBtn);
         }
-      } catch (e) {}
-
-      try {
-        if ("speechSynthesis" in window) {
-          var dummyUtter = new SpeechSynthesisUtterance(" ");
-          dummyUtter.volume = 0;
-          window.speechSynthesis.speak(dummyUtter);
-        }
-      } catch (e) {}
+      });
     }
 
-    function toggleKitchenSound() {
-      if (!soundEnabled) {
-        unlockAudioCore(true, false);
-      } else {
-        soundEnabled = false;
-        userManuallyMuted = true;
-        isUnlockInProgress = false;
-        stopChimeQueueNow();
-        stopSpeakingNow();
-        updateSoundUI();
-        syncForegroundStateToServiceWorker();
-      }
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
-    document.addEventListener("visibilitychange", function() {
-      syncForegroundStateToServiceWorker();
-      if (document.hidden) {
-        hiddenSinceAt = Date.now();
-      } else {
-        var sleptMs = hiddenSinceAt > 0 ? (Date.now() - hiddenSinceAt) : 0;
-        hiddenSinceAt = 0;
-        if (sleptMs >= HARD_RELOAD_SLEEP_MS) {
-          forceReloadPageNow();
-          return;
-        }
-        needsWakeRefreshAndChime = true;
-        fetchOrdersFromFirebase();
-        if (keepAwakeMinutes > 0) {
-          refreshScreenWakeLockTimer();
-        }
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+    }
+
+    // Event Listeners สำหรับตัวกรองและปุ่มบิลกระดาษ
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        render();
+      });
+    });
+
+    document.getElementById('addPaperBillBtn').addEventListener('click', createPaperBill);
+
+    // หน้าต่างตั้งค่า + ปุ่มล้างรายการที่ทำเสร็จแล้ว (กดค้าง 5 วินาที)
+    const settingsModal = document.getElementById('settingsModal');
+    document.getElementById('openSettingsBtn').addEventListener('click', () => {
+      document.getElementById('doneSummaryCount').textContent = orders.filter((o) => o.status === 'done').length;
+      settingsModal.classList.add('open');
+      settingsModal.setAttribute('aria-hidden', 'false');
+    });
+
+    document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+      settingsModal.classList.remove('open');
+      settingsModal.setAttribute('aria-hidden', 'true');
+    });
+
+    settingsModal.addEventListener('click', (e) => {
+      if (e.target === settingsModal) {
+        settingsModal.classList.remove('open');
+        settingsModal.setAttribute('aria-hidden', 'true');
       }
     });
 
-    window.addEventListener("pageshow", function(ev) {
-      syncForegroundStateToServiceWorker();
-      if (ev && ev.persisted) {
-        needsWakeRefreshAndChime = true;
-        fetchOrdersFromFirebase();
-      }
+    attachLongPress5Sec(document.getElementById('clearDoneHoldBtn'), () => {
+      const removedCount = orders.filter((o) => o.status === 'done').length;
+      orders = orders.filter((o) => o.status !== 'done');
+      saveState();
+      SoundFX.playBack();
+      render();
+      showToast(`ล้างรายการที่ทำเสร็จแล้วเรียบร้อย (${removedCount} รายการ)`);
     });
 
-    function handleScreenGesture(ev) {
-      var nowMs = Date.now();
-      var wasIdleLongTime = (nowMs - lastUserInteractionAt) >= IDLE_WAKE_THRESHOLD_MS;
-      lastUserInteractionAt = nowMs;
-
-      if (keepAwakeMinutes > 0) {
-        refreshScreenWakeLockTimer();
-      }
-
-      if (needsWakeRefreshAndChime || wasIdleLongTime) {
-        needsWakeRefreshAndChime = false;
-        fetchOrdersFromFirebase();
-        if (!userManuallyMuted && !isUnlockInProgress) {
-          isUnlockInProgress = true;
-          unlockAudioCore(true, true);
-          setTimeout(function() {
-            isUnlockInProgress = false;
-          }, 350);
-        }
-        return;
-      }
-
-      if (soundEnabled || userManuallyMuted || isUnlockInProgress) {
-        return;
-      }
-      if (ev && ev.target && ev.target.closest && ev.target.closest("#soundToggleBtn")) {
-        return;
-      }
-      isUnlockInProgress = true;
-      unlockAudioCore(true, true);
-      setTimeout(function() {
-        isUnlockInProgress = false;
-      }, 300);
-    }
-
-    document.addEventListener("touchend", handleScreenGesture, { passive: true });
-    document.addEventListener("pointerup", handleScreenGesture, { passive: true });
-    document.addEventListener("wheel", handleScreenGesture, { passive: true });
-    document.addEventListener("click", handleScreenGesture);
-
-    function stopSpeakingNow() {
-      speechQueue = [];
-      speechPhraseQueue = [];
-      pendingAutoSpeakKeys = [];
-      if (speechPauseTimer) {
-        clearTimeout(speechPauseTimer);
-        speechPauseTimer = null;
-      }
-      isSpeakingQueueActive = false;
-      syncForegroundStateToServiceWorker();
-      try {
-        if ("speechSynthesis" in window) {
-          window.speechSynthesis.cancel();
-        }
-      } catch (e) {}
-      if (speakingOrderKey !== null) {
-        speakingOrderKey = null;
-        renderOrders();
-      }
-    }
-
-    function stopChimeQueueNow() {
-      chimeRemainingRepeats = 0;
-      isChimePlayingNow = false;
-      if (chimeLoopTimer) {
-        clearTimeout(chimeLoopTimer);
-        chimeLoopTimer = null;
-      }
-      syncForegroundStateToServiceWorker();
-    }
-
-    function updateSoundUI() {
-      var btn = document.getElementById("soundToggleBtn");
-      if (!btn) return;
-      if (soundEnabled) {
-        btn.className = "btn-sound is-on";
-        btn.innerText = "🔊 เปิดเสียงแล้ว";
-      } else {
-        btn.className = "btn-sound is-off";
-        btn.innerText = "🔇 เปิดเสียง";
-      }
-    }
-
-    function playSingleChimeOnce(onFinishedCallback) {
-      if (!soundEnabled || speechVolume <= 0) {
-        if (typeof onFinishedCallback === "function") onFinishedCallback();
-        return;
-      }
-
-      try {
-        var ctx = getOrCreateAudioContext();
-        if (!ctx) {
-          if (typeof onFinishedCallback === "function") onFinishedCallback();
-          return;
-        }
-        if (ctx.state !== "running" && typeof ctx.resume === "function") {
-          ctx.resume().then(function() {
-            scheduleThreeToneChime(ctx, onFinishedCallback);
-          }).catch(function() {
-            if (typeof onFinishedCallback === "function") onFinishedCallback();
-          });
-          return;
-        }
-        scheduleThreeToneChime(ctx, onFinishedCallback);
-      } catch (e) {
-        if (typeof onFinishedCallback === "function") onFinishedCallback();
-      }
-    }
-
-    function flushPendingAutoSpeakOrders() {
-      if (!soundEnabled || !autoPlayOrders || pendingAutoSpeakKeys.length === 0) {
-        pendingAutoSpeakKeys = [];
-        syncForegroundStateToServiceWorker();
-        return;
-      }
-      var firstOrderKey = pendingAutoSpeakKeys[0];
-      pendingAutoSpeakKeys = [];
-      enqueueOrderSpeech(firstOrderKey, true);
-    }
-
-    function advanceChimeQueue() {
-      if (!soundEnabled) {
-        stopChimeQueueNow();
-        return;
-      }
-      if (chimeRemainingRepeats <= 0) {
-        isChimePlayingNow = false;
-        chimeLoopTimer = null;
-        syncForegroundStateToServiceWorker();
-        flushPendingAutoSpeakOrders();
-        return;
-      }
-
-      isChimePlayingNow = true;
-      syncForegroundStateToServiceWorker();
-      chimeRemainingRepeats -= 1;
-
-      playSingleChimeOnce(function() {
-        if (!soundEnabled || chimeRemainingRepeats <= 0) {
-          isChimePlayingNow = false;
-          chimeLoopTimer = null;
-          syncForegroundStateToServiceWorker();
-          flushPendingAutoSpeakOrders();
-          return;
-        }
-        chimeLoopTimer = setTimeout(function() {
-          advanceChimeQueue();
-        }, 750);
-      });
-    }
-
-    function triggerIncomingOrderChime(newOrderKeys) {
-      if (!soundEnabled) return;
-      var nowMs = Date.now();
-      // ถ้ากำลังเล่นเสียงกระดิ่งอยู่ หรือกำลังพูดรายการออเดอร์ก่อนหน้าอยู่ (หรือเพิ่งดังไปไม่เกิน 10 วินาที) ให้ข้ามเสียงและคำพูดของออเดอร์ที่มาซ้อน
-      if (isChimePlayingNow || isSpeakingQueueActive || (nowMs - lastChimeBatchStartedAt) <= 10000) {
-        return;
-      }
-      if (autoPlayOrders && Array.isArray(newOrderKeys) && newOrderKeys.length > 0) {
-        pendingAutoSpeakKeys = [newOrderKeys[0]];
-      }
-      lastChimeBatchStartedAt = nowMs;
-      chimeRemainingRepeats = 3;
-      advanceChimeQueue();
-    }
-
-    function getDisplayUnitWord(item) {
-      if (!item) return "รายการ";
-      var opts = item.options || {};
-      var menuId = opts.menuId || "";
-      var rawTitle = item.menuLabel || item.menu || item.baseMenu || "";
-      var orderType = opts.orderType || (rawTitle.indexOf("กลับบ้าน") !== -1 ? "กลับบ้าน" : "ทานที่ร้าน");
-
-      if (orderType === "กลับบ้าน" && (menuId === "radna" || rawTitle.indexOf("ราดหน้า") === 0)) {
-        return "ถุง";
-      }
-      return item.unitWord || "รายการ";
-    }
-
-    // แปลงชื่อเมนูสำหรับเสียงพูด (ตัดเครื่องหมาย + ออกให้พูดต่อเนื่องไปเลย)
-    function formatSpeechDishTitle(item) {
-      var clean = formatCleanDishTitle(item);
-      return clean
-        .replace(/\s*\+\s*/g, " ")
-        .replace(/\s+/g, " ")
-        .trim();
-    }
-
-    // แยกคำพูดเป็นท่อนๆ เพื่อเว้นจังหวะระหว่างชื่อโต๊ะและเมนูแต่ละรายการให้ฟังชัด
-    function buildOrderSpeechPhrases(targetOrder, isAutoIncoming) {
-      if (!targetOrder || targetOrder.status === "done") return [];
-
-      var itemsList = Array.isArray(targetOrder.items) ? targetOrder.items : [];
-      var dishPhrases = [];
-
-      for (var j = 0; j < itemsList.length; j++) {
-        var it = itemsList[j];
-        if (Boolean(it.done)) continue;
-
-        var title = formatSpeechDishTitle(it);
-        var qty = it.qty || 1;
-        var unit = getDisplayUnitWord(it);
-        var line = title + " " + qty + " " + unit;
-        if (it.note && it.note.trim() !== "" && it.note.trim() !== "-") {
-          var cleanNote = it.note.trim().replace(/\s*\+\s*/g, " ").replace(/\s+/g, " ");
-          line += " หมายเหตุ " + cleanNote;
-        }
-        dishPhrases.push(line);
-      }
-
-      if (dishPhrases.length === 0) return [];
-
-      var phrases = [];
-      var headerText = (isAutoIncoming ? "ออเดอร์ใหม่ " : "") + (targetOrder.customer || "ไม่ระบุโต๊ะ");
-      phrases.push({ text: headerText, pauseAfterMs: 550 });
-
-      for (var k = 0; k < dishPhrases.length; k++) {
-        phrases.push({
-          text: dishPhrases[k],
-          pauseAfterMs: (k < dishPhrases.length - 1) ? 700 : 400
-        });
-      }
-
-      return phrases;
-    }
-
-    function speakNextPhraseInOrder() {
-      if (speechPhraseQueue.length === 0) {
-        processNextSpeechQueue();
-        return;
-      }
-
-      var currentPhrase = speechPhraseQueue.shift();
-      var phraseText = currentPhrase.text;
-      var pauseMs = currentPhrase.pauseAfterMs || 650;
-
-      try {
-        if (window.speechSynthesis.paused) {
-          window.speechSynthesis.resume();
-        }
-
-        var utter = new SpeechSynthesisUtterance(phraseText);
-        utter.lang = "th-TH";
-        utter.volume = 1.0;
-        utter.rate = speechRate;
-
-        var advanced = false;
-        function advanceAfterPause() {
-          if (advanced) return;
-          advanced = true;
-          clearTimeout(safetyTimeout);
-          if (speechPhraseQueue.length > 0) {
-            speechPauseTimer = setTimeout(function() {
-              speechPauseTimer = null;
-              speakNextPhraseInOrder();
-            }, pauseMs);
-          } else {
-            processNextSpeechQueue();
-          }
-        }
-
-        var safetyTimeout = setTimeout(advanceAfterPause, Math.max(3000, phraseText.length * 160));
-
-        utter.onend = advanceAfterPause;
-        utter.onerror = advanceAfterPause;
-
-        window.speechSynthesis.speak(utter);
-      } catch (e) {
-        processNextSpeechQueue();
-      }
-    }
-
-    function processNextSpeechQueue() {
-      if (speechPauseTimer) {
-        clearTimeout(speechPauseTimer);
-        speechPauseTimer = null;
-      }
-
-      if (speechQueue.length === 0) {
-        isSpeakingQueueActive = false;
-        speakingOrderKey = null;
-        syncForegroundStateToServiceWorker();
-        renderOrders();
-        return;
-      }
-
-      var job = speechQueue.shift();
-      var targetOrder = null;
-      for (var i = 0; i < allOrders.length; i++) {
-        if (allOrders[i]._key === job.orderKey) {
-          targetOrder = allOrders[i];
-          break;
-        }
-      }
-
-      if (!targetOrder || targetOrder.status === "done") {
-        processNextSpeechQueue();
-        return;
-      }
-
-      var phrases = buildOrderSpeechPhrases(targetOrder, Boolean(job.isAutoIncoming));
-      if (!phrases || phrases.length === 0) {
-        processNextSpeechQueue();
-        return;
-      }
-
-      isSpeakingQueueActive = true;
-      speakingOrderKey = job.orderKey;
-      speechPhraseQueue = phrases;
-      syncForegroundStateToServiceWorker();
-      renderOrders();
-
-      speakNextPhraseInOrder();
-    }
-
-    function enqueueOrderSpeech(orderKey, isAutoIncoming) {
-      if (!("speechSynthesis" in window)) return;
-      speechQueue.push({ orderKey: orderKey, isAutoIncoming: Boolean(isAutoIncoming) });
-      if (!isSpeakingQueueActive) {
-        processNextSpeechQueue();
-      }
-    }
-
-    function speakOrderDetails(orderKey) {
-      if (!("speechSynthesis" in window)) return;
-
-      var targetOrder = null;
-      for (var i = 0; i < allOrders.length; i++) {
-        if (allOrders[i]._key === orderKey) {
-          targetOrder = allOrders[i];
-          break;
-        }
-      }
-      if (!targetOrder || targetOrder.status === "done") return;
-
-      if (!soundEnabled) unlockAudioCore(false, false);
-      if (speakingOrderKey === orderKey && isSpeakingQueueActive) {
-        stopSpeakingNow();
-        return;
-      }
-      stopSpeakingNow();
-      speechQueue = [{ orderKey: orderKey, isAutoIncoming: false }];
-      processNextSpeechQueue();
-    }
-
-    function formatCleanDishTitle(item) {
-      if (!item) return "";
-      var raw = item.menuLabel || item.menu || "";
-      return raw
-        .replace(/\s*·\s*ทานที่ร้าน/g, "")
-        .replace(/\s*·\s*กลับบ้าน/g, "")
-        .trim();
-    }
-
-    function getDateKeyOffset(daysOffset) {
-      var d = new Date();
-      d.setDate(d.getDate() + (daysOffset || 0));
-      var y = d.getFullYear();
-      var m = (d.getMonth() + 1).toString().padStart(2, "0");
-      var day = d.getDate().toString().padStart(2, "0");
-      return y + "-" + m + "-" + day;
-    }
-
-    function getTodayDateKey() {
-      return getDateKeyOffset(0);
-    }
-
-    function getOrderDateKey(ord) {
-      if (ord && typeof ord.orderDate === "string" && ord.orderDate.trim() !== "") {
-        return ord.orderDate.trim();
-      }
-      if (ord && ord.createdAt) {
-        var d = new Date(Number(ord.createdAt));
-        if (!isNaN(d.getTime())) {
-          var y = d.getFullYear();
-          var m = (d.getMonth() + 1).toString().padStart(2, "0");
-          var day = d.getDate().toString().padStart(2, "0");
-          return y + "-" + m + "-" + day;
-        }
-      }
-      return getTodayDateKey();
-    }
-
-    function formatThaiDateHeading(dateKey) {
-      var todayKey = getTodayDateKey();
-      var yesterdayKey = getDateKeyOffset(-1);
-
-      var parts = (dateKey || "").split("-");
-      var dateText = dateKey;
-      if (parts.length === 3) {
-        var months = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
-        var day = parseInt(parts[2], 10);
-        var mIdx = parseInt(parts[1], 10) - 1;
-        var thaiYear = parseInt(parts[0], 10) + 543;
-        dateText = day + " " + (months[mIdx] || parts[1]) + " " + thaiYear;
-      }
-
-      if (dateKey === todayKey) return "วันนี้ (" + dateText + ")";
-      if (dateKey === yesterdayKey) return "เมื่อวาน (" + dateText + ")";
-      return "วันที่ " + dateText;
-    }
-
-    function togglePastDateGroup(dateKey) {
-      expandedPastDates[dateKey] = !expandedPastDates[dateKey];
-      renderOrders();
-    }
-
-    function formatOrderTimeFallback(ord) {
-      if (ord && typeof ord.time === "string" && ord.time.trim() !== "") {
-        return ord.time.trim();
-      }
-      if (ord && ord.createdAt) {
-        var d = new Date(Number(ord.createdAt));
-        if (!isNaN(d.getTime())) {
-          return d.getHours().toString().padStart(2, "0") + ":" + d.getMinutes().toString().padStart(2, "0") + " น.";
-        }
-      }
-      return "";
-    }
-
-    function fetchOrdersFromFirebase() {
-      if (activeHoldTimer || isClearingDoneOrders) return;
-
-      fetch(FIREBASE_DB_URL + "/orders.json?t=" + Date.now())
-        .then(function(res) { return res.json(); })
-        .then(function(data) {
-          if (isClearingDoneOrders) return;
-          var today = getTodayDateKey();
-          var list = [];
-          var newlyArrivedOrders = [];
-
-          if (data && typeof data === "object") {
-            var keys = Object.keys(data);
-            for (var i = 0; i < keys.length; i++) {
-              var k = keys[i];
-              var ord = data[k];
-              if (!ord || typeof ord !== "object") continue;
-              ord._key = k;
-              ord._dateKey = getOrderDateKey(ord);
-              ord._timeLabel = formatOrderTimeFallback(ord);
-
-              list.push(ord);
-
-              if (!knownBatchIds[k]) {
-                knownBatchIds[k] = true;
-                if (!isFirstLoad && ord._dateKey === today && ord.status !== "done") {
-                  ord._isJustArrived = true;
-                  newlyArrivedOrders.push(ord);
-                }
-              }
-            }
-          }
-
-          list.sort(function(a, b) {
-            return (a.createdAt || 0) - (b.createdAt || 0);
-          });
-
-          var dailyCounters = {};
-          for (var idx = 0; idx < list.length; idx++) {
-            var dKey = list[idx]._dateKey;
-            dailyCounters[dKey] = (dailyCounters[dKey] || 0) + 1;
-            list[idx]._queueNo = dailyCounters[dKey];
-          }
-
-          allOrders = list;
-          isFirstLoad = false;
-
-          renderOrders();
-
-          if (newlyArrivedOrders.length > 0 && soundEnabled) {
-            newlyArrivedOrders.sort(function(a, b) {
-              return (a.createdAt || 0) - (b.createdAt || 0);
-            });
-            var newKeys = [];
-            for (var n = 0; n < newlyArrivedOrders.length; n++) {
-              newKeys.push(newlyArrivedOrders[n]._key);
-            }
-            triggerIncomingOrderChime(newKeys);
-          }
-        })
-        .catch(function() {});
-    }
-
-    function setFilter(filterKey, btnEl) {
-      currentFilter = filterKey;
-      var btns = document.querySelectorAll(".filter-btn");
-      for (var i = 0; i < btns.length; i++) {
-        btns[i].classList.remove("active");
-      }
-      if (btnEl) btnEl.classList.add("active");
-      renderOrders();
-    }
-
-    function startHoldAction(btnEl, orderKey, nextStatus, defaultLabelText) {
-      cancelHoldAction(false);
-      activeHoldBtn = btnEl;
-      activeHoldDefaultText = defaultLabelText;
-
-      var labelEl = btnEl.querySelector(".hold-btn-label");
-      if (labelEl) {
-        labelEl.innerText = "กดค้าง 1 วิ...";
-      }
-
-      void btnEl.offsetWidth;
-      btnEl.classList.add("is-holding");
-
-      activeHoldTimer = setTimeout(function() {
-        cancelHoldAction(true);
-        markOrderStatus(orderKey, nextStatus);
-      }, 500);
-    }
-
-    function cancelHoldAction(isCompleted) {
-      if (activeHoldTimer) {
-        clearTimeout(activeHoldTimer);
-        activeHoldTimer = null;
-      }
-      if (activeHoldBtn) {
-        activeHoldBtn.classList.remove("is-holding");
-        if (!isCompleted) {
-          var labelEl = activeHoldBtn.querySelector(".hold-btn-label");
-          if (labelEl) {
-            labelEl.innerText = activeHoldDefaultText;
-          }
-        }
-        activeHoldBtn = null;
-      }
-    }
-
-    function toggleDishDone(orderKey, itemIndex) {
-      var targetOrder = null;
-      for (var i = 0; i < allOrders.length; i++) {
-        if (allOrders[i]._key === orderKey) {
-          targetOrder = allOrders[i];
-          break;
-        }
-      }
-      if (!targetOrder || targetOrder.status === "done") return;
-      if (!Array.isArray(targetOrder.items) || !targetOrder.items[itemIndex]) return;
-
-      var nextItemDone = !Boolean(targetOrder.items[itemIndex].done);
-      targetOrder.items[itemIndex].done = nextItemDone;
-      targetOrder._isJustArrived = false;
-
-      renderOrders();
-
-      fetch(FIREBASE_DB_URL + "/orders/" + orderKey + "/items/" + itemIndex + "/done.json", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(nextItemDone)
-      }).catch(function() {});
-    }
-
-    function markOrderStatus(orderKey, nextStatus) {
-      var targetOrder = null;
-      for (var i = 0; i < allOrders.length; i++) {
-        if (allOrders[i]._key === orderKey) {
-          targetOrder = allOrders[i];
-          break;
-        }
-      }
-      if (!targetOrder) return;
-
-      targetOrder.status = nextStatus;
-      targetOrder._isJustArrived = false;
-      if (nextStatus === "done") {
-        targetOrder.doneAt = Date.now();
-        if (speakingOrderKey === orderKey) {
-          stopSpeakingNow();
-        }
-      }
-
-      if (Array.isArray(targetOrder.items)) {
-        for (var j = 0; j < targetOrder.items.length; j++) {
-          targetOrder.items[j].done = (nextStatus === "done");
-        }
-      }
-
-      renderOrders();
-
-      fetch(FIREBASE_DB_URL + "/orders/" + orderKey + "/status.json", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(nextStatus)
-      }).catch(function() {});
-
-      if (Array.isArray(targetOrder.items)) {
-        fetch(FIREBASE_DB_URL + "/orders/" + orderKey + "/items.json", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(targetOrder.items)
-        }).catch(function() {});
-      }
-    }
-
-    function createOrderCardElement(ord) {
-      var isDoneCard = ord.status === "done";
-      var itemsList = Array.isArray(ord.items) ? ord.items : [];
-      var isSpeakingThis = (!isDoneCard && speakingOrderKey === ord._key && isSpeakingQueueActive);
-
-      var allItemsChecked = itemsList.length > 0 && itemsList.every(function(it) {
-        return Boolean(it.done);
-      });
-
-      var card = document.createElement("div");
-      card.className = "order-card" +
-        (ord._isJustArrived && !isDoneCard ? " is-new" : "") +
-        (isDoneCard ? " is-done" : "");
-
-      var dishesHTML = "";
-      for (var j = 0; j < itemsList.length; j++) {
-        var it = itemsList[j];
-        var title = formatCleanDishTitle(it);
-        var qty = it.qty || 1;
-        var unit = getDisplayUnitWord(it);
-        var isItemDone = Boolean(it.done) || isDoneCard;
-        var hasNote = it.note && it.note.trim() !== "" && it.note.trim() !== "-";
-        var clickAttr = isDoneCard ? '' : ' onclick="toggleDishDone(\'' + ord._key + '\', ' + j + ')" title="แตะเพื่อติ๊กเสร็จเฉพาะเมนูนี้"';
-
-        dishesHTML +=
-          '<div class="dish-row' + (isItemDone ? ' is-item-done' : '') + '"' + clickAttr + '>' +
-            '<div class="dish-top-line">' +
-              '<div class="dish-left-check">' +
-                '<span class="dish-check-circle">✓</span>' +
-                '<div class="dish-name">' + title + '</div>' +
-              '</div>' +
-              '<span class="dish-qty-badge">' + qty + ' ' + unit + '</span>' +
-            '</div>' +
-            (hasNote ? '<div><span class="dish-note">หมายเหตุ: ' + it.note + '</span></div>' : '') +
-          '</div>';
-      }
-
-      var queueLabel = 'ลำดับ #' + (ord._queueNo || 1);
-      var queueBadgeHTML = '<span class="queue-num">' + queueLabel + '</span>';
-
-      var speakBtnHTML = isDoneCard
-        ? ''
-        : '<button type="button" class="btn-speak-order' + (isSpeakingThis ? ' is-speaking' : '') + '" onclick="speakOrderDetails(\'' + ord._key + '\')" title="อ่านรายการออเดอร์นี้">' +
-            (isSpeakingThis ? '⏹' : '🔊') +
-          '</button>';
-
-      var defaultDoneText = "✓ ทำเสร็จแล้ว";
-      var defaultReopenText = "↩ ย้อนกลับ";
-
-      var actionBtnHTML = isDoneCard
-        ? '<button type="button" class="btn-hold-action btn-hold-reopen" ' +
-            'onpointerdown="startHoldAction(this, \'' + ord._key + '\', \'pending\', \'' + defaultReopenText + '\')" ' +
-            'onpointerup="cancelHoldAction(false)" ' +
-            'onpointerleave="cancelHoldAction(false)" ' +
-            'onpointercancel="cancelHoldAction(false)" ' +
-            'oncontextmenu="return false;">' +
-            '<span class="hold-progress-fill"></span>' +
-            '<span class="hold-btn-label">' + defaultReopenText + '</span>' +
-          '</button>'
-        : '<button type="button" class="btn-hold-action btn-hold-complete' + (allItemsChecked ? ' is-all-checked' : '') + '" ' +
-            'onpointerdown="startHoldAction(this, \'' + ord._key + '\', \'done\', \'' + defaultDoneText + '\')" ' +
-            'onpointerup="cancelHoldAction(false)" ' +
-            'onpointerleave="cancelHoldAction(false)" ' +
-            'onpointercancel="cancelHoldAction(false)" ' +
-            'oncontextmenu="return false;">' +
-            '<span class="hold-progress-fill"></span>' +
-            '<span class="hold-btn-label">' + defaultDoneText + '</span>' +
-          '</button>';
-
-      card.innerHTML =
-        '<div class="order-card-header">' +
-          '<div class="header-left-group">' +
-            queueBadgeHTML +
-            '<div class="customer-tag">' + (ord.customer || "ไม่ระบุโต๊ะ") + '</div>' +
-          '</div>' +
-          '<div class="header-right-group">' +
-            speakBtnHTML +
-            '<div class="time-tag">' + (ord._timeLabel || "") + '</div>' +
-          '</div>' +
-        '</div>' +
-        '<div class="dish-list">' + dishesHTML + '</div>' +
-        '<div class="order-card-footer">' + actionBtnHTML + '</div>';
-
-      return card;
-    }
-
-    function renderOrders() {
-      var todayKey = getTodayDateKey();
-      var activeTodayList = [];
-      var doneTodayList = [];
-      var allDoneList = [];
-
-      for (var i = 0; i < allOrders.length; i++) {
-        var ord = allOrders[i];
-        var isToday = ord._dateKey === todayKey;
-        if (ord.status === "done") {
-          allDoneList.push(ord);
-          if (isToday) doneTodayList.push(ord);
-        } else if (isToday) {
-          activeTodayList.push(ord);
-        }
-      }
-
-      document.getElementById("countActive").innerText = activeTodayList.length;
-      document.getElementById("countDone").innerText = doneTodayList.length;
-      updateClearDoneButtonState();
-
-      var grid = document.getElementById("ordersGrid");
-      grid.innerHTML = "";
-
-      if (currentFilter === "active") {
-        if (activeTodayList.length === 0) {
-          grid.innerHTML =
-            '<div class="empty-state">' +
-              '<div class="empty-icon">✨</div>' +
-              '<div>ยังไม่มีรายการออเดอร์จ้า</div>' +
-            '</div>';
-          return;
-        }
-
-        for (var k = 0; k < activeTodayList.length; k++) {
-          grid.appendChild(createOrderCardElement(activeTodayList[k]));
-        }
-        return;
-      }
-
-      if (allDoneList.length === 0) {
-        grid.innerHTML =
-          '<div class="empty-state">' +
-            '<div class="empty-icon">✨</div>' +
-            '<div>ยังไม่มีรายการที่ทำเสร็จแล้วจ้า</div>' +
-          '</div>';
-        return;
-      }
-
-      var groupedMap = {};
-      var dateKeys = [];
-
-      for (var d = 0; d < allDoneList.length; d++) {
-        var dk = allDoneList[d]._dateKey || todayKey;
-        if (!groupedMap[dk]) {
-          groupedMap[dk] = [];
-          dateKeys.push(dk);
-        }
-        groupedMap[dk].push(allDoneList[d]);
-      }
-
-      dateKeys.sort(function(a, b) {
-        return b.localeCompare(a);
-      });
-
-      for (var g = 0; g < dateKeys.length; g++) {
-        var groupDateKey = dateKeys[g];
-        var groupOrders = groupedMap[groupDateKey];
-        var isTodayGroup = groupDateKey === todayKey;
-        var isExpanded = isTodayGroup ? true : Boolean(expandedPastDates[groupDateKey]);
-
-        var headerEl = document.createElement("div");
-        headerEl.className = "date-group-header" + (isTodayGroup ? " is-today-group" : "");
-        if (!isTodayGroup) {
-          headerEl.onclick = (function(targetDate) {
-            return function() { togglePastDateGroup(targetDate); };
-          })(groupDateKey);
-        }
-
-        var arrowText = isTodayGroup ? "" : (isExpanded ? "▲ ซ่อน" : "▼ แตะดูรายการ");
-        headerEl.innerHTML =
-          '<div class="date-group-left">' +
-            '<span>📅 ' + formatThaiDateHeading(groupDateKey) + '</span>' +
-            '<span class="date-group-count">' + groupOrders.length + ' ออเดอร์</span>' +
-          '</div>' +
-          (arrowText ? '<span class="date-group-toggle-hint">' + arrowText + '</span>' : '');
-
-        grid.appendChild(headerEl);
-
-        if (isExpanded) {
-          for (var m = 0; m < groupOrders.length; m++) {
-            grid.appendChild(createOrderCardElement(groupOrders[m]));
-          }
-        }
-      }
-    }
-
-    initSettingsUI();
-    fetchOrdersFromFirebase();
-    setInterval(function() {
-      syncForegroundStateToServiceWorker();
-      if (!document.hidden) {
-        fetchOrdersFromFirebase();
-      }
-    }, 3000);
+    // เริ่มต้นแสดงผลทันทีโดยไม่เล่นเสียงเข้าแอป
+    render();
   </script>
 </body>
 </html>
