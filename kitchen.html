@@ -385,7 +385,7 @@
       transform: translateX(22px);
     }
 
-    /* ปุ่มล้างประวัติออเดอร์ที่ทำเสร็จแล้วในจอครัว (กดค้าง 5 วิ) */
+    /* ปุ่มล้างประวัติออเดอร์ที่ทำเสร็จแล้วในจอครัว (กดค้าง 3 วิ ไม่มีไอคอนถังขยะ) */
     .btn-clear-done {
       position: relative;
       overflow: hidden;
@@ -400,7 +400,7 @@
       cursor: pointer;
       font-family: inherit;
       text-align: center;
-      touch-action: manipulation;
+      touch-action: none;
       transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
     }
 
@@ -417,7 +417,7 @@
 
     .btn-clear-done.is-holding .clear-hold-fill {
       width: 100%;
-      transition: width 5s linear;
+      transition: width 3s linear;
     }
 
     .btn-clear-done .clear-btn-label {
@@ -1165,19 +1165,19 @@
 
       <div class="settings-section-box">
         <button type="button" id="clearDoneOrdersBtn" class="btn-clear-done"
-          onpointerdown="startClearDoneHold(this)"
-          onpointerup="cancelClearDoneHold(false)"
-          onpointerleave="cancelClearDoneHold(false)"
-          onpointercancel="cancelClearDoneHold(false)"
+          onpointerdown="startClearDoneHold(this, event)"
+          onpointermove="checkClearDoneMove(this, event)"
+          onpointerup="cancelClearDoneHold(false, event)"
+          onpointercancel="cancelClearDoneHold(false, event)"
           oncontextmenu="return false;"
           disabled>
           <span class="clear-hold-fill"></span>
-          <span class="clear-btn-label">🗑️ ล้างรายการที่ทำเสร็จแล้ว</span>
+          <span class="clear-btn-label">ล้างรายการที่ทำเสร็จแล้ว</span>
         </button>
 
         <div class="settings-version-row" style="padding-top: 8px; border-top: 1px solid var(--border);">
           <span>เวอร์ชันหน้าจอครัว</span>
-          <span id="appVersionBadge" class="version-code-badge">YT-1212-1752-E</span>
+          <span id="appVersionBadge" class="version-code-badge">YT-1212-1756-I</span>
         </div>
       </div>
     </div>
@@ -1194,7 +1194,7 @@
       return "YT-" + m + day + "-" + hh + mm + "-" + checkChar;
     }
 
-    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 17, 52, 0));
+    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 17, 56, 0));
     var FIREBASE_DB_URL = "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app";
     var FIREBASE_APP_CONFIG = {
       apiKey: "AIzaSyChKUrLj3VWLGnJpX2FhmDAbdwTHIUyHSM",
@@ -1245,6 +1245,7 @@
 
     var clearHoldTimer = null;
     var clearCountdownInterval = null;
+    var activeClearPointerId = null;
 
     var lastUserInteractionAt = Date.now();
     var hiddenSinceAt = 0;
@@ -1662,17 +1663,25 @@
       });
       clearBtn.disabled = !hasDoneOrders;
       if (!clearHoldTimer && labelEl) {
-        labelEl.innerText = "🗑️ ล้างรายการที่ทำเสร็จแล้ว";
+        labelEl.innerText = "ล้างรายการที่ทำเสร็จแล้ว";
       }
     }
 
-    // กดค้าง 5 วินาทีเพื่อล้างรายการที่ทำเสร็จแล้ว
-    function startClearDoneHold(btnEl) {
+    // กดค้าง 3 วินาทีเพื่อล้างรายการที่ทำเสร็จแล้ว (ล็อกนิ้วกันหลุดเมื่อขยับเล็กน้อย)
+    function startClearDoneHold(btnEl, ev) {
       if (!btnEl || btnEl.disabled || isClearingDoneOrders) return;
+      if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
       cancelClearDoneHold(false);
 
+      if (ev && ev.pointerId !== undefined) {
+        activeClearPointerId = ev.pointerId;
+        try {
+          btnEl.setPointerCapture(ev.pointerId);
+        } catch (e) {}
+      }
+
       var labelEl = btnEl.querySelector(".clear-btn-label");
-      var secsLeft = 5;
+      var secsLeft = 3;
       if (labelEl) {
         labelEl.innerText = "กดค้าง " + secsLeft + " วิ เพื่อล้าง...";
       }
@@ -1690,10 +1699,26 @@
       clearHoldTimer = setTimeout(function() {
         cancelClearDoneHold(true);
         clearCompletedKitchenOrders();
-      }, 5000);
+      }, 3000);
     }
 
-    function cancelClearDoneHold(isCompleted) {
+    // ยกเลิกเฉพาะเมื่อลากนิ้วออกนอกปุ่มเกิน 30px
+    function checkClearDoneMove(btnEl, ev) {
+      if (!clearHoldTimer || !btnEl || !ev) return;
+      var rect = btnEl.getBoundingClientRect();
+      var margin = 30;
+      var isOutside =
+        ev.clientX < rect.left - margin ||
+        ev.clientX > rect.right + margin ||
+        ev.clientY < rect.top - margin ||
+        ev.clientY > rect.bottom + margin;
+
+      if (isOutside) {
+        cancelClearDoneHold(false, ev);
+      }
+    }
+
+    function cancelClearDoneHold(isCompleted, ev) {
       if (clearCountdownInterval) {
         clearInterval(clearCountdownInterval);
         clearCountdownInterval = null;
@@ -1704,11 +1729,17 @@
       }
       var clearBtn = document.getElementById("clearDoneOrdersBtn");
       if (clearBtn) {
+        if (activeClearPointerId !== null) {
+          try {
+            clearBtn.releasePointerCapture(activeClearPointerId);
+          } catch (e) {}
+          activeClearPointerId = null;
+        }
         clearBtn.classList.remove("is-holding");
         if (!isCompleted) {
           var labelEl = clearBtn.querySelector(".clear-btn-label");
           if (labelEl) {
-            labelEl.innerText = "🗑️ ล้างรายการที่ทำเสร็จแล้ว";
+            labelEl.innerText = "ล้างรายการที่ทำเสร็จแล้ว";
           }
         }
       }
@@ -1867,7 +1898,6 @@
         masterGain.connect(ctx.destination);
 
         if (effectType === "reopen") {
-          // เสียงย้อนกลับ: 3 จังหวะไล่ลงนุ่มๆ (F4 -> D4 -> C4) ให้ความรู้สึกดึงบิลกลับมา
           var reopenTones = [
             { freq: 349.23, start: 0.00, dur: 0.11, vol: 0.42 },
             { freq: 293.66, start: 0.09, dur: 0.12, vol: 0.44 },
@@ -1891,7 +1921,6 @@
             rOsc.stop(now + rt.start + rt.dur + 0.02);
           }
         } else {
-          // เสียงทำเสร็จแล้ว: กระดิ่ง 2 โน้ตขาขึ้นใสๆ (D5 -> A5)
           var doneTones = [
             { freq: 587.33, start: 0.00, dur: 0.13, vol: 0.44 },
             { freq: 880.00, start: 0.10, dur: 0.28, vol: 0.52 }
