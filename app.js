@@ -446,7 +446,7 @@ function openKitchenScreen() {
   window.open(KITCHEN_SCREEN_URL, '_blank', 'noopener');
 }
 
-// ==================== ปุ่มทดสอบสุ่มส่งออเดอร์ 4-5 บิล (ทั้งข้าวและก๋วยเตี๋ยว, สุ่มชื่อคน, จำนวน 1-5) ====================
+// ==================== ปุ่มทดสอบออเดอร์ (สุ่มชื่อคน, สุ่มข้าวหรือก๋วยเตี๋ยว 1-5, ไม่สุ่มหมายเหตุ) ====================
 function sendRandomTestOrdersToKitchen() {
   if (isSendingTestOrders) return;
   if (typeof FIREBASE_DB_URL === "undefined" || FIREBASE_DB_URL.indexOf("http") !== 0) return;
@@ -460,9 +460,11 @@ function sendRandomTestOrdersToKitchen() {
     fbEl.innerText = "กำลังสุ่มสร้างออเดอร์ทดสอบส่งเข้าจอครัว...";
   }
 
+  // สุ่มเฉพาะชื่อคน (ไม่ใช้เลขโต๊ะ)
   var sampleCustomers = [
-    "โต๊ะ 1", "โต๊ะ 2", "โต๊ะ 3", "โต๊ะ 4", "โต๊ะ 5", "โต๊ะ 6",
-    "คุณสมชาย", "คุณนิด", "พี่แอน", "น้องมิ้นท์", "ลุงศักดิ์", "ป้าพร", "คุณบอส", "คุณกิ๊ฟ", "พี่เอก"
+    "คุณสมชาย", "คุณนิด", "พี่แอน", "น้องมิ้นท์", "ลุงศักดิ์",
+    "ป้าพร", "คุณบอส", "คุณกิ๊ฟ", "พี่เอก", "น้องพลอย",
+    "คุณตั้ม", "พี่เมย์", "คุณโอ๊ต", "น้องเจมส์", "คุณนุ่น"
   ];
   for (var s = sampleCustomers.length - 1; s > 0; s--) {
     var rIdx = Math.floor(Math.random() * (s + 1));
@@ -478,7 +480,6 @@ function sendRandomTestOrdersToKitchen() {
     return m.cat === "noodle" && m.id !== "rice";
   });
 
-  var sampleNotes = ["-", "-", "-", "ไม่ใส่ผัก", "เผ็ดน้อย", "แยกน้ำ", "ไม่ใส่กระเทียมเจียว"];
   var spicyList = ["เผ็ดปกติ", "เผ็ดมาก", "เผ็ดน้อย", "ไม่เผ็ด"];
   var sizeList = ["ธรรมดา", "พิเศษ"];
   var orderTypes = ["ทานที่ร้าน", "กลับบ้าน"];
@@ -502,8 +503,7 @@ function sendRandomTestOrdersToKitchen() {
     var orderType = orderTypes[Math.floor(Math.random() * orderTypes.length)];
     var portionSize = sizeList[Math.floor(Math.random() * sizeList.length)];
     var spicy = spicyList[Math.floor(Math.random() * spicyList.length)];
-    var qty = Math.floor(Math.random() * 5) + 1;
-    var note = sampleNotes[Math.floor(Math.random() * sampleNotes.length)];
+    var qty = Math.floor(Math.random() * 5) + 1; // สุ่มจำนวน 1 - 5
 
     var params = {
       menuId: menuObj.id,
@@ -535,7 +535,7 @@ function sendRandomTestOrdersToKitchen() {
       qty: qty,
       menuLabel: menuLabel,
       menu: menuLabel,
-      note: note,
+      note: "-", // ไม่สุ่มหมายเหตุ
       done: false,
       options: params
     };
@@ -543,7 +543,7 @@ function sendRandomTestOrdersToKitchen() {
     return itemObj;
   }
 
-  var orderCount = Math.floor(Math.random() * 2) + 4;
+  var orderCount = Math.floor(Math.random() * 5) + 1; // สุ่มจำนวนบิล 1 - 5 ออเดอร์
   var todayKey = getTodayDateKey();
   var baseNow = Date.now();
   var sendPromises = [];
@@ -556,15 +556,11 @@ function sendRandomTestOrdersToKitchen() {
     var batchId = "test_" + createdAtMs + "_" + Math.floor(Math.random() * 10000);
 
     var billItems = [];
-    var rMenu = riceMenus[Math.floor(Math.random() * riceMenus.length)];
-    var nMenu = noodleMenus[Math.floor(Math.random() * noodleMenus.length)];
-
-    if (o % 2 === 0) {
-      if (rMenu) billItems.push(buildRandomTestDish(rMenu));
-      if (nMenu) billItems.push(buildRandomTestDish(nMenu));
-    } else {
-      if (nMenu) billItems.push(buildRandomTestDish(nMenu));
-      if (rMenu && Math.random() > 0.35) billItems.push(buildRandomTestDish(rMenu));
+    var isRiceOrder = Math.random() < 0.5;
+    var pool = isRiceOrder ? riceMenus : noodleMenus;
+    if (pool.length > 0) {
+      var pickedMenu = pool[Math.floor(Math.random() * pool.length)];
+      billItems.push(buildRandomTestDish(pickedMenu));
     }
 
     var payload = {
@@ -591,12 +587,12 @@ function sendRandomTestOrdersToKitchen() {
   Promise.all(sendPromises)
     .then(function() {
       if (fbEl) {
-        fbEl.innerText = "✓ ส่งออเดอร์ทดสอบ " + orderCount + " บิล (ข้าว + ก๋วยเตี๋ยว) เข้าจอครัวเรียบร้อยแล้ว!";
+        fbEl.innerText = "✓ สุ่มส่งทดสอบออเดอร์ " + orderCount + " รายการเข้าจอครัวเรียบร้อยแล้ว!";
       }
     })
     .catch(function() {
       if (fbEl) {
-        fbEl.innerText = "ส่งออเดอร์ทดสอบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง";
+        fbEl.innerText = "ส่งทดสอบออเดอร์ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง";
       }
     })
     .finally(function() {
