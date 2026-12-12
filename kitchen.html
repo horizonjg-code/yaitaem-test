@@ -822,14 +822,14 @@
         </button>
       </div>
 
-      <!-- แถบตั้งค่า: แถบเสียง, แถบความเร็ว, Auto-Play และรหัสเวอร์ชัน -->
+      <!-- แถบตั้งค่า: แถบเสียง 30%-100% (ทีละ 10%), แถบความเร็ว, Auto-Play และรหัสเวอร์ชัน -->
       <div id="settingsPanel" class="settings-popover">
         <div class="slider-group">
           <div class="slider-header">
             <span>เสียง</span>
             <span id="volumeLabel" class="slider-val-badge">100%</span>
           </div>
-          <input type="range" id="volumeSlider" class="range-bar" min="0" max="100" step="5" value="100" oninput="onVolumeSliderInput(this.value)" onchange="previewVoiceSetting('ทดสอบระดับเสียง')">
+          <input type="range" id="volumeSlider" class="range-bar" min="30" max="100" step="10" value="100" oninput="onVolumeSliderInput(this.value)" onchange="previewChimeSetting()">
         </div>
 
         <div class="slider-group">
@@ -853,7 +853,7 @@
 
         <div class="settings-version-row">
           <span>เวอร์ชันหน้าจอครัว</span>
-          <span id="appVersionBadge" class="version-code-badge">YT-1212-1037-X</span>
+          <span id="appVersionBadge" class="version-code-badge">YT-1212-1047-F</span>
         </div>
       </div>
     </div>
@@ -883,8 +883,8 @@
       return "YT-" + m + day + "-" + hh + mm + "-" + checkChar;
     }
 
-    // รหัสเวอร์ชันอัปเดตตามวัน-เดือน-เวลาของโค้ดชุดนี้ (2026-12-12 10:37 -> YT-1212-1037-V)
-    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 10, 37, 0));
+    // รหัสเวอร์ชันอัปเดตตามวัน-เดือน-เวลาของโค้ดชุดนี้ (2026-12-12 10:47 -> YT-1212-1047-F)
+    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 10, 47, 0));
     var FIREBASE_DB_URL = "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app";
 
     // ตัวคูณขยายความดังเสียงระฆังซ่อนไว้ที่ 3.0 (แถบ 100% = ความดังจริง 300%)
@@ -921,9 +921,10 @@
     var activeHoldBtn = null;
     var activeHoldDefaultText = "";
 
-    // ค่าความดังเสียงที่แสดงบนแถบ (0.0 - 1.0 -> 0% - 100%), ความเร็ว (0.6 - 1.5) และ Auto-Play
-    var speechVolume = Number(localStorage.getItem("yt_kitchen_volume") || "1");
-    if (isNaN(speechVolume) || speechVolume < 0 || speechVolume > 1) speechVolume = 1;
+    // ค่าความดังเสียงที่แสดงบนแถบ (0.3 - 1.0 -> 30% - 100%), ความเร็ว (0.6 - 1.5) และ Auto-Play
+    var storedVolRaw = localStorage.getItem("yt_kitchen_volume");
+    var speechVolume = storedVolRaw !== null ? Number(storedVolRaw) : 1;
+    if (isNaN(speechVolume) || speechVolume < 0.3 || speechVolume > 1) speechVolume = 1;
 
     var speechRate = Number(localStorage.getItem("yt_kitchen_rate") || "1");
     if (isNaN(speechRate) || speechRate < 0.6 || speechRate > 1.5) speechRate = 1;
@@ -938,7 +939,7 @@
       var autoToggle = document.getElementById("autoPlayToggle");
       var verBadge = document.getElementById("appVersionBadge");
 
-      var volPct = Math.round(speechVolume * 100);
+      var volPct = Math.max(30, Math.min(100, Math.round(speechVolume * 100)));
       if (volSlider) volSlider.value = volPct;
       if (volLabel) volLabel.innerText = volPct + "%";
 
@@ -986,11 +987,20 @@
     }
 
     function onVolumeSliderInput(val) {
-      var pct = Number(val);
-      speechVolume = Math.max(0, Math.min(1, pct / 100));
+      var pct = Math.max(30, Math.min(100, Number(val)));
+      speechVolume = pct / 100;
       localStorage.setItem("yt_kitchen_volume", String(speechVolume));
       var volLabel = document.getElementById("volumeLabel");
       if (volLabel) volLabel.innerText = pct + "%";
+    }
+
+    // เลื่อนแถบเสียงแล้วปล่อยนิ้ว -> ดังเสียงระฆังทดสอบ 1 ครั้งตามระดับเสียงที่ตั้ง
+    function previewChimeSetting() {
+      if (!soundEnabled) {
+        unlockAudioCore(true, false);
+        return;
+      }
+      playSingleChimeOnce(null);
     }
 
     function onSpeedSliderInput(val) {
