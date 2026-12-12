@@ -768,7 +768,7 @@
 
         <div class="settings-version-row">
           <span>เวอร์ชันหน้าจอครัว</span>
-          <span id="appVersionBadge" class="version-code-badge">YT-1212-1014-Z</span>
+          <span id="appVersionBadge" class="version-code-badge">YT-1212-1021-X</span>
         </div>
       </div>
     </div>
@@ -798,9 +798,12 @@
       return "YT-" + m + day + "-" + hh + mm + "-" + checkChar;
     }
 
-    // รหัสเวอร์ชันอัปเดตตามวัน-เดือน-เวลาของโค้ดชุดนี้ (2026-12-12 10:14 -> YT-1212-1014-Y)
-    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 10, 14, 0));
+    // รหัสเวอร์ชันอัปเดตตามวัน-เดือน-เวลาของโค้ดชุดนี้ (2026-12-12 10:21 -> YT-1212-1021-F)
+    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 10, 21, 0));
     var FIREBASE_DB_URL = "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+    // ตัวคูณขยายความดังเสียงระฆังซ่อนไว้ที่ 2.0 (แถบ 100% = ความดังจริง 200%)
+    var HIDDEN_CHIME_BOOST = 2.0;
 
     var allOrders = [];
     var currentFilter = "active";
@@ -825,7 +828,7 @@
     var activeHoldBtn = null;
     var activeHoldDefaultText = "";
 
-    // ค่าความดังเสียง (0.0 - 1.0) และความเร็วเสียงพูด (0.6 - 1.5)
+    // ค่าความดังเสียงที่แสดงบนแถบ (0.0 - 1.0 -> 0% - 100%) และความเร็วเสียงพูด (0.6 - 1.5)
     var speechVolume = Number(localStorage.getItem("yt_kitchen_volume") || "1");
     if (isNaN(speechVolume) || speechVolume < 0 || speechVolume > 1) speechVolume = 1;
 
@@ -915,7 +918,7 @@
       } catch (e) {}
     }
 
-    // ==================== ระบบเสียงแจ้งเตือน & ปลดล็อกตอนกดหรือปัดเลื่อนหน้าจอครั้งแรก ====================
+    // ==================== ระบบเสียงแจ้งเตือน & ปลดล็อกตอนแตะหรือปัดเลื่อนหน้าจอครั้งแรก ====================
     function getOrCreateAudioContext() {
       var AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return null;
@@ -926,33 +929,51 @@
     }
 
     function scheduleThreeToneChime(ctx, onFinishedCallback) {
-      if (!soundEnabled || speechVolume <= 0 || !ctx) {
+      if (speechVolume <= 0 || !ctx) {
         if (typeof onFinishedCallback === "function") onFinishedCallback();
         return;
       }
 
-      var now = ctx.currentTime + 0.04;
-      var volScale = speechVolume;
+      var now = ctx.currentTime + 0.03;
+      // คูณความดังจริงเป็น 2 เท่า (200%) ผ่าน GainNode + Compressor กันเสียงแตก
+      var effectiveGainScale = speechVolume * HIDDEN_CHIME_BOOST;
+
+      var masterGain = ctx.createGain();
+      masterGain.gain.setValueAtTime(effectiveGainScale, now);
+
+      if (typeof ctx.createDynamicsCompressor === "function") {
+        var compressor = ctx.createDynamicsCompressor();
+        compressor.threshold.setValueAtTime(-10, now);
+        compressor.knee.setValueAtTime(12, now);
+        compressor.ratio.setValueAtTime(4, now);
+        compressor.attack.setValueAtTime(0.003, now);
+        compressor.release.setValueAtTime(0.15, now);
+        masterGain.connect(compressor);
+        compressor.connect(ctx.destination);
+      } else {
+        masterGain.connect(ctx.destination);
+      }
+
       var notes = [
-        { freq: 659.25, start: 0.00, dur: 0.42, vol: 0.30 * volScale },
-        { freq: 830.61, start: 0.15, dur: 0.50, vol: 0.32 * volScale },
-        { freq: 987.77, start: 0.30, dur: 0.80, vol: 0.36 * volScale }
+        { freq: 659.25, start: 0.00, dur: 0.42, vol: 0.42 },
+        { freq: 830.61, start: 0.15, dur: 0.50, vol: 0.45 },
+        { freq: 987.77, start: 0.30, dur: 0.80, vol: 0.50 }
       ];
 
       for (var i = 0; i < notes.length; i++) {
         var n = notes[i];
         var osc = ctx.createOscillator();
-        var gain = ctx.createGain();
+        var noteGain = ctx.createGain();
 
-        osc.type = "sine";
+        osc.type = "triangle";
         osc.frequency.setValueAtTime(n.freq, now + n.start);
 
-        gain.gain.setValueAtTime(0.0001, now + n.start);
-        gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, n.vol), now + n.start + 0.025);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
+        noteGain.gain.setValueAtTime(0.0001, now + n.start);
+        noteGain.gain.exponentialRampToValueAtTime(Math.max(0.0002, n.vol), now + n.start + 0.025);
+        noteGain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
 
-        osc.connect(gain);
-        gain.connect(ctx.destination);
+        osc.connect(noteGain);
+        noteGain.connect(masterGain);
 
         osc.start(now + n.start);
         osc.stop(now + n.start + n.dur + 0.02);
@@ -963,16 +984,16 @@
       }
     }
 
-    function unlockAudioCore(playTestSound) {
+    function unlockAudioCore(playTestSound, requireRunningState) {
       var wasAlreadyEnabled = soundEnabled;
-      soundEnabled = true;
-      userManuallyMuted = false;
-      updateSoundUI();
-
       var shouldPlay = Boolean(playTestSound || !wasAlreadyEnabled);
       var playedInThisCall = false;
 
-      function playOnceWhenReady(ctx) {
+      function confirmUnlockedAndPlay(ctx) {
+        soundEnabled = true;
+        userManuallyMuted = false;
+        updateSoundUI();
+
         if (playedInThisCall || !shouldPlay) return;
         playedInThisCall = true;
         scheduleThreeToneChime(ctx, null);
@@ -980,18 +1001,29 @@
 
       try {
         var ctx = getOrCreateAudioContext();
-        if (ctx) {
-          if (ctx.state === "running") {
-            playOnceWhenReady(ctx);
-          } else if (typeof ctx.resume === "function") {
-            ctx.resume().then(function() {
-              playOnceWhenReady(ctx);
-            }).catch(function() {
-              playOnceWhenReady(ctx);
-            });
-          } else {
-            playOnceWhenReady(ctx);
+        if (!ctx) {
+          if (!requireRunningState) {
+            soundEnabled = true;
+            userManuallyMuted = false;
+            updateSoundUI();
           }
+          return;
+        }
+
+        if (ctx.state === "running") {
+          confirmUnlockedAndPlay(ctx);
+        } else if (typeof ctx.resume === "function") {
+          ctx.resume().then(function() {
+            if (!requireRunningState || ctx.state === "running") {
+              confirmUnlockedAndPlay(ctx);
+            }
+          }).catch(function() {
+            if (!requireRunningState) {
+              confirmUnlockedAndPlay(ctx);
+            }
+          });
+        } else if (!requireRunningState) {
+          confirmUnlockedAndPlay(ctx);
         }
       } catch (e) {}
 
@@ -1006,7 +1038,7 @@
 
     function toggleKitchenSound() {
       if (!soundEnabled) {
-        unlockAudioCore(true);
+        unlockAudioCore(true, false);
       } else {
         soundEnabled = false;
         userManuallyMuted = true;
@@ -1017,7 +1049,8 @@
       }
     }
 
-    // ปลดล็อกเสียงและดังระฆังทันทีทั้งตอนกดหน้าจอและตอนปัดเลื่อนหน้าจอครั้งแรก
+    // ทำงานตอนปล่อยนิ้วจากการแตะหรือปัดเลื่อนหน้าจอ (touchend / pointerup / click / wheel)
+    // เช็กให้แน่ใจว่า iOS ปลดล็อก AudioContext เป็น "running" แล้วจริงๆ ถึงจะเปลี่ยนปุ่มเป็นเขียวและดัง 1 ครั้ง
     function handleFirstScreenGesture(ev) {
       if (soundEnabled || userManuallyMuted || isUnlockInProgress) {
         return;
@@ -1026,15 +1059,14 @@
         return;
       }
       isUnlockInProgress = true;
-      unlockAudioCore(true);
+      unlockAudioCore(true, true);
       setTimeout(function() {
         isUnlockInProgress = false;
-      }, 400);
+      }, 300);
     }
 
-    document.addEventListener("touchstart", handleFirstScreenGesture, { passive: true });
-    document.addEventListener("touchmove", handleFirstScreenGesture, { passive: true });
-    document.addEventListener("pointerdown", handleFirstScreenGesture, { passive: true });
+    document.addEventListener("touchend", handleFirstScreenGesture, { passive: true });
+    document.addEventListener("pointerup", handleFirstScreenGesture, { passive: true });
     document.addEventListener("wheel", handleFirstScreenGesture, { passive: true });
     document.addEventListener("click", handleFirstScreenGesture);
 
@@ -1254,7 +1286,7 @@
       }
       if (!targetOrder || targetOrder.status === "done") return;
 
-      if (!soundEnabled) unlockAudioCore(false);
+      if (!soundEnabled) unlockAudioCore(false, false);
       if (speakingOrderKey === orderKey && isSpeakingQueueActive) {
         stopSpeakingNow();
         return;
