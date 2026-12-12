@@ -147,7 +147,7 @@
       animation: spinOnce 0.55s ease;
     }
 
-    /* กล่องแถบปรับเสียงและแถบความเร็ว */
+    /* กล่องแถบปรับเสียง แถบความเร็ว และตั้งค่า Auto-Play */
     .settings-popover {
       display: none;
       width: 100%;
@@ -196,6 +196,80 @@
       accent-color: var(--accent-dark);
       height: 6px;
       cursor: pointer;
+    }
+
+    /* แถวสวิตช์ Auto-Play อ่านเมนูอัตโนมัติ */
+    .settings-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .toggle-text-col {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toggle-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .toggle-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .switch-pill {
+      position: relative;
+      display: inline-block;
+      width: 50px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .switch-pill input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .switch-slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #d1d1d6;
+      transition: 0.2s;
+      border-radius: 999px;
+    }
+
+    .switch-slider:before {
+      position: absolute;
+      content: "";
+      height: 22px;
+      width: 22px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.2s;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    .switch-pill input:checked + .switch-slider {
+      background-color: var(--accent-dark);
+    }
+
+    .switch-pill input:checked + .switch-slider:before {
+      transform: translateX(22px);
     }
 
     .settings-version-row {
@@ -748,7 +822,7 @@
         </button>
       </div>
 
-      <!-- แถบตั้งค่า: แถบเสียง, แถบความเร็ว และรหัสเวอร์ชัน -->
+      <!-- แถบตั้งค่า: แถบเสียง, แถบความเร็ว, Auto-Play และรหัสเวอร์ชัน -->
       <div id="settingsPanel" class="settings-popover">
         <div class="slider-group">
           <div class="slider-header">
@@ -766,9 +840,20 @@
           <input type="range" id="speedSlider" class="range-bar" min="0.6" max="1.5" step="0.1" value="1.0" oninput="onSpeedSliderInput(this.value)" onchange="previewVoiceSetting('ทดสอบความเร็วเสียง')">
         </div>
 
+        <div class="settings-toggle-row">
+          <div class="toggle-text-col">
+            <span class="toggle-title">อ่านรายการอัตโนมัติ (Auto-Play)</span>
+            <span class="toggle-desc">เตือน 3 ครั้งแล้วพูดชื่อโต๊ะและเมนูต่อทันที</span>
+          </div>
+          <label class="switch-pill" aria-label="เปิดปิดอ่านรายการอัตโนมัติ">
+            <input type="checkbox" id="autoPlayToggle" onchange="onAutoPlayToggleChange(this.checked)">
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+
         <div class="settings-version-row">
           <span>เวอร์ชันหน้าจอครัว</span>
-          <span id="appVersionBadge" class="version-code-badge">YT-1212-1021-X</span>
+          <span id="appVersionBadge" class="version-code-badge">YT-1212-1037-X</span>
         </div>
       </div>
     </div>
@@ -798,12 +883,12 @@
       return "YT-" + m + day + "-" + hh + mm + "-" + checkChar;
     }
 
-    // รหัสเวอร์ชันอัปเดตตามวัน-เดือน-เวลาของโค้ดชุดนี้ (2026-12-12 10:21 -> YT-1212-1021-F)
-    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 10, 21, 0));
+    // รหัสเวอร์ชันอัปเดตตามวัน-เดือน-เวลาของโค้ดชุดนี้ (2026-12-12 10:37 -> YT-1212-1037-V)
+    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 10, 37, 0));
     var FIREBASE_DB_URL = "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app";
 
-    // ตัวคูณขยายความดังเสียงระฆังซ่อนไว้ที่ 2.0 (แถบ 100% = ความดังจริง 200%)
-    var HIDDEN_CHIME_BOOST = 2.0;
+    // ตัวคูณขยายความดังเสียงระฆังซ่อนไว้ที่ 3.0 (แถบ 100% = ความดังจริง 300%)
+    var HIDDEN_CHIME_BOOST = 3.0;
 
     var allOrders = [];
     var currentFilter = "active";
@@ -818,28 +903,39 @@
     var speechQueue = [];
     var isSpeakingQueueActive = false;
 
+    // ตรวจจับการเปิดจอค้างไว้นาน หรือพับจอ/จอดับแล้วกลับมาเปิดใหม่
+    var lastUserInteractionAt = Date.now();
+    var hiddenSinceAt = 0;
+    var needsWakeRefreshAndChime = false;
+    var IDLE_WAKE_THRESHOLD_MS = 15 * 60 * 1000; // เปิดจอค้างไว้ 15 นาทีโดยไม่แตะ จะนับว่ารอปลุกใหม่
+    var HARD_RELOAD_SLEEP_MS = 30 * 60 * 1000;  // พับจอ/จอดับเกิน 30 นาที ให้รีโหลดหน้าเว็บใหม่
+
     // สถานะคิวเสียงเตือน 3 ครั้ง (ถ้าออเดอร์เข้าติดกันไม่เกิน 5 วินาที หรือระหว่างกำลังดัง จะรวมเป็น 3 ทีเดิมไม่เพิ่มรอบ)
     var chimeRemainingRepeats = 0;
     var chimeLoopTimer = null;
     var isChimePlayingNow = false;
     var lastChimeBatchStartedAt = 0;
+    var pendingAutoSpeakKeys = [];
 
     var activeHoldTimer = null;
     var activeHoldBtn = null;
     var activeHoldDefaultText = "";
 
-    // ค่าความดังเสียงที่แสดงบนแถบ (0.0 - 1.0 -> 0% - 100%) และความเร็วเสียงพูด (0.6 - 1.5)
+    // ค่าความดังเสียงที่แสดงบนแถบ (0.0 - 1.0 -> 0% - 100%), ความเร็ว (0.6 - 1.5) และ Auto-Play
     var speechVolume = Number(localStorage.getItem("yt_kitchen_volume") || "1");
     if (isNaN(speechVolume) || speechVolume < 0 || speechVolume > 1) speechVolume = 1;
 
     var speechRate = Number(localStorage.getItem("yt_kitchen_rate") || "1");
     if (isNaN(speechRate) || speechRate < 0.6 || speechRate > 1.5) speechRate = 1;
 
+    var autoPlayOrders = localStorage.getItem("yt_kitchen_autoplay") === "1";
+
     function initSettingsUI() {
       var volSlider = document.getElementById("volumeSlider");
       var volLabel = document.getElementById("volumeLabel");
       var spdSlider = document.getElementById("speedSlider");
       var spdLabel = document.getElementById("speedLabel");
+      var autoToggle = document.getElementById("autoPlayToggle");
       var verBadge = document.getElementById("appVersionBadge");
 
       var volPct = Math.round(speechVolume * 100);
@@ -849,6 +945,7 @@
       if (spdSlider) spdSlider.value = speechRate.toFixed(1);
       if (spdLabel) spdLabel.innerText = formatSpeedLabel(speechRate);
 
+      if (autoToggle) autoToggle.checked = autoPlayOrders;
       if (verBadge) verBadge.innerText = APP_VERSION;
     }
 
@@ -859,6 +956,16 @@
       return "เร็ว (" + r.toFixed(1) + "x)";
     }
 
+    function forceReloadPageNow() {
+      try {
+        var url = new URL(window.location.href);
+        url.searchParams.set("v", String(Date.now()));
+        window.location.replace(url.toString());
+      } catch (e) {
+        window.location.reload(true);
+      }
+    }
+
     // กดปุ่ม Refresh มุมขวาบนเพื่อรีโหลดหน้าเว็บทั้งหน้าพร้อมล้างแคชให้ได้โค้ดล่าสุดทันที
     function manualRefreshOrders() {
       var btn = document.getElementById("refreshCornerBtn");
@@ -867,15 +974,7 @@
         void btn.offsetWidth;
         btn.classList.add("is-spinning");
       }
-      setTimeout(function() {
-        try {
-          var url = new URL(window.location.href);
-          url.searchParams.set("v", String(Date.now()));
-          window.location.replace(url.toString());
-        } catch (e) {
-          window.location.reload(true);
-        }
-      }, 250);
+      setTimeout(forceReloadPageNow, 250);
     }
 
     function toggleSettingsPanel() {
@@ -901,8 +1000,16 @@
       if (spdLabel) spdLabel.innerText = formatSpeedLabel(speechRate);
     }
 
+    function onAutoPlayToggleChange(isChecked) {
+      autoPlayOrders = Boolean(isChecked);
+      localStorage.setItem("yt_kitchen_autoplay", autoPlayOrders ? "1" : "0");
+      if (!autoPlayOrders) {
+        pendingAutoSpeakKeys = [];
+      }
+    }
+
     function previewVoiceSetting(sampleText) {
-      if (!soundEnabled) unlockAudioCore(false);
+      if (!soundEnabled) unlockAudioCore(false, false);
       if (!("speechSynthesis" in window)) return;
       try {
         speechQueue = [];
@@ -918,7 +1025,7 @@
       } catch (e) {}
     }
 
-    // ==================== ระบบเสียงแจ้งเตือน & ปลดล็อกตอนแตะหรือปัดเลื่อนหน้าจอครั้งแรก ====================
+    // ==================== ระบบเสียงแจ้งเตือน & ปลดล็อกตอนแตะหรือปัดเลื่อนหน้าจอ ====================
     function getOrCreateAudioContext() {
       var AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return null;
@@ -935,7 +1042,7 @@
       }
 
       var now = ctx.currentTime + 0.03;
-      // คูณความดังจริงเป็น 2 เท่า (200%) ผ่าน GainNode + Compressor กันเสียงแตก
+      // คูณความดังจริงเป็น 3 เท่า (300%) ผ่าน GainNode + Compressor คุมไม่ให้ลำโพงแตก
       var effectiveGainScale = speechVolume * HIDDEN_CHIME_BOOST;
 
       var masterGain = ctx.createGain();
@@ -943,11 +1050,11 @@
 
       if (typeof ctx.createDynamicsCompressor === "function") {
         var compressor = ctx.createDynamicsCompressor();
-        compressor.threshold.setValueAtTime(-10, now);
-        compressor.knee.setValueAtTime(12, now);
-        compressor.ratio.setValueAtTime(4, now);
-        compressor.attack.setValueAtTime(0.003, now);
-        compressor.release.setValueAtTime(0.15, now);
+        compressor.threshold.setValueAtTime(-12, now);
+        compressor.knee.setValueAtTime(10, now);
+        compressor.ratio.setValueAtTime(6, now);
+        compressor.attack.setValueAtTime(0.002, now);
+        compressor.release.setValueAtTime(0.14, now);
         masterGain.connect(compressor);
         compressor.connect(ctx.destination);
       } else {
@@ -955,9 +1062,9 @@
       }
 
       var notes = [
-        { freq: 659.25, start: 0.00, dur: 0.42, vol: 0.42 },
-        { freq: 830.61, start: 0.15, dur: 0.50, vol: 0.45 },
-        { freq: 987.77, start: 0.30, dur: 0.80, vol: 0.50 }
+        { freq: 659.25, start: 0.00, dur: 0.42, vol: 0.46 },
+        { freq: 830.61, start: 0.15, dur: 0.50, vol: 0.50 },
+        { freq: 987.77, start: 0.30, dur: 0.80, vol: 0.55 }
       ];
 
       for (var i = 0; i < notes.length; i++) {
@@ -1049,9 +1156,49 @@
       }
     }
 
-    // ทำงานตอนปล่อยนิ้วจากการแตะหรือปัดเลื่อนหน้าจอ (touchend / pointerup / click / wheel)
-    // เช็กให้แน่ใจว่า iOS ปลดล็อก AudioContext เป็น "running" แล้วจริงๆ ถึงจะเปลี่ยนปุ่มเป็นเขียวและดัง 1 ครั้ง
-    function handleFirstScreenGesture(ev) {
+    // ติดตามการพับจอ / จอดับ / กลับมาเปิดหน้าจอใหม่
+    document.addEventListener("visibilitychange", function() {
+      if (document.hidden) {
+        hiddenSinceAt = Date.now();
+      } else {
+        var sleptMs = hiddenSinceAt > 0 ? (Date.now() - hiddenSinceAt) : 0;
+        hiddenSinceAt = 0;
+        if (sleptMs >= HARD_RELOAD_SLEEP_MS) {
+          forceReloadPageNow();
+          return;
+        }
+        needsWakeRefreshAndChime = true;
+        fetchOrdersFromFirebase();
+      }
+    });
+
+    window.addEventListener("pageshow", function(ev) {
+      if (ev && ev.persisted) {
+        needsWakeRefreshAndChime = true;
+        fetchOrdersFromFirebase();
+      }
+    });
+
+    // ทำงานตอนแตะหรือปัดเลื่อนหน้าจอ (ทั้งตอนเปิดครั้งแรก และตอนเปิดจอค้างไว้นาน/จอดับแล้วกลับมาแตะ)
+    function handleScreenGesture(ev) {
+      var nowMs = Date.now();
+      var wasIdleLongTime = (nowMs - lastUserInteractionAt) >= IDLE_WAKE_THRESHOLD_MS;
+      lastUserInteractionAt = nowMs;
+
+      // กรณีเปิดจอค้างไว้นาน หรือเพิ่งปลุกจอจากพับ/ดับ แล้วกลับมาแตะหน้าจอ
+      if (needsWakeRefreshAndChime || wasIdleLongTime) {
+        needsWakeRefreshAndChime = false;
+        fetchOrdersFromFirebase();
+        if (!userManuallyMuted && !isUnlockInProgress) {
+          isUnlockInProgress = true;
+          unlockAudioCore(true, true);
+          setTimeout(function() {
+            isUnlockInProgress = false;
+          }, 350);
+        }
+        return;
+      }
+
       if (soundEnabled || userManuallyMuted || isUnlockInProgress) {
         return;
       }
@@ -1065,13 +1212,14 @@
       }, 300);
     }
 
-    document.addEventListener("touchend", handleFirstScreenGesture, { passive: true });
-    document.addEventListener("pointerup", handleFirstScreenGesture, { passive: true });
-    document.addEventListener("wheel", handleFirstScreenGesture, { passive: true });
-    document.addEventListener("click", handleFirstScreenGesture);
+    document.addEventListener("touchend", handleScreenGesture, { passive: true });
+    document.addEventListener("pointerup", handleScreenGesture, { passive: true });
+    document.addEventListener("wheel", handleScreenGesture, { passive: true });
+    document.addEventListener("click", handleScreenGesture);
 
     function stopSpeakingNow() {
       speechQueue = [];
+      pendingAutoSpeakKeys = [];
       isSpeakingQueueActive = false;
       try {
         if ("speechSynthesis" in window) {
@@ -1131,6 +1279,18 @@
       }
     }
 
+    function flushPendingAutoSpeakOrders() {
+      if (!soundEnabled || !autoPlayOrders || pendingAutoSpeakKeys.length === 0) {
+        pendingAutoSpeakKeys = [];
+        return;
+      }
+      var keysToSpeak = pendingAutoSpeakKeys.slice();
+      pendingAutoSpeakKeys = [];
+      for (var i = 0; i < keysToSpeak.length; i++) {
+        enqueueOrderSpeech(keysToSpeak[i], true);
+      }
+    }
+
     function advanceChimeQueue() {
       if (!soundEnabled) {
         stopChimeQueueNow();
@@ -1139,6 +1299,7 @@
       if (chimeRemainingRepeats <= 0) {
         isChimePlayingNow = false;
         chimeLoopTimer = null;
+        flushPendingAutoSpeakOrders();
         return;
       }
 
@@ -1149,6 +1310,7 @@
         if (!soundEnabled || chimeRemainingRepeats <= 0) {
           isChimePlayingNow = false;
           chimeLoopTimer = null;
+          flushPendingAutoSpeakOrders();
           return;
         }
         // เว้นระยะห่างระหว่างรอบเสียงเตือน 3 ครั้งให้ชัดเจน
@@ -1159,8 +1321,15 @@
     }
 
     // ถ้าออเดอร์เข้ามาติดกันไม่เกิน 5 วินาที หรือเสียง 3 ทียังดังไม่จบ ให้ใช้รอบ 3 ทีเดิมจบเลยไม่เพิ่มรอบใหม่
-    function triggerIncomingOrderChime() {
+    function triggerIncomingOrderChime(newOrderKeys) {
       if (!soundEnabled) return;
+      if (autoPlayOrders && Array.isArray(newOrderKeys) && newOrderKeys.length > 0) {
+        for (var i = 0; i < newOrderKeys.length; i++) {
+          if (pendingAutoSpeakKeys.indexOf(newOrderKeys[i]) === -1) {
+            pendingAutoSpeakKeys.push(newOrderKeys[i]);
+          }
+        }
+      }
       var nowMs = Date.now();
       if (isChimePlayingNow || (nowMs - lastChimeBatchStartedAt) <= 5000) {
         return;
@@ -1184,8 +1353,8 @@
       return item.unitWord || "รายการ";
     }
 
-    // ==================== ระบบคิวอ่านเสียงออเดอร์ (กดปุ่มลำโพงที่การ์ดเอง) ====================
-    function buildOrderSpeechText(targetOrder) {
+    // ==================== ระบบคิวอ่านเสียงออเดอร์ ====================
+    function buildOrderSpeechText(targetOrder, isAutoIncoming) {
       if (!targetOrder || targetOrder.status === "done") return "";
 
       var itemsList = Array.isArray(targetOrder.items) ? targetOrder.items : [];
@@ -1207,7 +1376,11 @@
 
       if (remainingLines.length === 0) return "";
 
-      var parts = [targetOrder.customer || "ไม่ระบุโต๊ะ"];
+      var parts = [];
+      if (isAutoIncoming) {
+        parts.push("ออเดอร์ใหม่");
+      }
+      parts.push(targetOrder.customer || "ไม่ระบุโต๊ะ");
       parts = parts.concat(remainingLines);
 
       return parts.join(" , ");
@@ -1235,7 +1408,7 @@
         return;
       }
 
-      var fullText = buildOrderSpeechText(targetOrder);
+      var fullText = buildOrderSpeechText(targetOrder, Boolean(job.isAutoIncoming));
       if (!fullText) {
         processNextSpeechQueue();
         return;
@@ -1274,6 +1447,14 @@
       }
     }
 
+    function enqueueOrderSpeech(orderKey, isAutoIncoming) {
+      if (!("speechSynthesis" in window)) return;
+      speechQueue.push({ orderKey: orderKey, isAutoIncoming: Boolean(isAutoIncoming) });
+      if (!isSpeakingQueueActive) {
+        processNextSpeechQueue();
+      }
+    }
+
     function speakOrderDetails(orderKey) {
       if (!("speechSynthesis" in window)) return;
 
@@ -1291,7 +1472,7 @@
         stopSpeakingNow();
         return;
       }
-      speechQueue = [{ orderKey: orderKey }];
+      speechQueue = [{ orderKey: orderKey, isAutoIncoming: false }];
       window.speechSynthesis.cancel();
       processNextSpeechQueue();
     }
@@ -1382,7 +1563,7 @@
         .then(function(data) {
           var today = getTodayDateKey();
           var list = [];
-          var hasNewIncomingOrder = false;
+          var newlyArrivedOrders = [];
 
           if (data && typeof data === "object") {
             var keys = Object.keys(data);
@@ -1400,7 +1581,7 @@
                 knownBatchIds[k] = true;
                 if (!isFirstLoad && ord._dateKey === today && ord.status !== "done") {
                   ord._isJustArrived = true;
-                  hasNewIncomingOrder = true;
+                  newlyArrivedOrders.push(ord);
                 }
               }
             }
@@ -1423,8 +1604,15 @@
 
           renderOrders();
 
-          if (hasNewIncomingOrder && soundEnabled) {
-            triggerIncomingOrderChime();
+          if (newlyArrivedOrders.length > 0 && soundEnabled) {
+            newlyArrivedOrders.sort(function(a, b) {
+              return (a.createdAt || 0) - (b.createdAt || 0);
+            });
+            var newKeys = [];
+            for (var n = 0; n < newlyArrivedOrders.length; n++) {
+              newKeys.push(newlyArrivedOrders[n]._key);
+            }
+            triggerIncomingOrderChime(newKeys);
           }
         })
         .catch(function() {});
