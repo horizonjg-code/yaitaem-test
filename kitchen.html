@@ -773,7 +773,8 @@
     var speakingOrderKey = null;
     var speechQueue = [];
     var isSpeakingQueueActive = false;
-    var cachedThaiVoice = null;
+    var activeAudioEl = null;
+    var speechSessionToken = 0;
 
     var activeHoldTimer = null;
     var activeHoldBtn = null;
@@ -785,50 +786,6 @@
 
     var speechRate = Number(localStorage.getItem("yt_kitchen_rate") || "1");
     if (isNaN(speechRate) || speechRate < 0.6 || speechRate > 1.5) speechRate = 1;
-
-    function pickBestThaiVoice() {
-      if (!("speechSynthesis" in window)) return null;
-      var voices = window.speechSynthesis.getVoices() || [];
-      var thaiVoices = voices.filter(function(v) {
-        return v && typeof v.lang === "string" && v.lang.toLowerCase().indexOf("th") === 0;
-      });
-      if (thaiVoices.length === 0) return cachedThaiVoice;
-
-      var priorityPatterns = [
-        /premium/i,
-        /enhanced/i,
-        /คุณภาพสูง/,
-        /พรีเมียม/,
-        /natural/i,
-        /neural/i
-      ];
-
-      for (var p = 0; p < priorityPatterns.length; p++) {
-        for (var i = 0; i < thaiVoices.length; i++) {
-          if (priorityPatterns[p].test(thaiVoices[i].name || "")) {
-            cachedThaiVoice = thaiVoices[i];
-            return cachedThaiVoice;
-          }
-        }
-      }
-
-      cachedThaiVoice = thaiVoices[0];
-      return cachedThaiVoice;
-    }
-
-    function applyBestThaiVoice(utter) {
-      if (!utter) return;
-      var selectedVoice = pickBestThaiVoice();
-      if (selectedVoice) {
-        utter.voice = selectedVoice;
-      }
-    }
-
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.onvoiceschanged = function() {
-        pickBestThaiVoice();
-      };
-    }
 
     function initSettingsUI() {
       var volSlider = document.getElementById("volumeSlider");
@@ -875,6 +832,9 @@
       localStorage.setItem("yt_kitchen_volume", String(speechVolume));
       var volLabel = document.getElementById("volumeLabel");
       if (volLabel) volLabel.innerText = pct + "%";
+      if (activeAudioEl) {
+        activeAudioEl.volume = speechVolume;
+      }
     }
 
     function onSpeedSliderInput(val) {
@@ -882,24 +842,187 @@
       localStorage.setItem("yt_kitchen_rate", String(speechRate));
       var spdLabel = document.getElementById("speedLabel");
       if (spdLabel) spdLabel.innerText = formatSpeedLabel(speechRate);
+      if (activeAudioEl) {
+        activeAudioEl.playbackRate = speechRate;
+      }
+    }
+
+    // ==================== ตัวเล่นเสียงกลางแบบเดียวกันทั้ง iOS และ Android ====================
+    function splitTextIntoChunks(text, maxLen) {
+      var clean = String(text || "").trim();
+      if (!clean) return [];
+      var limit = maxLen || 140;
+      var chunks = [];
+      var segments = clean.split(/\s*,\s*/);
+      var current = "";
+
+      for (var i = 0; i < segments.length; i++) {
+        var seg = segments[i].trim();
+        if (!seg) continue;
+
+        if (seg.length > limit) {
+          if (current) {
+            chunks.push(current);
+            current = "";
+          }
+          var words = seg.split(/\s+/);
+          var sub = "";
+          for (var w = 0; w < words.length; w++) {
+            var candidate = sub ? (sub + " " + words[w]) : words[w];
+            if (candidate.length > limit && sub) {
+              chunks.push(sub);
+              sub = words[w];
+            } else {
+              sub = candidate;
+            }
+          }
+          if (sub) chunks.push(sub);
+          continue;
+        }
+
+        var nextCombined = current ? (current + ", " + seg) : seg;
+        if (nextCombined.length > limit && current) {
+          chunks.push(current);
+          current = seg;
+        } else {
+          current = nextCombined;
+        }
+      }
+
+      if (current) chunks.push(current);
+      return chunks;
+    }
+
+    function buildSharedTtsUrl(chunkText) {
+      return "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=th&q=" + encodeURIComponent(chunkText);
+    }
+
+    function fallbackLocalSpeechChunk(chunkText, token, onDone) {
+      if (token !== speechSessionToken || !("speechSynthesis" in window)) {
+        if (typeof onDone === "function") onDone();
+        return;
+      }
+      try {
+        var utter = new SpeechSynthesisUtterance(chunkText);
+        utter.lang = "th-TH";
+        utter.volume = speechVolume;
+        utter.rate = speechRate;
+
+        var finished = false;
+        var finishOnce = function() {
+          if (finished) return;
+          finished = true;
+          clearTimeout(guard);
+          if (typeof onDone === "function") onDone();
+        };
+
+        var guard = setTimeout(finishOnce, Math.max(3500, chunkText.length * 140));
+        utter.onend = finishOnce;
+        utter.onerror = finishOnce;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        if (typeof onDone === "function") onDone();
+      }
+    }
+
+    function playSharedThaiChunks(text, token, onAllFinished) {
+      var chunks = splitTextIntoChunks(text, 140);
+      if (chunks.length === 0 || token !== speechSessionToken) {
+        if (typeof onAllFinished === "function") onAllFinished();
+        return;
+      }
+
+      var idx = 0;
+
+      function playNextChunk() {
+        if (token !== speechSessionToken) return;
+        if (idx >= chunks.length) {
+          activeAudioEl = null;
+          if (typeof onAllFinished === "function") onAllFinished();
+          return;
+        }
+
+        var currentChunk = chunks[idx];
+        idx += 1;
+
+        var settled = false;
+        var stepNext = function() {
+          if (settled) return;
+          settled = true;
+          clearTimeout(loadGuard);
+          playNextChunk();
+        };
+
+        var loadGuard = setTimeout(function() {
+          if (!settled) {
+            settled = true;
+            fallbackLocalSpeechChunk(currentChunk, token, playNextChunk);
+          }
+        }, 3500);
+
+        try {
+          if (activeAudioEl) {
+            activeAudioEl.pause();
+            activeAudioEl.src = "";
+          }
+
+          var audio = new Audio(buildSharedTtsUrl(currentChunk));
+          audio.preload = "auto";
+          audio.volume = speechVolume;
+          audio.playbackRate = speechRate;
+          activeAudioEl = audio;
+
+          audio.onended = function() {
+            stepNext();
+          };
+
+          audio.onerror = function() {
+            if (settled) return;
+            settled = true;
+            clearTimeout(loadGuard);
+            fallbackLocalSpeechChunk(currentChunk, token, playNextChunk);
+          };
+
+          var playPromise = audio.play();
+          if (playPromise && typeof playPromise.then === "function") {
+            playPromise.catch(function() {
+              if (settled) return;
+              settled = true;
+              clearTimeout(loadGuard);
+              fallbackLocalSpeechChunk(currentChunk, token, playNextChunk);
+            });
+          }
+        } catch (e) {
+          if (!settled) {
+            settled = true;
+            clearTimeout(loadGuard);
+            fallbackLocalSpeechChunk(currentChunk, token, playNextChunk);
+          }
+        }
+      }
+
+      playNextChunk();
     }
 
     function previewVoiceSetting(sampleText) {
       if (!soundEnabled) unlockAudioCore(false);
-      if (!("speechSynthesis" in window)) return;
-      try {
-        speechQueue = [];
-        isSpeakingQueueActive = false;
-        window.speechSynthesis.cancel();
-        speakingOrderKey = null;
+      speechSessionToken += 1;
+      var token = speechSessionToken;
+      speechQueue = [];
+      isSpeakingQueueActive = false;
+      speakingOrderKey = null;
 
-        var utter = new SpeechSynthesisUtterance(sampleText);
-        utter.lang = "th-TH";
-        applyBestThaiVoice(utter);
-        utter.volume = speechVolume;
-        utter.rate = speechRate;
-        window.speechSynthesis.speak(utter);
+      if (activeAudioEl) {
+        try { activeAudioEl.pause(); } catch (e) {}
+        activeAudioEl = null;
+      }
+      try {
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+        }
       } catch (e) {}
+
+      playSharedThaiChunks(sampleText, token, null);
     }
 
     // ==================== ระบบเสียงแจ้งเตือน & ปลดล็อกออโต้ ====================
@@ -931,8 +1054,18 @@
       } catch (e) {}
 
       try {
+        if (!activeAudioEl) {
+          var silentAudio = new Audio();
+          silentAudio.volume = 0;
+          var p = silentAudio.play();
+          if (p && typeof p.catch === "function") {
+            p.catch(function() {});
+          }
+        }
+      } catch (e) {}
+
+      try {
         if ("speechSynthesis" in window) {
-          pickBestThaiVoice();
           var dummyUtter = new SpeechSynthesisUtterance(" ");
           dummyUtter.volume = 0;
           window.speechSynthesis.speak(dummyUtter);
@@ -968,8 +1101,16 @@
     document.addEventListener("touchstart", handleFirstScreenInteraction, { passive: true });
 
     function stopSpeakingNow() {
+      speechSessionToken += 1;
       speechQueue = [];
       isSpeakingQueueActive = false;
+      if (activeAudioEl) {
+        try {
+          activeAudioEl.pause();
+          activeAudioEl.currentTime = 0;
+        } catch (e) {}
+        activeAudioEl = null;
+      }
       try {
         if ("speechSynthesis" in window) {
           window.speechSynthesis.cancel();
@@ -1122,39 +1263,14 @@
       speakingOrderKey = job.orderKey;
       renderOrders();
 
-      try {
-        if (window.speechSynthesis.paused) {
-          window.speechSynthesis.resume();
-        }
-
-        var utter = new SpeechSynthesisUtterance(fullText);
-        utter.lang = "th-TH";
-        applyBestThaiVoice(utter);
-        utter.volume = speechVolume;
-        utter.rate = speechRate;
-
-        var safetyTimeout = setTimeout(function() {
-          processNextSpeechQueue();
-        }, Math.max(4000, fullText.length * 140));
-
-        utter.onend = function() {
-          clearTimeout(safetyTimeout);
-          processNextSpeechQueue();
-        };
-        utter.onerror = function() {
-          clearTimeout(safetyTimeout);
-          processNextSpeechQueue();
-        };
-
-        window.speechSynthesis.speak(utter);
-      } catch (e) {
+      var token = speechSessionToken;
+      playSharedThaiChunks(fullText, token, function() {
+        if (token !== speechSessionToken) return;
         processNextSpeechQueue();
-      }
+      });
     }
 
     function speakOrderDetails(orderKey, isAutoIncoming) {
-      if (!("speechSynthesis" in window)) return;
-
       var targetOrder = null;
       for (var i = 0; i < allOrders.length; i++) {
         if (allOrders[i]._key === orderKey) {
@@ -1170,8 +1286,18 @@
           stopSpeakingNow();
           return;
         }
+        speechSessionToken += 1;
+        if (activeAudioEl) {
+          try { activeAudioEl.pause(); } catch (e) {}
+          activeAudioEl = null;
+        }
+        try {
+          if ("speechSynthesis" in window) {
+            window.speechSynthesis.cancel();
+          }
+        } catch (e) {}
+
         speechQueue = [{ orderKey: orderKey, isAutoIncoming: false }];
-        window.speechSynthesis.cancel();
         processNextSpeechQueue();
         return;
       }
