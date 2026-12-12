@@ -160,42 +160,112 @@
       animation: spinOnce 0.55s ease;
     }
 
-    /* กล่องแถบปรับเสียง แถบความเร็ว เปิดจอค้าง และ Auto-Play */
-    .settings-popover {
+    /* หน้าต่างป๊อปอัปตั้งค่า (Modal Overlay แบบมีปุ่มปิดมุมขวา) */
+    .settings-modal-backdrop {
       display: none;
-      width: 100%;
-      max-width: 440px;
-      background: var(--surface-alt);
-      border: 1.5px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 14px 16px;
-      margin-top: 2px;
-      text-align: left;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(0, 0, 0, 0.36);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
     }
 
-    .settings-popover.is-visible {
+    .settings-modal-backdrop.is-visible {
+      display: flex;
+      animation: fadeBackdrop 0.18s ease;
+    }
+
+    @keyframes fadeBackdrop {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .settings-modal-card {
+      width: 100%;
+      max-width: 440px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #f5f5f7;
+      border-radius: 26px;
+      padding: 20px 18px 22px 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
+      text-align: left;
+      animation: popModalCard 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    @keyframes popModalCard {
+      from { opacity: 0; transform: scale(0.95) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .settings-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 2px 4px 6px 4px;
+    }
+
+    .settings-modal-title {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+
+    .btn-close-modal {
+      background: #e5e5ea;
+      border: none;
+      border-radius: 999px;
+      padding: 7px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+
+    .btn-close-modal:active {
+      transform: scale(0.94);
+      background: #d1d1d6;
+    }
+
+    .settings-section-box {
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
     }
 
     .slider-group {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 7px;
     }
 
     .slider-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 14.5px;
+      font-size: 15px;
       font-weight: 700;
       color: var(--text-primary);
     }
 
     .slider-val-badge {
-      background: var(--surface);
+      background: var(--surface-alt);
       border: 1px solid var(--border);
       padding: 2px 10px;
       border-radius: 999px;
@@ -220,10 +290,10 @@
     }
 
     .btn-awake-opt {
-      background: var(--surface);
+      background: var(--surface-alt);
       border: 1.5px solid var(--border);
       border-radius: 999px;
-      padding: 6px 4px;
+      padding: 7px 4px;
       font-size: 13px;
       font-weight: 700;
       color: var(--text-primary);
@@ -249,8 +319,6 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
     }
 
     .toggle-text-col {
@@ -260,13 +328,13 @@
     }
 
     .toggle-title {
-      font-size: 14.5px;
+      font-size: 15px;
       font-weight: 700;
       color: var(--text-primary);
     }
 
     .toggle-desc {
-      font-size: 12px;
+      font-size: 12.5px;
       color: var(--text-secondary);
     }
 
@@ -318,21 +386,16 @@
     }
 
     /* ปุ่มล้างประวัติออเดอร์ที่ทำเสร็จแล้วในจอครัว (กดค้าง 5 วิ) */
-    .settings-clear-row {
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-    }
-
     .btn-clear-done {
       position: relative;
       overflow: hidden;
       width: 100%;
-      padding: 11px 14px;
-      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      border-radius: 12px;
       border: 1.5px solid #ffccc7;
       background: #fff2f0;
       color: #cf1322;
-      font-size: 14px;
+      font-size: 14.5px;
       font-weight: 700;
       cursor: pointer;
       font-family: inherit;
@@ -379,8 +442,6 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
       font-size: 13.5px;
       font-weight: 600;
       color: var(--text-secondary);
@@ -391,7 +452,7 @@
       font-size: 12.5px;
       font-weight: 700;
       color: var(--text-primary);
-      background: var(--surface);
+      background: var(--surface-alt);
       border: 1px solid var(--border);
       padding: 2px 9px;
       border-radius: 999px;
@@ -1011,7 +1072,7 @@
           </svg>
         </button>
 
-        <button type="button" id="settingsCornerBtn" class="btn-icon-plain" onclick="toggleSettingsPanel()" title="ตั้งค่า" aria-label="ตั้งค่า">
+        <button type="button" id="settingsCornerBtn" class="btn-icon-plain" onclick="openSettingsModal()" title="ตั้งค่า" aria-label="ตั้งค่า">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
@@ -1034,67 +1095,6 @@
       </div>
 
       <div id="pushGuideBanner" class="push-guide-banner"></div>
-
-      <!-- แถบตั้งค่า: เสียง, ความเร็ว, เปิดจอค้าง, Auto-Play, ล้างรายการเสร็จแล้ว (กดค้าง 5 วิ) และรหัสเวอร์ชัน -->
-      <div id="settingsPanel" class="settings-popover">
-        <div class="slider-group">
-          <div class="slider-header">
-            <span>เสียง</span>
-            <span id="volumeLabel" class="slider-val-badge">100%</span>
-          </div>
-          <input type="range" id="volumeSlider" class="range-bar" min="30" max="100" step="10" value="100" oninput="onVolumeSliderInput(this.value)" onchange="previewChimeSetting()">
-        </div>
-
-        <div class="slider-group">
-          <div class="slider-header">
-            <span>ความเร็ว</span>
-            <span id="speedLabel" class="slider-val-badge">ปกติ (1.0x)</span>
-          </div>
-          <input type="range" id="speedSlider" class="range-bar" min="0.6" max="1.5" step="0.1" value="1.0" oninput="onSpeedSliderInput(this.value)" onchange="previewVoiceSetting('ทดสอบความเร็วเสียง')">
-        </div>
-
-        <div class="slider-group" style="padding-top: 10px; border-top: 1px solid var(--border);">
-          <div class="slider-header">
-            <span>เปิดจอค้างไว้</span>
-            <span id="keepAwakeLabel" class="slider-val-badge">ปิด</span>
-          </div>
-          <div class="awake-options-row" id="keepAwakeOptions">
-            <button type="button" class="btn-awake-opt is-selected" data-mins="0" onclick="setKeepAwakeMinutes(0)">ปิด</button>
-            <button type="button" class="btn-awake-opt" data-mins="3" onclick="setKeepAwakeMinutes(3)">3 นาที</button>
-            <button type="button" class="btn-awake-opt" data-mins="5" onclick="setKeepAwakeMinutes(5)">5 นาที</button>
-            <button type="button" class="btn-awake-opt" data-mins="10" onclick="setKeepAwakeMinutes(10)">10 นาที</button>
-          </div>
-        </div>
-
-        <div class="settings-toggle-row">
-          <div class="toggle-text-col">
-            <span class="toggle-title">อ่านรายการอัตโนมัติ (Auto-Play)</span>
-            <span class="toggle-desc">เตือน 3 ครั้งแล้วพูดชื่อโต๊ะและเมนูต่อทันที</span>
-          </div>
-          <label class="switch-pill" aria-label="เปิดปิดอ่านรายการอัตโนมัติ">
-            <input type="checkbox" id="autoPlayToggle" onchange="onAutoPlayToggleChange(this.checked)">
-            <span class="switch-slider"></span>
-          </label>
-        </div>
-
-        <div class="settings-clear-row">
-          <button type="button" id="clearDoneOrdersBtn" class="btn-clear-done"
-            onpointerdown="startClearDoneHold(this)"
-            onpointerup="cancelClearDoneHold(false)"
-            onpointerleave="cancelClearDoneHold(false)"
-            onpointercancel="cancelClearDoneHold(false)"
-            oncontextmenu="return false;"
-            disabled>
-            <span class="clear-hold-fill"></span>
-            <span class="clear-btn-label">🗑️ ล้างรายการที่ทำเสร็จแล้ว</span>
-          </button>
-        </div>
-
-        <div class="settings-version-row">
-          <span>เวอร์ชันหน้าจอครัว</span>
-          <span id="appVersionBadge" class="version-code-badge">YT-1212-1740-S</span>
-        </div>
-      </div>
     </div>
 
     <!-- ตัวกรอง 2 หัวข้อ: กำลังทำ / ทำเสร็จแล้ว -->
@@ -1111,6 +1111,78 @@
     </div>
   </div>
 
+  <!-- หน้าต่างตั้งค่าจอครัว (Modal Overlay พร้อมปุ่มปิดมุมขวา) -->
+  <div id="settingsModalBackdrop" class="settings-modal-backdrop" onclick="onSettingsBackdropClick(event)">
+    <div class="settings-modal-card" onclick="event.stopPropagation()">
+      <div class="settings-modal-header">
+        <h2 class="settings-modal-title">ตั้งค่าจอครัว</h2>
+        <button type="button" class="btn-close-modal" onclick="closeSettingsModal()">ปิด</button>
+      </div>
+
+      <div class="settings-section-box">
+        <div class="slider-group">
+          <div class="slider-header">
+            <span>เสียง</span>
+            <span id="volumeLabel" class="slider-val-badge">100%</span>
+          </div>
+          <input type="range" id="volumeSlider" class="range-bar" min="30" max="100" step="10" value="100" oninput="onVolumeSliderInput(this.value)" onchange="previewChimeSetting()">
+        </div>
+
+        <div class="slider-group" style="padding-top: 10px; border-top: 1px solid var(--border);">
+          <div class="slider-header">
+            <span>ความเร็วเสียงอ่าน</span>
+            <span id="speedLabel" class="slider-val-badge">ปกติ (1.0x)</span>
+          </div>
+          <input type="range" id="speedSlider" class="range-bar" min="0.6" max="1.5" step="0.1" value="1.0" oninput="onSpeedSliderInput(this.value)" onchange="previewVoiceSetting('ทดสอบความเร็วเสียง')">
+        </div>
+      </div>
+
+      <div class="settings-section-box">
+        <div class="slider-group">
+          <div class="slider-header">
+            <span>เปิดจอค้างไว้</span>
+            <span id="keepAwakeLabel" class="slider-val-badge">ปิด</span>
+          </div>
+          <div class="awake-options-row" id="keepAwakeOptions">
+            <button type="button" class="btn-awake-opt is-selected" data-mins="0" onclick="setKeepAwakeMinutes(0)">ปิด</button>
+            <button type="button" class="btn-awake-opt" data-mins="3" onclick="setKeepAwakeMinutes(3)">3 นาที</button>
+            <button type="button" class="btn-awake-opt" data-mins="5" onclick="setKeepAwakeMinutes(5)">5 นาที</button>
+            <button type="button" class="btn-awake-opt" data-mins="10" onclick="setKeepAwakeMinutes(10)">10 นาที</button>
+          </div>
+        </div>
+
+        <div class="settings-toggle-row" style="padding-top: 10px; border-top: 1px solid var(--border);">
+          <div class="toggle-text-col">
+            <span class="toggle-title">อ่านรายการอัตโนมัติ (Auto-Play)</span>
+            <span class="toggle-desc">เตือน 3 ครั้งแล้วพูดชื่อโต๊ะและเมนูต่อทันที</span>
+          </div>
+          <label class="switch-pill" aria-label="เปิดปิดอ่านรายการอัตโนมัติ">
+            <input type="checkbox" id="autoPlayToggle" onchange="onAutoPlayToggleChange(this.checked)">
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="settings-section-box">
+        <button type="button" id="clearDoneOrdersBtn" class="btn-clear-done"
+          onpointerdown="startClearDoneHold(this)"
+          onpointerup="cancelClearDoneHold(false)"
+          onpointerleave="cancelClearDoneHold(false)"
+          onpointercancel="cancelClearDoneHold(false)"
+          oncontextmenu="return false;"
+          disabled>
+          <span class="clear-hold-fill"></span>
+          <span class="clear-btn-label">🗑️ ล้างรายการที่ทำเสร็จแล้ว</span>
+        </button>
+
+        <div class="settings-version-row" style="padding-top: 8px; border-top: 1px solid var(--border);">
+          <span>เวอร์ชันหน้าจอครัว</span>
+          <span id="appVersionBadge" class="version-code-badge">YT-1212-1752-E</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     function buildVersionCodeFromDate(d) {
       var dateObj = d instanceof Date ? d : new Date();
@@ -1122,7 +1194,7 @@
       return "YT-" + m + day + "-" + hh + mm + "-" + checkChar;
     }
 
-    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 17, 40, 0));
+    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 17, 52, 0));
     var FIREBASE_DB_URL = "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app";
     var FIREBASE_APP_CONFIG = {
       apiKey: "AIzaSyChKUrLj3VWLGnJpX2FhmDAbdwTHIUyHSM",
@@ -1161,6 +1233,7 @@
     var soundEnabled = false;
     var userManuallyMuted = false;
     var isUnlockInProgress = false;
+    var hasPlayedStartupJingle = false;
     var audioCtx = null;
     var speakingOrderKey = null;
     var speechQueue = [];
@@ -1344,7 +1417,6 @@
       }).catch(function() {});
     }
 
-    // เมื่อเปิดหน้าจอครัวค้างไว้ ไม่ให้แสดงแบนเนอร์ Push ซ้อนทับเสียงพูดของแอป
     if (firebaseMessagingInstance) {
       firebaseMessagingInstance.onMessage(function() {
         syncForegroundStateToServiceWorker();
@@ -1550,14 +1622,27 @@
       setTimeout(forceReloadPageNow, 250);
     }
 
-    function toggleSettingsPanel() {
-      var panel = document.getElementById("settingsPanel");
+    // เปิด-ปิดหน้าต่างตั้งค่า (Modal)
+    function openSettingsModal() {
+      var backdrop = document.getElementById("settingsModalBackdrop");
       var btn = document.getElementById("settingsCornerBtn");
-      if (!panel || !btn) return;
-      var isOpen = panel.classList.toggle("is-visible");
-      btn.classList.toggle("is-open", isOpen);
-      if (isOpen) {
-        updateClearDoneButtonState();
+      if (!backdrop) return;
+      backdrop.classList.add("is-visible");
+      if (btn) btn.classList.add("is-open");
+      updateClearDoneButtonState();
+    }
+
+    function closeSettingsModal() {
+      var backdrop = document.getElementById("settingsModalBackdrop");
+      var btn = document.getElementById("settingsCornerBtn");
+      cancelClearDoneHold(false);
+      if (backdrop) backdrop.classList.remove("is-visible");
+      if (btn) btn.classList.remove("is-open");
+    }
+
+    function onSettingsBackdropClick(ev) {
+      if (ev && ev.target && ev.target.id === "settingsModalBackdrop") {
+        closeSettingsModal();
       }
     }
 
@@ -1710,7 +1795,7 @@
       } catch (e) {}
     }
 
-    // ==================== ระบบเสียงแจ้งเตือน & ปลดล็อกเงียบตอนแตะหรือปัดเลื่อนหน้าจอ ====================
+    // ==================== ระบบเสียงเอกลักษณ์ร้านค้า & เสียงปุ่มทำเสร็จ / ย้อนกลับ ====================
     function getOrCreateAudioContext() {
       var AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return null;
@@ -1720,45 +1805,114 @@
       return audioCtx;
     }
 
-    // เสียงกิมมิกตอนกด "ทำเสร็จแล้ว" (โทนขึ้น) และ "ย้อนกลับ" (โทนลง)
+    // จิงเกิลเอกลักษณ์เปิดร้าน 4 โน้ต (C5 - E5 - G5 - C6) เล่นครั้งเดียวตอนเข้าแอป
+    function scheduleStoreWelcomeJingle(ctx) {
+      if (speechVolume <= 0 || !ctx) return;
+      var now = ctx.currentTime + 0.02;
+      var gainLevel = Math.min(1.8, calculateActualChimeGain(speechVolume) * 0.65);
+
+      var masterGain = ctx.createGain();
+      masterGain.gain.setValueAtTime(gainLevel, now);
+      masterGain.connect(ctx.destination);
+
+      var jingleNotes = [
+        { freq: 523.25, start: 0.00, dur: 0.22, vol: 0.36 }, // C5
+        { freq: 659.25, start: 0.13, dur: 0.24, vol: 0.40 }, // E5
+        { freq: 783.99, start: 0.26, dur: 0.26, vol: 0.44 }, // G5
+        { freq: 1046.50, start: 0.40, dur: 0.62, vol: 0.50 } // C6 (กังวานปิดท้าย)
+      ];
+
+      for (var i = 0; i < jingleNotes.length; i++) {
+        var n = jingleNotes[i];
+        var osc = ctx.createOscillator();
+        var harmOsc = ctx.createOscillator();
+        var noteGain = ctx.createGain();
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(n.freq, now + n.start);
+
+        harmOsc.type = "triangle";
+        harmOsc.frequency.setValueAtTime(n.freq * 2, now + n.start);
+
+        var harmGain = ctx.createGain();
+        harmGain.gain.setValueAtTime(0.14, now + n.start);
+
+        noteGain.gain.setValueAtTime(0.0001, now + n.start);
+        noteGain.gain.exponentialRampToValueAtTime(n.vol, now + n.start + 0.02);
+        noteGain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
+
+        osc.connect(noteGain);
+        harmOsc.connect(harmGain);
+        harmGain.connect(noteGain);
+        noteGain.connect(masterGain);
+
+        osc.start(now + n.start);
+        harmOsc.start(now + n.start);
+        osc.stop(now + n.start + n.dur + 0.03);
+        harmOsc.stop(now + n.start + n.dur + 0.03);
+      }
+    }
+
+    // เสียงกิมมิกตอนกด "ทำเสร็จแล้ว" (กระดิ่ง 2 โน้ตขาขึ้น) และ "ย้อนกลับ" (เสียงย้อนกลับ 3 จังหวะนุ่มๆ)
     function playActionChimeEffect(effectType) {
       if (!soundEnabled || speechVolume <= 0) return;
 
       function runEffectWithContext(ctx) {
         if (!ctx) return;
         var now = ctx.currentTime + 0.01;
-        var baseGain = Math.min(1.6, calculateActualChimeGain(speechVolume) * 0.55);
+        var baseGain = Math.min(1.6, calculateActualChimeGain(speechVolume) * 0.58);
 
         var masterGain = ctx.createGain();
         masterGain.gain.setValueAtTime(baseGain, now);
         masterGain.connect(ctx.destination);
 
-        var tones = (effectType === "reopen")
-          ? [
-              { freq: 698.46, start: 0.00, dur: 0.14, vol: 0.42 },
-              { freq: 523.25, start: 0.11, dur: 0.24, vol: 0.46 }
-            ]
-          : [
-              { freq: 587.33, start: 0.00, dur: 0.13, vol: 0.42 },
-              { freq: 880.00, start: 0.10, dur: 0.26, vol: 0.50 }
-            ];
+        if (effectType === "reopen") {
+          // เสียงย้อนกลับ: 3 จังหวะไล่ลงนุ่มๆ (F4 -> D4 -> C4) ให้ความรู้สึกดึงบิลกลับมา
+          var reopenTones = [
+            { freq: 349.23, start: 0.00, dur: 0.11, vol: 0.42 },
+            { freq: 293.66, start: 0.09, dur: 0.12, vol: 0.44 },
+            { freq: 261.63, start: 0.18, dur: 0.28, vol: 0.48 }
+          ];
+          for (var r = 0; r < reopenTones.length; r++) {
+            var rt = reopenTones[r];
+            var rOsc = ctx.createOscillator();
+            var rGain = ctx.createGain();
+            rOsc.type = "triangle";
+            rOsc.frequency.setValueAtTime(rt.freq, now + rt.start);
 
-        for (var i = 0; i < tones.length; i++) {
-          var t = tones[i];
-          var osc = ctx.createOscillator();
-          var g = ctx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(t.freq, now + t.start);
+            rGain.gain.setValueAtTime(0.0001, now + rt.start);
+            rGain.gain.exponentialRampToValueAtTime(rt.vol, now + rt.start + 0.015);
+            rGain.gain.exponentialRampToValueAtTime(0.0001, now + rt.start + rt.dur);
 
-          g.gain.setValueAtTime(0.0001, now + t.start);
-          g.gain.exponentialRampToValueAtTime(t.vol, now + t.start + 0.018);
-          g.gain.exponentialRampToValueAtTime(0.0001, now + t.start + t.dur);
+            rOsc.connect(rGain);
+            rGain.connect(masterGain);
 
-          osc.connect(g);
-          g.connect(masterGain);
+            rOsc.start(now + rt.start);
+            rOsc.stop(now + rt.start + rt.dur + 0.02);
+          }
+        } else {
+          // เสียงทำเสร็จแล้ว: กระดิ่ง 2 โน้ตขาขึ้นใสๆ (D5 -> A5)
+          var doneTones = [
+            { freq: 587.33, start: 0.00, dur: 0.13, vol: 0.44 },
+            { freq: 880.00, start: 0.10, dur: 0.28, vol: 0.52 }
+          ];
+          for (var d = 0; d < doneTones.length; d++) {
+            var dt = doneTones[d];
+            var dOsc = ctx.createOscillator();
+            var dGain = ctx.createGain();
+            dOsc.type = "sine";
+            dOsc.frequency.setValueAtTime(dt.freq, now + dt.start);
 
-          osc.start(now + t.start);
-          osc.stop(now + t.start + t.dur + 0.02);
+            dGain.gain.setValueAtTime(0.0001, now + dt.start);
+            dGain.gain.exponentialRampToValueAtTime(dt.vol, now + dt.start + 0.018);
+            dGain.gain.exponentialRampToValueAtTime(0.0001, now + dt.start + dt.dur);
+
+            dOsc.connect(dGain);
+            dGain.connect(masterGain);
+
+            dOsc.start(now + dt.start);
+            dOsc.stop(now + dt.start + dt.dur + 0.02);
+          }
         }
       }
 
@@ -1830,8 +1984,7 @@
       }
     }
 
-    function unlockAudioCore(playTestSound, requireRunningState) {
-      var shouldPlay = Boolean(playTestSound);
+    function unlockAudioCore(playSoundMode, requireRunningState) {
       var playedInThisCall = false;
 
       function confirmUnlockedAndPlay(ctx) {
@@ -1840,9 +1993,16 @@
         updateSoundUI();
         syncForegroundStateToServiceWorker();
 
-        if (playedInThisCall || !shouldPlay) return;
+        if (playedInThisCall || !playSoundMode) return;
         playedInThisCall = true;
-        scheduleThreeToneChime(ctx, null);
+
+        if (playSoundMode === "welcome") {
+          hasPlayedStartupJingle = true;
+          scheduleStoreWelcomeJingle(ctx);
+        } else {
+          hasPlayedStartupJingle = true;
+          scheduleThreeToneChime(ctx, null);
+        }
       }
 
       try {
@@ -1885,7 +2045,8 @@
 
     function toggleKitchenSound() {
       if (!soundEnabled) {
-        unlockAudioCore(true, false);
+        var mode = !hasPlayedStartupJingle ? "welcome" : "chime";
+        unlockAudioCore(mode, false);
       } else {
         soundEnabled = false;
         userManuallyMuted = true;
@@ -1924,7 +2085,7 @@
       }
     });
 
-    // ปลดล็อกเสียงแบบเงียบเมื่อผู้ใช้แตะหรือปัดเลื่อนหน้าจอ (ไม่ส่งเสียงดังตอนแตะครั้งแรก)
+    // เมื่อเข้าแอปครั้งแรก เล่นจิงเกิลเอกลักษณ์ร้านค้าแค่ 1 ครั้งเดียว หลังจากนั้นปลดล็อกเงียบ
     function handleScreenGesture(ev) {
       var nowMs = Date.now();
       var wasIdleLongTime = (nowMs - lastUserInteractionAt) >= IDLE_WAKE_THRESHOLD_MS;
@@ -1954,7 +2115,8 @@
         return;
       }
       isUnlockInProgress = true;
-      unlockAudioCore(false, true);
+      var startupMode = !hasPlayedStartupJingle ? "welcome" : false;
+      unlockAudioCore(startupMode, true);
       setTimeout(function() {
         isUnlockInProgress = false;
       }, 300);
@@ -2103,7 +2265,6 @@
       return item.unitWord || "รายการ";
     }
 
-    // แปลงชื่อเมนูสำหรับเสียงพูด (ตัดเครื่องหมาย + ออกให้พูดต่อเนื่องไปเลย)
     function formatSpeechDishTitle(item) {
       var clean = formatCleanDishTitle(item);
       return clean
