@@ -14,7 +14,15 @@ firebase.initializeApp({
 
 const messaging = firebase.messaging();
 
-// รับแจ้งเตือนเบื้องหลังเมื่อปิดหน้าจอหรือพับแอปอยู่ (ไม่เด้งซ้อนถ้าเปิดหน้าจอครัวค้างไว้)
+self.addEventListener("install", function() {
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", function(event) {
+  event.waitUntil(self.clients.claim());
+});
+
+// รับแจ้งเตือนเบื้องหลัง: ถ้าเปิดหน้าจอครัวค้างอยู่ จะไม่เด้งป๊อบอัพซ้อนเด็ดขาด
 messaging.onBackgroundMessage(function(payload) {
   return clients.matchAll({ type: "window", includeUncontrolled: true }).then(function(clientList) {
     for (let i = 0; i < clientList.length; i++) {
@@ -24,9 +32,11 @@ messaging.onBackgroundMessage(function(payload) {
       }
     }
 
-    const notifTitle = (payload && payload.notification && payload.notification.title) || "ออเดอร์ใหม่ - ร้านยายแต้ม";
-    const notifBody = (payload && payload.notification && payload.notification.body) || "มีรายการอาหารเข้าครัว แตะเพื่อเปิดดู";
-    const targetUrl = (payload && payload.data && payload.data.url) || "./kitchen.html";
+    const notif = (payload && payload.notification) || {};
+    const data = (payload && payload.data) || {};
+    const notifTitle = data.title || notif.title || "ออเดอร์ใหม่ - ร้านยายแต้ม";
+    const notifBody = data.body || notif.body || "มีรายการอาหารเข้าครัว แตะเพื่อเปิดดู";
+    const targetUrl = data.url || "./kitchen.html";
 
     return self.registration.showNotification(notifTitle, {
       body: notifBody,
@@ -40,7 +50,7 @@ messaging.onBackgroundMessage(function(payload) {
   });
 });
 
-// เมื่อแตะที่แบนเนอร์แจ้งเตือน ให้เด้งเปิดหน้าแอปจอครัวและเล่นเสียงกระดิ่งเอกลักษณ์ทันที
+// เมื่อแตะที่แบนเนอร์แจ้งเตือนตอนปิดหน้าจอ ให้เด้งเปิดแอปจอครัวและเล่นเสียงกระดิ่ง
 self.addEventListener("notificationclick", function(event) {
   event.notification.close();
   const baseUrl = (event.notification && event.notification.data && event.notification.data.url) || "./kitchen.html";
