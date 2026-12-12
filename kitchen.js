@@ -8,7 +8,7 @@ function buildVersionCodeFromDate(d) {
   return "YT-" + m + day + "-" + hh + mm + "-" + checkChar;
 }
 
-var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 13, 1, 42, 0));
+var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 13, 1, 56, 0));
 var FIREBASE_DB_URL = "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app";
 var FIREBASE_APP_CONFIG = {
   apiKey: "AIzaSyChKUrLj3VWLGnJpX2FhmDAbdwTHIUyHSM",
@@ -58,7 +58,6 @@ var speechPhraseQueue = [];
 var speechPauseTimer = null;
 var isSpeakingQueueActive = false;
 var isClearingDoneOrders = false;
-var isAddingPaperBill = false;
 
 var clearHoldTimer = null;
 var clearCountdownInterval = null;
@@ -94,6 +93,7 @@ var speechRate = Number(localStorage.getItem("yt_kitchen_rate") || "1");
 if (isNaN(speechRate) || speechRate < 0.6 || speechRate > 1.5) speechRate = 1;
 
 var autoPlayOrders = localStorage.getItem("yt_kitchen_autoplay") === "1";
+var speakZoneCustomerName = localStorage.getItem("yt_kitchen_speak_zone_customer") !== "0";
 var showBatchTag = localStorage.getItem("yt_kitchen_batch_tag") !== "0";
 
 // ==================== ระบบติดตามการมองเห็นรายการใหม่ค้างอย่างน้อย 10 วินาที ====================
@@ -316,6 +316,7 @@ function initSettingsUI() {
   var spdSlider = document.getElementById("speedSlider");
   var spdLabel = document.getElementById("speedLabel");
   var autoToggle = document.getElementById("autoPlayToggle");
+  var speakCustToggle = document.getElementById("speakZoneCustomerToggle");
   var batchToggle = document.getElementById("batchTagToggle");
   var verBadge = document.getElementById("appVersionBadge");
 
@@ -332,6 +333,7 @@ function initSettingsUI() {
   syncForegroundStateToServiceWorker();
 
   if (autoToggle) autoToggle.checked = autoPlayOrders;
+  if (speakCustToggle) speakCustToggle.checked = speakZoneCustomerName;
   if (batchToggle) batchToggle.checked = showBatchTag;
   if (verBadge) verBadge.innerText = APP_VERSION;
 
@@ -345,66 +347,6 @@ function initSettingsUI() {
       unlockAudioCore(!hasPlayedWelcomeChime, true);
     }
   }, 350);
-}
-
-// ==================== เพิ่มคิวบิลกระดาษแทรกตามลำดับเวลา ====================
-function addPaperBillOrder() {
-  if (isAddingPaperBill) return;
-  isAddingPaperBill = true;
-
-  var btn = document.getElementById("addPaperBillBottomBtn");
-  if (btn) btn.disabled = true;
-
-  var now = Date.now();
-  var d = new Date(now);
-  var todayKey = getTodayDateKey();
-  var timeStr = d.getHours().toString().padStart(2, "0") + ":" + d.getMinutes().toString().padStart(2, "0") + " น.";
-
-  var paperCountToday = 0;
-  for (var i = 0; i < allOrders.length; i++) {
-    if (allOrders[i]._dateKey === todayKey && allOrders[i].isPaperBill) {
-      paperCountToday += 1;
-    }
-  }
-  var paperLetter = String.fromCharCode(65 + (paperCountToday % 26));
-
-  var newOrderObj = {
-    customer: "บิลกระดาษ " + paperLetter,
-    isPaperBill: true,
-    status: "pending",
-    orderDate: todayKey,
-    time: timeStr,
-    createdAt: now,
-    items: [
-      {
-        menu: "บิลกระดาษ",
-        menuLabel: "บิลกระดาษ",
-        qty: 1,
-        unitWord: "ใบ",
-        done: false
-      }
-    ]
-  };
-
-  fetch(FIREBASE_DB_URL + "/orders.json", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(newOrderObj)
-  })
-    .then(function(res) { return res.json(); })
-    .then(function(resData) {
-      if (resData && resData.name) {
-        knownBatchIds[resData.name] = true;
-      }
-      playActionChimeEffect("complete");
-      fetchOrdersFromFirebase();
-    })
-    .catch(function() {})
-    .finally(function() {
-      isAddingPaperBill = false;
-      var b = document.getElementById("addPaperBillBottomBtn");
-      if (b) b.disabled = false;
-    });
 }
 
 // ==================== จัดการเปิดจอค้างไว้ ====================
@@ -683,6 +625,11 @@ function onSpeedSliderInput(val) {
 function onAutoPlayToggleChange(isChecked) {
   autoPlayOrders = Boolean(isChecked);
   localStorage.setItem("yt_kitchen_autoplay", autoPlayOrders ? "1" : "0");
+}
+
+function onSpeakZoneCustomerToggleChange(isChecked) {
+  speakZoneCustomerName = Boolean(isChecked);
+  localStorage.setItem("yt_kitchen_speak_zone_customer", speakZoneCustomerName ? "1" : "0");
 }
 
 function onBatchTagToggleChange(isChecked) {
@@ -1352,7 +1299,11 @@ function buildZoneSpeechPhrases(zoneType) {
     var qty = ent.item.qty || 1;
     var unit = getDisplayUnitWord(ent.item);
     var customerName = ent.order.customer || "ไม่ระบุโต๊ะ";
-    var line = title + " " + qty + " " + unit + " ของ " + customerName;
+
+    // เช็กสวิตช์เปิด-ปิดการเรียกชื่อคนระหว่างอ่านรายการรวม
+    var line = speakZoneCustomerName
+      ? (title + " " + qty + " " + unit + " ของ " + customerName)
+      : (title + " " + qty + " " + unit);
 
     if (ent.item.note && ent.item.note.trim() !== "" && ent.item.note.trim() !== "-") {
       var cleanNote = ent.item.note.trim().replace(/\s*\+\s*/g, " ").replace(/\s+/g, " ");
@@ -1782,16 +1733,16 @@ function createKdsZoneDishRow(entry, batchableMap) {
   var unreadTagHTML = isUnread ? '<span class="row-unread-tag">ใหม่</span>' : '';
   var batchTagHTML = isBatchMatch ? '<span class="batch-match-tag">ผัดร่วมได้</span>' : '';
 
-  // บรรทัดที่ 1: ชื่อเมนู + ป้ายสถานะ | บรรทัดที่ 2: จำนวน + หน่วย คงที่ตลอดทุกจาน
+  // บรรทัดที่ 1: ชื่ออาหาร + ป้ายผัดร่วมได้ | บรรทัดที่ 2: จำนวน + หน่วย ตามด้วยป้าย "ใหม่" ด้านหลังเสมอ
   row.innerHTML =
     '<div class="kds-dish-info">' +
       '<div class="kds-dish-title-line">' +
         '<span class="kds-dish-title">' + title + '</span>' +
-        unreadTagHTML +
         batchTagHTML +
       '</div>' +
       '<div class="kds-dish-qty-line">' +
         '<span class="kds-dish-qty-unit">' + qty + ' ' + unit + '</span>' +
+        unreadTagHTML +
       '</div>' +
       (hasNote ? '<div class="kds-dish-note">หมายเหตุ: ' + it.note + '</div>' : '') +
     '</div>' +
@@ -1819,13 +1770,10 @@ function createKdsZonePanel(zoneType, zoneTitle, entriesList, batchableMap) {
   }
 
   var isSpeakingZone = (speakingZoneType === zoneType && isSpeakingQueueActive);
-  var playTriangleSVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
-  var stopSquareSVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"></rect></svg>';
 
-  // รวมปุ่มเล่นเสียงเข้าไปอยู่ในปุ่มจำนวนรายการรวม
+  // ปุ่มจำนวนรายการรวม (ไม่มีสามเหลี่ยม แต่แตะที่ปุ่มเพื่อฟังรายการรวมได้)
   var countSpeakBtnHTML = remainingCount > 0
     ? '<button type="button" class="btn-zone-count-speak' + (isSpeakingZone ? ' is-speaking' : '') + '" onclick="speakZoneItems(\'' + zoneType + '\', event)" title="แตะเพื่อฟังรายการ' + zoneTitle + 'ทั้งหมด">' +
-        (isSpeakingZone ? stopSquareSVG : playTriangleSVG) +
         '<span>' + remainingCount + ' รายการ</span>' +
       '</button>'
     : '<button type="button" class="btn-zone-count-speak" disabled><span>0 รายการ</span></button>';
@@ -1887,7 +1835,7 @@ function createPaperBillCardElement(ord) {
   return card;
 }
 
-// ==================== การ์ดในหน้า "ทำเสร็จแล้ว": รวมรายการรายคนทั้งข้าวและก๋วยเตี๋ยวเพื่อคิดเงิน ====================
+// ==================== การ์ดในหน้า "บิลรายคน": แสดงทุกคนทันที รายการเสร็จแล้วเป็นสีเทาไม่มีเส้นขีด ====================
 function createCustomerSummaryBillCard(customerGroup) {
   if (customerGroup.isPaperBill && customerGroup.orders.length === 1) {
     return createPaperBillCardElement(customerGroup.orders[0]);
@@ -1919,10 +1867,9 @@ function createCustomerSummaryBillCard(customerGroup) {
       '</div>';
   }
 
-  // ปุ่มย้อนกลับสำหรับบิลที่ทำเสร็จแล้วในกลุ่มของลูกค้าคนนี้
   var doneOrderKeys = customerGroup.doneOrderKeys;
   var footerHTML = "";
-  if (doneOrderKeys.length === 1) {
+  if (doneOrderKeys.length === 1 && !hasPending) {
     var defaultReopenText = "↩ ย้อนกลับ";
     footerHTML =
       '<div class="order-card-footer">' +
@@ -1954,6 +1901,7 @@ function createCustomerSummaryBillCard(customerGroup) {
   return card;
 }
 
+// รวมออเดอร์ทั้งหมดของทุกคนในวันนั้น (ไม่ต้องรอทำเสร็จทุกอันก็แสดงทันที)
 function buildCustomerBillingGroups(ordersForDate) {
   var groupMap = {};
   var orderedGroups = [];
@@ -2002,24 +1950,13 @@ function buildCustomerBillingGroups(ordersForDate) {
     }
   }
 
-  // แสดงเฉพาะลูกค้าที่มีรายการทำเสร็จแล้วอย่างน้อย 1 รายการ (พร้อมโชว์รายการที่ยังกำลังทำอยู่ของคนนั้นด้วย)
-  return orderedGroups.filter(function(g) {
-    return g.doneCount > 0;
-  });
-}
-
-function createAddPaperBillBottomButton() {
-  var btn = document.createElement("button");
-  btn.type = "button";
-  btn.id = "addPaperBillBottomBtn";
-  btn.className = "btn-add-paper-bottom";
-  btn.disabled = isAddingPaperBill;
-  btn.innerHTML = "+ เพิ่มบิลกระดาษ";
-  btn.onclick = addPaperBillOrder;
-  return btn;
+  return orderedGroups;
 }
 
 function renderOrders() {
+  // จำตำแหน่งเลื่อนหน้าจอปัจจุบันไว้ เพื่อไม่ให้หน้าจอเด้งกลับด้านบนเวลารีเฟรช
+  var savedScrollY = window.scrollY || window.pageYOffset || 0;
+
   var todayKey = getTodayDateKey();
   var activeTodayList = [];
   var ordersByDateMap = {};
@@ -2093,22 +2030,24 @@ function renderOrders() {
       grid.appendChild(paperStrip);
     }
 
-    grid.appendChild(createAddPaperBillBottomButton());
+    if (savedScrollY > 0) {
+      window.scrollTo(0, savedScrollY);
+    }
     return;
   }
 
-  // ==================== แท็บ "ทำเสร็จแล้ว": รวมรายการรายคนทั้งข้าวและก๋วยเตี๋ยว ====================
+  // ==================== แท็บ "บิลรายคน": รวมรายการรายคนทั้งข้าวและก๋วยเตี๋ยว ====================
   allDateKeys.sort(function(a, b) {
     return b.localeCompare(a);
   });
 
-  var hasAnyDoneGroups = false;
+  var hasAnyGroups = false;
   for (var g = 0; g < allDateKeys.length; g++) {
     var groupDateKey = allDateKeys[g];
     var customerGroupsForDay = buildCustomerBillingGroups(ordersByDateMap[groupDateKey] || []);
     if (customerGroupsForDay.length === 0) continue;
 
-    hasAnyDoneGroups = true;
+    hasAnyGroups = true;
     var isTodayGroup = groupDateKey === todayKey;
     var isExpanded = isTodayGroup ? true : Boolean(expandedPastDates[groupDateKey]);
 
@@ -2124,7 +2063,7 @@ function renderOrders() {
     headerEl.innerHTML =
       '<div class="date-group-left">' +
         '<span>' + formatThaiDateHeading(groupDateKey) + '</span>' +
-        '<span class="date-group-count">' + customerGroupsForDay.length + ' โต๊ะ/คน</span>' +
+        '<span class="date-group-count">' + customerGroupsForDay.length + ' คน/โต๊ะ</span>' +
       '</div>' +
       (arrowText ? '<span class="date-group-toggle-hint">' + arrowText + '</span>' : '');
 
@@ -2137,12 +2076,16 @@ function renderOrders() {
     }
   }
 
-  if (!hasAnyDoneGroups) {
+  if (!hasAnyGroups) {
     grid.innerHTML =
       '<div class="empty-state">' +
         '<div class="empty-icon">✨</div>' +
-        '<div>ยังไม่มีรายการที่ทำเสร็จแล้วจ้า</div>' +
+        '<div>ยังไม่มีรายการสั่งอาหารจ้า</div>' +
       '</div>';
+  }
+
+  if (savedScrollY > 0) {
+    window.scrollTo(0, savedScrollY);
   }
 }
 
