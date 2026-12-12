@@ -197,6 +197,28 @@
       cursor: pointer;
     }
 
+    .settings-version-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .version-code-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
     /* แถวปุ่มเปิดเสียงปุ่มเดียวตรงกลาง */
     .sound-row {
       display: flex;
@@ -725,7 +747,7 @@
         </button>
       </div>
 
-      <!-- แถบตั้งค่า: แถบเสียง & แถบความเร็ว -->
+      <!-- แถบตั้งค่า: แถบเสียง, แถบความเร็ว และรหัสเวอร์ชัน -->
       <div id="settingsPanel" class="settings-popover">
         <div class="slider-group">
           <div class="slider-header">
@@ -741,6 +763,11 @@
             <span id="speedLabel" class="slider-val-badge">ปกติ (1.0x)</span>
           </div>
           <input type="range" id="speedSlider" class="range-bar" min="0.6" max="1.5" step="0.1" value="1.0" oninput="onSpeedSliderInput(this.value)" onchange="previewVoiceSetting('ทดสอบความเร็วเสียง')">
+        </div>
+
+        <div class="settings-version-row">
+          <span>เวอร์ชันหน้าจอครัว</span>
+          <span id="appVersionBadge" class="version-code-badge">v1.4.0</span>
         </div>
       </div>
     </div>
@@ -760,6 +787,7 @@
   </div>
 
   <script>
+    var APP_VERSION = "v1.4.0";
     var FIREBASE_DB_URL = "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app";
 
     var allOrders = [];
@@ -773,6 +801,11 @@
     var speakingOrderKey = null;
     var speechQueue = [];
     var isSpeakingQueueActive = false;
+
+    // สถานะคิวเสียงเตือน 3 ครั้ง แบบรวมออเดอร์ที่เข้ามาใกล้กัน
+    var chimeRemainingRepeats = 0;
+    var chimeLoopTimer = null;
+    var isChimePlayingNow = false;
 
     var activeHoldTimer = null;
     var activeHoldBtn = null;
@@ -790,6 +823,7 @@
       var volLabel = document.getElementById("volumeLabel");
       var spdSlider = document.getElementById("speedSlider");
       var spdLabel = document.getElementById("speedLabel");
+      var verBadge = document.getElementById("appVersionBadge");
 
       var volPct = Math.round(speechVolume * 100);
       if (volSlider) volSlider.value = volPct;
@@ -797,6 +831,8 @@
 
       if (spdSlider) spdSlider.value = speechRate.toFixed(1);
       if (spdLabel) spdLabel.innerText = formatSpeedLabel(speechRate);
+
+      if (verBadge) verBadge.innerText = APP_VERSION;
     }
 
     function formatSpeedLabel(rateVal) {
@@ -868,19 +904,15 @@
     }
 
     function unlockAudioCore(playTestSound) {
+      var wasAlreadyEnabled = soundEnabled;
+      soundEnabled = true;
+      userManuallyMuted = false;
+      updateSoundUI();
+
       try {
         var ctx = getAudioContext();
-        if (ctx) {
-          if (ctx.state === "suspended") {
-            ctx.resume();
-          }
-          var osc = ctx.createOscillator();
-          var gain = ctx.createGain();
-          gain.gain.setValueAtTime(0.001, ctx.currentTime);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(ctx.currentTime);
-          osc.stop(ctx.currentTime + 0.03);
+        if (ctx && ctx.state === "suspended") {
+          ctx.resume();
         }
       } catch (e) {}
 
@@ -892,12 +924,9 @@
         }
       } catch (e) {}
 
-      soundEnabled = true;
-      userManuallyMuted = false;
-      updateSoundUI();
-
-      if (playTestSound) {
-        playPleasantChime();
+      // เล่นเสียงระฆังเหมือนกดปุ่มเอง ทั้งตอนกดเปิดเสียงหรือแตะจอครั้งแรกที่ยังปิดเสียงอยู่
+      if (playTestSound || !wasAlreadyEnabled) {
+        playSingleChimeOnce(null);
       }
     }
 
@@ -907,6 +936,7 @@
       } else {
         soundEnabled = false;
         userManuallyMuted = true;
+        stopChimeQueueNow();
         stopSpeakingNow();
         updateSoundUI();
       }
@@ -914,7 +944,7 @@
 
     function handleFirstScreenInteraction() {
       if (!soundEnabled && !userManuallyMuted) {
-        unlockAudioCore(false);
+        unlockAudioCore(true);
       }
     }
     document.addEventListener("pointerdown", handleFirstScreenInteraction, { passive: true });
@@ -934,6 +964,15 @@
       }
     }
 
+    function stopChimeQueueNow() {
+      chimeRemainingRepeats = 0;
+      isChimePlayingNow = false;
+      if (chimeLoopTimer) {
+        clearTimeout(chimeLoopTimer);
+        chimeLoopTimer = null;
+      }
+    }
+
     function updateSoundUI() {
       var btn = document.getElementById("soundToggleBtn");
       if (!btn) return;
@@ -946,7 +985,7 @@
       }
     }
 
-    function playPleasantChime(onFinishedCallback) {
+    function playSingleChimeOnce(onFinishedCallback) {
       if (!soundEnabled || speechVolume <= 0) {
         if (typeof onFinishedCallback === "function") onFinishedCallback();
         return;
@@ -989,10 +1028,47 @@
         }
 
         if (typeof onFinishedCallback === "function") {
-          setTimeout(onFinishedCallback, 850);
+          setTimeout(onFinishedCallback, 1150);
         }
       } catch (e) {
         if (typeof onFinishedCallback === "function") onFinishedCallback();
+      }
+    }
+
+    function advanceChimeQueue() {
+      if (!soundEnabled) {
+        stopChimeQueueNow();
+        return;
+      }
+      if (chimeRemainingRepeats <= 0) {
+        isChimePlayingNow = false;
+        chimeLoopTimer = null;
+        return;
+      }
+
+      isChimePlayingNow = true;
+      chimeRemainingRepeats -= 1;
+
+      playSingleChimeOnce(function() {
+        if (!soundEnabled || chimeRemainingRepeats <= 0) {
+          isChimePlayingNow = false;
+          chimeLoopTimer = null;
+          return;
+        }
+        chimeLoopTimer = setTimeout(function() {
+          advanceChimeQueue();
+        }, 250);
+      });
+    }
+
+    // เรียกเมื่อมีออเดอร์ใหม่เข้ามา: ตั้งรอบดัง 3 ครั้ง และถ้ารอบกำลังวิ่งอยู่จะรวมเข้ากับรอบที่เหลือเลยไม่บวกซ้อน
+    function triggerIncomingOrderChime() {
+      if (!soundEnabled) return;
+      if (chimeRemainingRepeats < 3) {
+        chimeRemainingRepeats = 3;
+      }
+      if (!isChimePlayingNow) {
+        advanceChimeQueue();
       }
     }
 
@@ -1010,7 +1086,7 @@
       return item.unitWord || "รายการ";
     }
 
-    // ==================== ระบบคิวอ่านเสียงออเดอร์ (กดปุ่มลำโพงที่การ์ด) ====================
+    // ==================== ระบบคิวอ่านเสียงออเดอร์ (กดปุ่มลำโพงที่การ์ดเอง) ====================
     function buildOrderSpeechText(targetOrder) {
       if (!targetOrder || targetOrder.status === "done") return "";
 
@@ -1250,7 +1326,7 @@
           renderOrders();
 
           if (hasNewIncomingOrder && soundEnabled) {
-            playPleasantChime();
+            triggerIncomingOrderChime();
           }
         })
         .catch(function() {});
