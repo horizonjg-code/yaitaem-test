@@ -1594,6 +1594,7 @@ input[type="text"].note-compact::placeholder {
   font-weight: 700;
   color: var(--text-primary);
   margin-bottom: 6px;
+}
 .admin-sub-group-header {
   display: flex;
   align-items: center;
