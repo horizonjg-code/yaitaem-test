@@ -8,7 +8,7 @@ function buildVersionCodeFromDate(d) {
   return "YT-" + m + day + "-" + hh + mm + "-" + checkChar;
 }
 
-var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 23, 21, 0));
+var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 23, 38, 0));
 var FIREBASE_DB_URL = "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app";
 var FIREBASE_APP_CONFIG = {
   apiKey: "AIzaSyChKUrLj3VWLGnJpX2FhmDAbdwTHIUyHSM",
@@ -44,6 +44,7 @@ var knownBatchIds = {};
 var unreadOrderKeys = {};
 var unreadReadTimers = {};
 var unreadCardObserver = null;
+var UNREAD_HOLD_MS = 10000;
 var expandedPastDates = {};
 var isFirstLoad = true;
 var soundEnabled = false;
@@ -92,7 +93,7 @@ if (isNaN(speechRate) || speechRate < 0.6 || speechRate > 1.5) speechRate = 1;
 
 var autoPlayOrders = localStorage.getItem("yt_kitchen_autoplay") === "1";
 
-// ==================== ระบบติดตามการเลื่อนอ่านออเดอร์ใหม่ (เลื่อนดูแล้วหายเอง) ====================
+// ==================== ระบบติดตามการมองเห็นออเดอร์ใหม่ค้างอย่างน้อย 10 วินาที ====================
 function setupUnreadIntersectionObserver() {
   if (!("IntersectionObserver" in window)) return;
   if (unreadCardObserver) {
@@ -110,7 +111,7 @@ function setupUnreadIntersectionObserver() {
             return function() {
               markOrderAsRead(targetKey);
             };
-          })(key), 1200);
+          })(key), UNREAD_HOLD_MS);
         }
       } else {
         if (unreadReadTimers[key]) {
@@ -332,7 +333,6 @@ function initSettingsUI() {
     registerKitchenServiceWorkerAndToken();
   }
 
-  // พยายามปลดล็อกเสียงทันทีที่เปิดหน้าเว็บ และเล่นเสียงยืนยันครั้งแรกทันทีที่เบราว์เซอร์อนุญาต
   unlockAudioCore(!hasPlayedWelcomeChime, true);
   setTimeout(function() {
     if (!soundEnabled && !userManuallyMuted) {
@@ -937,7 +937,6 @@ window.addEventListener("focus", function() {
   }
 });
 
-// แตะหรือสไลด์ครั้งแรกที่เข้ามา จะปลดล็อกเสียงและเล่นเสียงกระดิ่งยืนยันให้ทันที 1 ครั้ง
 function handleScreenGesture(ev) {
   var nowMs = Date.now();
   var wasIdleLongTime = (nowMs - lastUserInteractionAt) >= IDLE_WAKE_THRESHOLD_MS;
@@ -1134,6 +1133,121 @@ function detectDishCategory(item) {
   }
 
   return "other";
+}
+
+// ==================== 1 ออเดอร์ = 1 โทนสี (น้ำเงิน / เขียว / ส้ม) ====================
+function detectOrderThemeClass(ord) {
+  var itemsList = Array.isArray(ord && ord.items) ? ord.items : [];
+  var hasRice = false;
+  var hasNoodle = false;
+
+  for (var i = 0; i < itemsList.length; i++) {
+    var cat = detectDishCategory(itemsList[i]);
+    if (cat === "rice") hasRice = true;
+    else if (cat === "noodle") hasNoodle = true;
+  }
+
+  if (hasRice && hasNoodle) return "theme-orange";
+  if (hasNoodle) return "theme-green";
+  return "theme-blue";
+}
+
+// ==================== วิเคราะห์เมนูที่ผัดร่วมกันได้ (ชื่อเมนู + วัตถุดิบเดียวกัน/ซ้อนกัน) ====================
+function extractDishCoreSignature(item) {
+  var clean = formatCleanDishTitle(item);
+  // ตัดส่วนเสริมท้ายเมนูออก (เช่น ไข่ดาว ไข่เจียว พิเศษ ธรรมดา แยกน้ำ ฯลฯ) เหลือเฉพาะชื่อเมนู + วัตถุดิบ
+  var core = clean
+    .replace(/\+.*$/g, "")
+    .replace(/\(.*?\)/g, "")
+    .replace(/\s*(ไข่ดาว|ไข่เจียว|ไข่ข้น|พิเศษ|ธรรมดา|ไม่ผัก|เผ็ดน้อย|เผ็ดมาก|ไม่เผ็ด|แยกน้ำ|ราดข้าว|กับข้าว).*$/g, "")
+    .replace(/\s+/g, "")
+    .trim();
+
+  var bases = ["ผัดกะเพรา", "กะเพรา", "ผัดพริกแกง", "พริกแกง", "ผัดคะน้า", "คะน้า", "ผัดซีอิ๊ว", "ราดหน้า", "ผัดผงกะหรี่", "ผัดพริกเผา", "ผัดน้ำมันหอย", "ทอดกระเทียม", "กระเทียม", "ข้าวผัด", "สุกี้", "คั่วไก่", "ก๋วยเตี๋ยว"];
+  var matchedBase = "";
+  var rest = core;
+
+  for (var b = 0; b < bases.length; b++) {
+    var idx = core.indexOf(bases[b]);
+    if (idx !== -1) {
+      matchedBase = bases[b].replace(/^ผัด/, "");
+      rest = core.slice(idx + bases[b].length);
+      break;
+    }
+  }
+
+  if (!matchedBase) {
+    matchedBase = core;
+    rest = "";
+  }
+
+  var proteinTokens = ["หมูสับ", "หมูชิ้น", "หมูกรอบ", "หมูเด้ง", "หมู", "ไก่", "กุ้ง", "หมึก", "ปลาหมึก", "ทะเล", "เนื้อ", "เป็ด", "ไข่เยี่ยวม้า", "เต้าหู้", "ปลากระป๋อง"];
+  var foundProteins = [];
+  for (var p = 0; p < proteinTokens.length; p++) {
+    var tok = proteinTokens[p];
+    if (rest.indexOf(tok) !== -1) {
+      if (tok === "หมู" && (foundProteins.indexOf("หมูสับ") !== -1 || foundProteins.indexOf("หมูชิ้น") !== -1 || foundProteins.indexOf("หมูกรอบ") !== -1 || foundProteins.indexOf("หมูเด้ง") !== -1)) {
+        continue;
+      }
+      if (tok === "หมึก" && foundProteins.indexOf("ปลาหมึก") !== -1) {
+        continue;
+      }
+      foundProteins.push(tok);
+    }
+  }
+
+  return {
+    base: matchedBase,
+    proteins: foundProteins,
+    rawRest: rest
+  };
+}
+
+function canCookDishesTogether(sigA, sigB) {
+  if (!sigA || !sigB || !sigA.base || sigA.base !== sigB.base) return false;
+  if (sigA.base === "ข้าวเปล่า" || sigA.base === "บิลกระดาษ") return false;
+
+  if (sigA.proteins.length === 0 && sigB.proteins.length === 0) {
+    return sigA.rawRest === sigB.rawRest;
+  }
+  if (sigA.proteins.length === 0 || sigB.proteins.length === 0) {
+    return false;
+  }
+
+  // เช็กว่าวัตถุดิบเหมือนกัน หรือชุดหนึ่งเป็นส่วนย่อยของอีกชุด (เช่น กะเพราหมู กับ กะเพราหมูกุ้ง)
+  var aSubsetOfB = sigA.proteins.every(function(p) { return sigB.proteins.indexOf(p) !== -1; });
+  var bSubsetOfA = sigB.proteins.every(function(p) { return sigA.proteins.indexOf(p) !== -1; });
+  return aSubsetOfB || bSubsetOfA;
+}
+
+function computeBatchableDishKeys(ordersList) {
+  var entries = [];
+  for (var i = 0; i < ordersList.length; i++) {
+    var ord = ordersList[i];
+    if (!ord || ord.status === "done" || ord.isPaperBill) continue;
+    var items = Array.isArray(ord.items) ? ord.items : [];
+    for (var j = 0; j < items.length; j++) {
+      if (Boolean(items[j].done)) continue;
+      entries.push({
+        uid: ord._key + "_" + j,
+        orderKey: ord._key,
+        sig: extractDishCoreSignature(items[j])
+      });
+    }
+  }
+
+  var batchableMap = {};
+  for (var a = 0; a < entries.length; a++) {
+    for (var b = a + 1; b < entries.length; b++) {
+      // เช็กเฉพาะเมนูที่อยู่คนละออเดอร์เพื่อแจ้งให้ผัดพร้อมกันข้ามบิล
+      if (entries[a].orderKey === entries[b].orderKey) continue;
+      if (canCookDishesTogether(entries[a].sig, entries[b].sig)) {
+        batchableMap[entries[a].uid] = true;
+        batchableMap[entries[b].uid] = true;
+      }
+    }
+  }
+  return batchableMap;
 }
 
 function getDisplayUnitWord(item) {
@@ -1584,16 +1698,18 @@ function markOrderStatus(orderKey, nextStatus) {
   }
 }
 
-function createOrderCardElement(ord) {
+function createOrderCardElement(ord, batchableMap) {
   var isDoneCard = ord.status === "done";
   var isPaper = Boolean(ord.isPaperBill);
   var isUnread = Boolean(unreadOrderKeys[ord._key]) && !isDoneCard && !isPaper;
   var itemsList = Array.isArray(ord.items) ? ord.items : [];
   var isSpeakingThis = (!isDoneCard && !isPaper && speakingOrderKey === ord._key && isSpeakingQueueActive);
+  var themeClass = isDoneCard ? "" : (" " + detectOrderThemeClass(ord));
 
   var card = document.createElement("div");
   card.setAttribute("data-order-key", ord._key);
   card.className = "order-card" +
+    themeClass +
     (isPaper ? " is-paper-bill" : "") +
     (isUnread ? " is-unread" : "") +
     (isDoneCard ? " is-done" : "");
@@ -1649,21 +1765,19 @@ function createOrderCardElement(ord) {
     var unit = getDisplayUnitWord(it);
     var isItemDone = Boolean(it.done) || isDoneCard;
     var hasNote = it.note && it.note.trim() !== "" && it.note.trim() !== "-";
-    var clickAttr = isDoneCard ? '' : ' onclick="toggleDishDone(\'' + ord._key + '\', ' + j + ', event)" title="แตะเพื่อติ๊กเสร็จเฉพาะเมนูนี้"';
-
-    var dishCat = detectDishCategory(it);
-    var catRowClass = dishCat === "rice" ? " is-cat-rice" : (dishCat === "noodle" ? " is-cat-noodle" : "");
+    var clickAttr = isDoneCard ? '' : ' onclick="toggleDishDone(\'' + ord._key + '\', ' + j + ', event)" title="แตะเพื่อขีดฆ่าเมนูที่ทำเสร็จแล้ว"';
+    var isBatchMatch = !isDoneCard && !isItemDone && batchableMap && Boolean(batchableMap[ord._key + "_" + j]);
 
     dishesHTML +=
-      '<div class="dish-row' + catRowClass + (isItemDone ? ' is-item-done' : '') + '"' + clickAttr + '>' +
+      '<div class="dish-row' + (isItemDone ? ' is-item-done' : '') + '"' + clickAttr + '>' +
         '<div class="dish-top-line">' +
           '<div class="dish-left-check">' +
-            '<span class="dish-check-circle">✓</span>' +
-            '<div class="dish-name">' + title + '</div>' +
+            '<span class="dish-qty-inline">' + qty + '</span>' +
+            '<div class="dish-name">' + title + '<span class="dish-unit-inline">' + unit + '</span></div>' +
           '</div>' +
-          '<span class="dish-qty-badge">' + qty + ' ' + unit + '</span>' +
+          (isBatchMatch ? '<span class="batch-match-tag" title="มีบิลอื่นสั่งเมนูนี้เหมือนกัน สามารถผัดรอบเดียวกันได้">ผัดร่วมได้</span>' : '') +
         '</div>' +
-        (hasNote ? '<div><span class="dish-note">หมายเหตุ: ' + it.note + '</span></div>' : '') +
+        (hasNote ? '<span class="dish-note">หมายเหตุ: ' + it.note + '</span>' : '') +
       '</div>';
   }
   var bodyHTML = '<div class="dish-list">' + dishesHTML + '</div>';
@@ -1768,8 +1882,9 @@ function renderOrders() {
           '<div>ยังไม่มีรายการออเดอร์จ้า</div>' +
         '</div>';
     } else {
+      var batchableMap = computeBatchableDishKeys(activeTodayList);
       for (var k = 0; k < activeTodayList.length; k++) {
-        grid.appendChild(createOrderCardElement(activeTodayList[k]));
+        grid.appendChild(createOrderCardElement(activeTodayList[k], batchableMap));
       }
     }
     grid.appendChild(createAddPaperBillBottomButton());
@@ -1827,7 +1942,7 @@ function renderOrders() {
 
     if (isExpanded) {
       for (var m = 0; m < groupOrders.length; m++) {
-        grid.appendChild(createOrderCardElement(groupOrders[m]));
+        grid.appendChild(createOrderCardElement(groupOrders[m], null));
       }
     }
   }
