@@ -12,61 +12,94 @@ firebase.initializeApp({
   measurementId: "G-CPBEYNJ16N"
 });
 
-const messaging = firebase.messaging();
+var messaging = firebase.messaging();
+var lastKnownAppState = {
+  isVisible: false,
+  isSpeakingOrChiming: false,
+  soundEnabled: false,
+  updatedAt: 0
+};
 
-self.addEventListener("install", function() {
-  self.skipWaiting();
+self.addEventListener("install", function(event) {
+  event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener("activate", function(event) {
   event.waitUntil(self.clients.claim());
 });
 
-// รับแจ้งเตือนเบื้องหลัง: ถ้าเปิดหน้าจอครัวค้างอยู่ จะไม่เด้งป๊อบอัพซ้อนเด็ดขาด
+self.addEventListener("message", function(event) {
+  if (event.data && event.data.type === "KITCHEN_APP_STATE") {
+    lastKnownAppState = {
+      isVisible: Boolean(event.data.isVisible),
+      isSpeakingOrChiming: Boolean(event.data.isSpeakingOrChiming),
+      soundEnabled: Boolean(event.data.soundEnabled),
+      updatedAt: Number(event.data.updatedAt) || Date.now()
+    };
+  }
+});
+
 messaging.onBackgroundMessage(function(payload) {
-  return clients.matchAll({ type: "window", includeUncontrolled: true }).then(function(clientList) {
-    for (let i = 0; i < clientList.length; i++) {
-      const c = clientList[i];
-      if (c.url.indexOf("kitchen.html") !== -1 && (c.visibilityState === "visible" || c.focused)) {
-        return;
+  var data = (payload && payload.data) ? payload.data : {};
+  var title = data.title || "ออเดอร์ใหม่ - ร้านยายแต้ม";
+  var body = data.body || "มีรายการสั่งอาหารใหม่เข้าครัว";
+
+  return self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function(clientList) {
+    var hasActiveForegroundPage = false;
+
+    for (var i = 0; i < clientList.length; i++) {
+      var client = clientList[i];
+      var isFocusedOrVisible = (client.visibilityState === "visible") || Boolean(client.focused);
+      if (isFocusedOrVisible) {
+        hasActiveForegroundPage = true;
       }
+      client.postMessage({
+        type: "PLAY_KITCHEN_CHIME",
+        customer: data.customer || "",
+        totalQty: data.totalQty || ""
+      });
     }
 
-    const notif = (payload && payload.notification) || {};
-    const data = (payload && payload.data) || {};
-    const notifTitle = data.title || notif.title || "ออเดอร์ใหม่ - ร้านยายแต้ม";
-    const notifBody = data.body || notif.body || "มีรายการอาหารเข้าครัว แตะเพื่อเปิดดู";
-    const targetUrl = data.url || "./kitchen.html";
+    var isRecentlyActiveState = (Date.now() - lastKnownAppState.updatedAt) < 12000 &&
+      (lastKnownAppState.isVisible || lastKnownAppState.isSpeakingOrChiming);
 
-    return self.registration.showNotification(notifTitle, {
-      body: notifBody,
-      icon: "images/kitchen-icon.png",
-      badge: "images/kitchen-icon.png",
-      tag: "yaitaem-kitchen-order",
+    // ถ้าหน้าจอครัวเปิดค้างอยู่ หรือกำลังอ่านรายการ/เล่นกระดิ่งอยู่ ห้ามเด้งแบนเนอร์และเสียงซ้อนเด็ดขาด
+    if (hasActiveForegroundPage || isRecentlyActiveState) {
+      return Promise.resolve();
+    }
+
+    return self.registration.showNotification(title, {
+      body: body,
+      icon: "./images/kitchen-icon.png",
+      badge: "./images/kitchen-icon.png",
+      tag: "yaitaem-new-order",
       renotify: true,
-      vibrate: [300, 150, 300, 150, 300],
-      data: { url: targetUrl }
+      requireInteraction: true,
+      vibrate: [300, 150, 300, 150, 400],
+      data: {
+        url: "./kitchen.html?from_push=1"
+      }
     });
   });
 });
 
-// เมื่อแตะที่แบนเนอร์แจ้งเตือนตอนปิดหน้าจอ ให้เด้งเปิดแอปจอครัวและเล่นเสียงกระดิ่ง
 self.addEventListener("notificationclick", function(event) {
   event.notification.close();
-  const baseUrl = (event.notification && event.notification.data && event.notification.data.url) || "./kitchen.html";
-  const targetUrl = baseUrl + (baseUrl.indexOf("?") === -1 ? "?from_push=1" : "&from_push=1");
+  var targetUrl = (event.notification && event.notification.data && event.notification.data.url)
+    ? event.notification.data.url
+    : "./kitchen.html?from_push=1";
 
   event.waitUntil(
-    clients.matchAll({ type: "window", includeUncontrolled: true }).then(function(clientList) {
-      for (let i = 0; i < clientList.length; i++) {
-        const client = clientList[i];
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function(clientList) {
+      for (var i = 0; i < clientList.length; i++) {
+        var client = clientList[i];
         if (client.url.indexOf("kitchen.html") !== -1 && "focus" in client) {
           client.postMessage({ type: "PLAY_KITCHEN_CHIME" });
           return client.focus();
         }
       }
-      if (clients.openWindow) {
-        return clients.openWindow(targetUrl);
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
       }
     })
   );
