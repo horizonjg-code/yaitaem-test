@@ -909,25 +909,31 @@
       userManuallyMuted = false;
       updateSoundUI();
 
+      var shouldPlay = Boolean(playTestSound || !wasAlreadyEnabled);
+
+      function finishUnlockAndPlay() {
+        try {
+          if ("speechSynthesis" in window) {
+            var dummyUtter = new SpeechSynthesisUtterance(" ");
+            dummyUtter.volume = 0;
+            window.speechSynthesis.speak(dummyUtter);
+          }
+        } catch (e) {}
+
+        if (shouldPlay) {
+          playSingleChimeOnce(null);
+        }
+      }
+
       try {
         var ctx = getAudioContext();
-        if (ctx && ctx.state === "suspended") {
-          ctx.resume();
+        if (ctx && ctx.state === "suspended" && typeof ctx.resume === "function") {
+          ctx.resume().then(finishUnlockAndPlay).catch(finishUnlockAndPlay);
+          return;
         }
       } catch (e) {}
 
-      try {
-        if ("speechSynthesis" in window) {
-          var dummyUtter = new SpeechSynthesisUtterance(" ");
-          dummyUtter.volume = 0;
-          window.speechSynthesis.speak(dummyUtter);
-        }
-      } catch (e) {}
-
-      // เล่นเสียงระฆังเหมือนกดปุ่มเอง ทั้งตอนกดเปิดเสียงหรือแตะจอครั้งแรกที่ยังปิดเสียงอยู่
-      if (playTestSound || !wasAlreadyEnabled) {
-        playSingleChimeOnce(null);
-      }
+      finishUnlockAndPlay();
     }
 
     function toggleKitchenSound() {
@@ -990,17 +996,9 @@
         if (typeof onFinishedCallback === "function") onFinishedCallback();
         return;
       }
-      try {
-        var ctx = getAudioContext();
-        if (!ctx) {
-          if (typeof onFinishedCallback === "function") onFinishedCallback();
-          return;
-        }
-        if (ctx.state === "suspended") {
-          ctx.resume();
-        }
 
-        var now = ctx.currentTime;
+      function runNotes(ctx) {
+        var now = ctx.currentTime + 0.02;
         var volScale = speechVolume;
         var notes = [
           { freq: 659.25, start: 0.00, dur: 0.42, vol: 0.30 * volScale },
@@ -1030,6 +1028,23 @@
         if (typeof onFinishedCallback === "function") {
           setTimeout(onFinishedCallback, 1150);
         }
+      }
+
+      try {
+        var ctx = getAudioContext();
+        if (!ctx) {
+          if (typeof onFinishedCallback === "function") onFinishedCallback();
+          return;
+        }
+        if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+          ctx.resume().then(function() {
+            runNotes(ctx);
+          }).catch(function() {
+            if (typeof onFinishedCallback === "function") onFinishedCallback();
+          });
+          return;
+        }
+        runNotes(ctx);
       } catch (e) {
         if (typeof onFinishedCallback === "function") onFinishedCallback();
       }
