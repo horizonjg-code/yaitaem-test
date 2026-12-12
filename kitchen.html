@@ -2026,6 +2026,7 @@
         playedInThisCall = true;
 
         if (playSoundMode === "welcome") {
+          if (hasPlayedStartupJingle) return;
           hasPlayedStartupJingle = true;
           scheduleStoreWelcomeJingle(ctx);
         } else {
@@ -2050,7 +2051,7 @@
           confirmUnlockedAndPlay(ctx);
         } else if (typeof ctx.resume === "function") {
           ctx.resume().then(function() {
-            if (!requireRunningState || ctx.state === "running") {
+            if (ctx.state === "running" || !requireRunningState) {
               confirmUnlockedAndPlay(ctx);
             }
           }).catch(function() {
@@ -2151,6 +2152,8 @@
       }, 300);
     }
 
+    document.addEventListener("touchstart", handleScreenGesture, { passive: true });
+    document.addEventListener("touchmove", handleScreenGesture, { passive: true });
     document.addEventListener("touchend", handleScreenGesture, { passive: true });
     document.addEventListener("pointerup", handleScreenGesture, { passive: true });
     document.addEventListener("wheel", handleScreenGesture, { passive: true });
