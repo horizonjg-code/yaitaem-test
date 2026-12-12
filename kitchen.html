@@ -147,7 +147,7 @@
       animation: spinOnce 0.55s ease;
     }
 
-    /* กล่องแถบปรับเสียง แถบความเร็ว และตั้งค่า Auto-Play */
+    /* กล่องแถบปรับเสียง แถบความเร็ว เปิดจอค้าง และ Auto-Play */
     .settings-popover {
       display: none;
       width: 100%;
@@ -196,6 +196,38 @@
       accent-color: var(--accent-dark);
       height: 6px;
       cursor: pointer;
+    }
+
+    /* กลุ่มปุ่มเลือกเวลาเปิดจอค้างไว้ */
+    .awake-options-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .btn-awake-opt {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 4px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      cursor: pointer;
+      font-family: inherit;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .btn-awake-opt:active {
+      transform: scale(0.96);
+    }
+
+    .btn-awake-opt.is-selected {
+      background: var(--accent-soft);
+      border-color: var(--accent-dark);
+      color: #047a35;
     }
 
     /* แถวสวิตช์ Auto-Play อ่านเมนูอัตโนมัติ */
@@ -666,7 +698,7 @@
       gap: 8px;
     }
 
-    /* ปุ่มกดค้าง 1 วินาที (แสดงข้อความหลอก 3 วิ) */
+    /* ปุ่มกดค้างจริง 0.5 วินาที (แสดงข้อความหลอก 1 วิ) */
     .btn-hold-action {
       position: relative;
       overflow: hidden;
@@ -721,7 +753,7 @@
 
     .btn-hold-action.is-holding .hold-progress-fill {
       width: 100%;
-      transition: width 1s linear;
+      transition: width 0.5s linear;
     }
 
     .btn-hold-action .hold-btn-label {
@@ -822,7 +854,7 @@
         </button>
       </div>
 
-      <!-- แถบตั้งค่า: แถบเสียง 30%-100% (ทีละ 10%), แถบความเร็ว, Auto-Play และรหัสเวอร์ชัน -->
+      <!-- แถบตั้งค่า: เสียง, ความเร็ว, เปิดจอค้าง, Auto-Play และรหัสเวอร์ชัน -->
       <div id="settingsPanel" class="settings-popover">
         <div class="slider-group">
           <div class="slider-header">
@@ -840,6 +872,19 @@
           <input type="range" id="speedSlider" class="range-bar" min="0.6" max="1.5" step="0.1" value="1.0" oninput="onSpeedSliderInput(this.value)" onchange="previewVoiceSetting('ทดสอบความเร็วเสียง')">
         </div>
 
+        <div class="slider-group" style="padding-top: 10px; border-top: 1px solid var(--border);">
+          <div class="slider-header">
+            <span>เปิดจอค้างไว้</span>
+            <span id="keepAwakeLabel" class="slider-val-badge">ปิด</span>
+          </div>
+          <div class="awake-options-row" id="keepAwakeOptions">
+            <button type="button" class="btn-awake-opt is-selected" data-mins="0" onclick="setKeepAwakeMinutes(0)">ปิด</button>
+            <button type="button" class="btn-awake-opt" data-mins="3" onclick="setKeepAwakeMinutes(3)">3 นาที</button>
+            <button type="button" class="btn-awake-opt" data-mins="5" onclick="setKeepAwakeMinutes(5)">5 นาที</button>
+            <button type="button" class="btn-awake-opt" data-mins="10" onclick="setKeepAwakeMinutes(10)">10 นาที</button>
+          </div>
+        </div>
+
         <div class="settings-toggle-row">
           <div class="toggle-text-col">
             <span class="toggle-title">อ่านรายการอัตโนมัติ (Auto-Play)</span>
@@ -853,7 +898,7 @@
 
         <div class="settings-version-row">
           <span>เวอร์ชันหน้าจอครัว</span>
-          <span id="appVersionBadge" class="version-code-badge">YT-1212-1047-F</span>
+          <span id="appVersionBadge" class="version-code-badge">YT-1212-1114-W</span>
         </div>
       </div>
     </div>
@@ -883,12 +928,16 @@
       return "YT-" + m + day + "-" + hh + mm + "-" + checkChar;
     }
 
-    // รหัสเวอร์ชันอัปเดตตามวัน-เดือน-เวลาของโค้ดชุดนี้ (2026-12-12 10:47 -> YT-1212-1047-F)
-    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 10, 47, 0));
+    // รหัสเวอร์ชันอัปเดตตามวัน-เดือน-เวลาของโค้ดชุดนี้ (2026-12-12 11:14 -> YT-1212-1114-Z)
+    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 11, 14, 0));
     var FIREBASE_DB_URL = "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app";
 
-    // ตัวคูณขยายความดังเสียงระฆังซ่อนไว้ที่ 3.0 (แถบ 100% = ความดังจริง 300%)
-    var HIDDEN_CHIME_BOOST = 3.0;
+    // คำนวณตัวคูณความดังเสียงระฆัง: 30% -> 0.30 (30% จริง), 100% -> 3.00 (300% จริง)
+    function calculateActualChimeGain(volRatio) {
+      var clamped = Math.max(0.3, Math.min(1.0, Number(volRatio) || 1.0));
+      var t = (clamped - 0.3) / 0.7; // 0.0 ที่ 30% ถึง 1.0 ที่ 100%
+      return 0.3 * Math.pow(10, t);
+    }
 
     var allOrders = [];
     var currentFilter = "active";
@@ -907,8 +956,14 @@
     var lastUserInteractionAt = Date.now();
     var hiddenSinceAt = 0;
     var needsWakeRefreshAndChime = false;
-    var IDLE_WAKE_THRESHOLD_MS = 15 * 60 * 1000; // เปิดจอค้างไว้ 15 นาทีโดยไม่แตะ จะนับว่ารอปลุกใหม่
-    var HARD_RELOAD_SLEEP_MS = 30 * 60 * 1000;  // พับจอ/จอดับเกิน 30 นาที ให้รีโหลดหน้าเว็บใหม่
+    var IDLE_WAKE_THRESHOLD_MS = 15 * 60 * 1000;
+    var HARD_RELOAD_SLEEP_MS = 30 * 60 * 1000;
+
+    // ระบบเปิดจอค้างไว้ (Screen Wake Lock + ตัวนับถอยหลัง 3 / 5 / 10 นาที)
+    var keepAwakeMinutes = Number(localStorage.getItem("yt_kitchen_keep_awake_mins") || "0");
+    if ([0, 3, 5, 10].indexOf(keepAwakeMinutes) === -1) keepAwakeMinutes = 0;
+    var screenWakeLockSentinel = null;
+    var keepAwakeExpireTimer = null;
 
     // สถานะคิวเสียงเตือน 3 ครั้ง (ถ้าออเดอร์เข้าติดกันไม่เกิน 5 วินาที หรือระหว่างกำลังดัง จะรวมเป็น 3 ทีเดิมไม่เพิ่มรอบ)
     var chimeRemainingRepeats = 0;
@@ -946,8 +1001,79 @@
       if (spdSlider) spdSlider.value = speechRate.toFixed(1);
       if (spdLabel) spdLabel.innerText = formatSpeedLabel(speechRate);
 
+      updateKeepAwakeUI();
+
       if (autoToggle) autoToggle.checked = autoPlayOrders;
       if (verBadge) verBadge.innerText = APP_VERSION;
+    }
+
+    // ==================== จัดการเปิดจอค้างไว้ 3 / 5 / 10 นาที ====================
+    function updateKeepAwakeUI() {
+      var label = document.getElementById("keepAwakeLabel");
+      if (label) {
+        label.innerText = keepAwakeMinutes > 0 ? (keepAwakeMinutes + " นาที") : "ปิด";
+      }
+      var btns = document.querySelectorAll("#keepAwakeOptions .btn-awake-opt");
+      for (var i = 0; i < btns.length; i++) {
+        var m = Number(btns[i].getAttribute("data-mins"));
+        btns[i].classList.toggle("is-selected", m === keepAwakeMinutes);
+      }
+    }
+
+    function releaseScreenWakeLock() {
+      if (keepAwakeExpireTimer) {
+        clearTimeout(keepAwakeExpireTimer);
+        keepAwakeExpireTimer = null;
+      }
+      if (screenWakeLockSentinel) {
+        try {
+          screenWakeLockSentinel.release();
+        } catch (e) {}
+        screenWakeLockSentinel = null;
+      }
+    }
+
+    function refreshScreenWakeLockTimer() {
+      if (keepAwakeMinutes <= 0) {
+        releaseScreenWakeLock();
+        return;
+      }
+
+      if (keepAwakeExpireTimer) {
+        clearTimeout(keepAwakeExpireTimer);
+      }
+
+      // เมื่อครบเวลาที่ตั้งไว้ (3 / 5 / 10 นาที) ให้ปล่อยล็อกหน้าจอเพื่อให้เครื่องดับหน้าจอตามปกติ
+      keepAwakeExpireTimer = setTimeout(function() {
+        if (screenWakeLockSentinel) {
+          try {
+            screenWakeLockSentinel.release();
+          } catch (e) {}
+          screenWakeLockSentinel = null;
+        }
+      }, keepAwakeMinutes * 60 * 1000);
+
+      if (!screenWakeLockSentinel && "wakeLock" in navigator && !document.hidden) {
+        navigator.wakeLock.request("screen").then(function(sentinel) {
+          screenWakeLockSentinel = sentinel;
+          sentinel.addEventListener("release", function() {
+            if (screenWakeLockSentinel === sentinel) {
+              screenWakeLockSentinel = null;
+            }
+          });
+        }).catch(function() {});
+      }
+    }
+
+    function setKeepAwakeMinutes(mins) {
+      keepAwakeMinutes = [0, 3, 5, 10].indexOf(Number(mins)) !== -1 ? Number(mins) : 0;
+      localStorage.setItem("yt_kitchen_keep_awake_mins", String(keepAwakeMinutes));
+      updateKeepAwakeUI();
+      if (keepAwakeMinutes > 0) {
+        refreshScreenWakeLockTimer();
+      } else {
+        releaseScreenWakeLock();
+      }
     }
 
     function formatSpeedLabel(rateVal) {
@@ -1052,8 +1178,8 @@
       }
 
       var now = ctx.currentTime + 0.03;
-      // คูณความดังจริงเป็น 3 เท่า (300%) ผ่าน GainNode + Compressor คุมไม่ให้ลำโพงแตก
-      var effectiveGainScale = speechVolume * HIDDEN_CHIME_BOOST;
+      // 30% บนแถบ = 0.30 (30% จริง), 100% บนแถบ = 3.00 (300% จริง)
+      var effectiveGainScale = calculateActualChimeGain(speechVolume);
 
       var masterGain = ctx.createGain();
       masterGain.gain.setValueAtTime(effectiveGainScale, now);
@@ -1179,6 +1305,9 @@
         }
         needsWakeRefreshAndChime = true;
         fetchOrdersFromFirebase();
+        if (keepAwakeMinutes > 0) {
+          refreshScreenWakeLockTimer();
+        }
       }
     });
 
@@ -1194,6 +1323,11 @@
       var nowMs = Date.now();
       var wasIdleLongTime = (nowMs - lastUserInteractionAt) >= IDLE_WAKE_THRESHOLD_MS;
       lastUserInteractionAt = nowMs;
+
+      // รีเซ็ตเวลานับถอยหลังเปิดจอค้างไว้ทุกครั้งที่สัมผัสหน้าจอ
+      if (keepAwakeMinutes > 0) {
+        refreshScreenWakeLockTimer();
+      }
 
       // กรณีเปิดจอค้างไว้นาน หรือเพิ่งปลุกจอจากพับ/ดับ แล้วกลับมาแตะหน้าจอ
       if (needsWakeRefreshAndChime || wasIdleLongTime) {
@@ -1638,7 +1772,7 @@
       renderOrders();
     }
 
-    // ==================== กดค้างจริง 1 วินาที แต่แสดงข้อความหลอก 3 วินาที ====================
+    // ==================== กดค้างจริง 0.5 วินาที แต่แสดงข้อความหลอก 1 วินาที (ทั้งปุ่มทำเสร็จแล้ว และปุ่มย้อนกลับ) ====================
     function startHoldAction(btnEl, orderKey, nextStatus, defaultLabelText) {
       cancelHoldAction(false);
       activeHoldBtn = btnEl;
@@ -1646,7 +1780,7 @@
 
       var labelEl = btnEl.querySelector(".hold-btn-label");
       if (labelEl) {
-        labelEl.innerText = "กดค้าง 3 วิ...";
+        labelEl.innerText = "กดค้าง 1 วิ...";
       }
 
       void btnEl.offsetWidth;
@@ -1655,7 +1789,7 @@
       activeHoldTimer = setTimeout(function() {
         cancelHoldAction(true);
         markOrderStatus(orderKey, nextStatus);
-      }, 1000);
+      }, 500);
     }
 
     function cancelHoldAction(isCompleted) {
