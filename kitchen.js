@@ -8,7 +8,7 @@ function buildVersionCodeFromDate(d) {
   return "YT-" + m + day + "-" + hh + mm + "-" + checkChar;
 }
 
-var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 23, 38, 0));
+var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 23, 52, 0));
 var FIREBASE_DB_URL = "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app";
 var FIREBASE_APP_CONFIG = {
   apiKey: "AIzaSyChKUrLj3VWLGnJpX2FhmDAbdwTHIUyHSM",
@@ -93,7 +93,7 @@ if (isNaN(speechRate) || speechRate < 0.6 || speechRate > 1.5) speechRate = 1;
 
 var autoPlayOrders = localStorage.getItem("yt_kitchen_autoplay") === "1";
 
-// ==================== ระบบติดตามการมองเห็นออเดอร์ใหม่ค้างอย่างน้อย 10 วินาที ====================
+// ==================== ระบบติดตามการมองเห็นรายการใหม่ค้างอย่างน้อย 10 วินาที ====================
 function setupUnreadIntersectionObserver() {
   if (!("IntersectionObserver" in window)) return;
   if (unreadCardObserver) {
@@ -121,7 +121,7 @@ function setupUnreadIntersectionObserver() {
       }
     }
   }, {
-    threshold: 0.45
+    threshold: 0.35
   });
 }
 
@@ -133,15 +133,16 @@ function markOrderAsRead(orderKey) {
   if (!unreadOrderKeys[orderKey]) return;
   delete unreadOrderKeys[orderKey];
 
-  var cardEl = document.querySelector('.order-card[data-order-key="' + orderKey + '"]');
-  if (cardEl) {
-    cardEl.classList.remove("is-unread");
-    var badgeEl = cardEl.querySelector(".ios-unread-badge");
-    if (badgeEl && badgeEl.parentNode) {
-      badgeEl.parentNode.removeChild(badgeEl);
+  var rowEls = document.querySelectorAll('.kds-dish-row[data-order-key="' + orderKey + '"]');
+  for (var i = 0; i < rowEls.length; i++) {
+    var row = rowEls[i];
+    row.classList.remove("is-unread");
+    var tagEl = row.querySelector(".row-unread-tag");
+    if (tagEl && tagEl.parentNode) {
+      tagEl.parentNode.removeChild(tagEl);
     }
     if (unreadCardObserver) {
-      unreadCardObserver.unobserve(cardEl);
+      unreadCardObserver.unobserve(row);
     }
   }
 }
@@ -1107,7 +1108,7 @@ function triggerIncomingOrderChime(newOrderKeys) {
 }
 
 function detectDishCategory(item) {
-  if (!item) return "other";
+  if (!item) return "rice";
   var opts = item.options || {};
   var menuId = (opts.menuId || "").toLowerCase();
   var title = (item.menuLabel || item.menu || item.baseMenu || "").toLowerCase();
@@ -1122,40 +1123,12 @@ function detectDishCategory(item) {
     return "noodle";
   }
 
-  if (
-    menuId === "rice" ||
-    menuId === "krapao" ||
-    menuId === "plainrice" ||
-    menuId === "steamedrice" ||
-    /ข้าว|กะเพรา|กระเพรา|พริกแกง|คะน้า|หมูกระเทียม|ไข่เจียว|ไข่ดาว|ผัดผงกะหรี่|ผัดพริกเผา|ผัดน้ำมันหอย|ราดข้าว|กับข้าว/.test(combined)
-  ) {
-    return "rice";
-  }
-
-  return "other";
-}
-
-// ==================== 1 ออเดอร์ = 1 โทนสี (น้ำเงิน / เขียว / ส้ม) ====================
-function detectOrderThemeClass(ord) {
-  var itemsList = Array.isArray(ord && ord.items) ? ord.items : [];
-  var hasRice = false;
-  var hasNoodle = false;
-
-  for (var i = 0; i < itemsList.length; i++) {
-    var cat = detectDishCategory(itemsList[i]);
-    if (cat === "rice") hasRice = true;
-    else if (cat === "noodle") hasNoodle = true;
-  }
-
-  if (hasRice && hasNoodle) return "theme-orange";
-  if (hasNoodle) return "theme-green";
-  return "theme-blue";
+  return "rice";
 }
 
 // ==================== วิเคราะห์เมนูที่ผัดร่วมกันได้ (ชื่อเมนู + วัตถุดิบเดียวกัน/ซ้อนกัน) ====================
 function extractDishCoreSignature(item) {
   var clean = formatCleanDishTitle(item);
-  // ตัดส่วนเสริมท้ายเมนูออก (เช่น ไข่ดาว ไข่เจียว พิเศษ ธรรมดา แยกน้ำ ฯลฯ) เหลือเฉพาะชื่อเมนู + วัตถุดิบ
   var core = clean
     .replace(/\+.*$/g, "")
     .replace(/\(.*?\)/g, "")
@@ -1214,7 +1187,6 @@ function canCookDishesTogether(sigA, sigB) {
     return false;
   }
 
-  // เช็กว่าวัตถุดิบเหมือนกัน หรือชุดหนึ่งเป็นส่วนย่อยของอีกชุด (เช่น กะเพราหมู กับ กะเพราหมูกุ้ง)
   var aSubsetOfB = sigA.proteins.every(function(p) { return sigB.proteins.indexOf(p) !== -1; });
   var bSubsetOfA = sigB.proteins.every(function(p) { return sigA.proteins.indexOf(p) !== -1; });
   return aSubsetOfB || bSubsetOfA;
@@ -1239,7 +1211,6 @@ function computeBatchableDishKeys(ordersList) {
   var batchableMap = {};
   for (var a = 0; a < entries.length; a++) {
     for (var b = a + 1; b < entries.length; b++) {
-      // เช็กเฉพาะเมนูที่อยู่คนละออเดอร์เพื่อแจ้งให้ผัดพร้อมกันข้ามบิล
       if (entries[a].orderKey === entries[b].orderKey) continue;
       if (canCookDishesTogether(entries[a].sig, entries[b].sig)) {
         batchableMap[entries[a].uid] = true;
@@ -1627,6 +1598,19 @@ function cancelHoldAction(isCompleted) {
   }
 }
 
+// ==================== แตะเมนู: ครั้งแรกเอาขอบแดงออก ครั้งที่สองถึงขีดฆ่า ====================
+function onKdsDishRowTap(orderKey, itemIndex, ev) {
+  if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+
+  // หากยังติดสถานะแจ้งเตือนสีแดงอยู่ แตะครั้งแรกให้เอาสีแดงออกก่อน ยังไม่ขีดฆ่าเมนู
+  if (unreadOrderKeys[orderKey]) {
+    markOrderAsRead(orderKey);
+    return;
+  }
+
+  toggleDishDone(orderKey, itemIndex, ev);
+}
+
 function toggleDishDone(orderKey, itemIndex, ev) {
   if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
   var targetOrder = null;
@@ -1641,7 +1625,16 @@ function toggleDishDone(orderKey, itemIndex, ev) {
 
   var nextItemDone = !Boolean(targetOrder.items[itemIndex].done);
   targetOrder.items[itemIndex].done = nextItemDone;
-  markOrderAsRead(orderKey);
+
+  // เช็กว่าทำครบทุกเมนูในออเดอร์นี้หรือยัง ถ้าครบแล้วปรับสถานะออเดอร์เป็นเสร็จอัตโนมัติ
+  var allItemsFinished = targetOrder.items.every(function(it) {
+    return Boolean(it && it.done);
+  });
+
+  if (allItemsFinished) {
+    markOrderStatus(orderKey, "done");
+    return;
+  }
 
   renderOrders();
 
@@ -1698,64 +1691,144 @@ function markOrderStatus(orderKey, nextStatus) {
   }
 }
 
-function createOrderCardElement(ord, batchableMap) {
-  var isDoneCard = ord.status === "done";
-  var isPaper = Boolean(ord.isPaperBill);
-  var isUnread = Boolean(unreadOrderKeys[ord._key]) && !isDoneCard && !isPaper;
-  var itemsList = Array.isArray(ord.items) ? ord.items : [];
-  var isSpeakingThis = (!isDoneCard && !isPaper && speakingOrderKey === ord._key && isSpeakingQueueActive);
-  var themeClass = isDoneCard ? "" : (" " + detectOrderThemeClass(ord));
+// ==================== สร้างแถวรายการในโซน ข้าว (บน) / ก๋วยเตี๋ยว (ล่าง) ====================
+function createKdsZoneDishRow(entry, batchableMap) {
+  var ord = entry.order;
+  var it = entry.item;
+  var itemIndex = entry.itemIndex;
 
+  var isUnread = Boolean(unreadOrderKeys[ord._key]);
+  var isItemDone = Boolean(it.done);
+  var title = formatCleanDishTitle(it);
+  var qty = it.qty || 1;
+  var unit = getDisplayUnitWord(it);
+  var hasNote = it.note && it.note.trim() !== "" && it.note.trim() !== "-";
+  var isBatchMatch = !isItemDone && batchableMap && Boolean(batchableMap[ord._key + "_" + itemIndex]);
+  var isSpeakingThis = (speakingOrderKey === ord._key && isSpeakingQueueActive);
+
+  var row = document.createElement("div");
+  row.setAttribute("data-order-key", ord._key);
+  row.className = "kds-dish-row" +
+    (isUnread ? " is-unread" : "") +
+    (isItemDone ? " is-item-done" : "");
+
+  row.onclick = function(ev) {
+    onKdsDishRowTap(ord._key, itemIndex, ev);
+  };
+
+  var playTriangleSVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
+  var stopSquareSVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"></rect></svg>';
+
+  var unreadTagHTML = isUnread ? '<span class="row-unread-tag">ใหม่</span>' : '';
+  var batchTagHTML = isBatchMatch ? '<span class="batch-match-tag">ผัดร่วมได้</span>' : '';
+
+  row.innerHTML =
+    '<div class="kds-dish-left">' +
+      '<span class="kds-dish-qty">' + qty + '</span>' +
+      '<div class="kds-dish-info">' +
+        '<div class="kds-dish-title-line">' +
+          '<span class="kds-dish-title">' + title + ' <span class="kds-dish-unit">' + unit + '</span></span>' +
+          unreadTagHTML +
+          batchTagHTML +
+        '</div>' +
+        (hasNote ? '<div class="kds-dish-note">หมายเหตุ: ' + it.note + '</div>' : '') +
+      '</div>' +
+    '</div>' +
+    '<div class="kds-dish-right">' +
+      '<div class="kds-origin-meta">' +
+        '<span class="kds-table-name">' + (ord.customer || "ไม่ระบุโต๊ะ") + '</span>' +
+        '<span class="kds-queue-sub">ออเดอร์ #' + (ord._queueNo || 1) + ' · ' + (ord._timeLabel || "") + '</span>' +
+      '</div>' +
+      '<button type="button" class="btn-speak-mini' + (isSpeakingThis ? ' is-speaking' : '') + '" onclick="speakOrderDetails(\'' + ord._key + '\', event)" title="อ่านรายการโต๊ะนี้" aria-label="อ่านรายการโต๊ะนี้">' +
+        (isSpeakingThis ? stopSquareSVG : playTriangleSVG) +
+      '</button>' +
+    '</div>';
+
+  if (isUnread && unreadCardObserver) {
+    unreadCardObserver.observe(row);
+  }
+
+  return row;
+}
+
+function createKdsZonePanel(zoneType, zoneTitle, entriesList, batchableMap) {
+  var panel = document.createElement("div");
+  panel.className = "kds-zone-panel " + (zoneType === "noodle" ? "zone-noodle" : "zone-rice");
+
+  var remainingCount = 0;
+  for (var c = 0; c < entriesList.length; c++) {
+    if (!Boolean(entriesList[c].item.done)) {
+      remainingCount += 1;
+    }
+  }
+
+  panel.innerHTML =
+    '<div class="kds-zone-header">' +
+      '<span class="kds-zone-title">' + zoneTitle + '</span>' +
+      '<span class="kds-zone-count">' + remainingCount + ' รายการ</span>' +
+    '</div>' +
+    '<div class="kds-zone-body"></div>';
+
+  var bodyEl = panel.querySelector(".kds-zone-body");
+
+  if (entriesList.length === 0) {
+    bodyEl.innerHTML = '<div class="kds-zone-empty">ไม่มีรายการค้าง</div>';
+  } else {
+    for (var i = 0; i < entriesList.length; i++) {
+      bodyEl.appendChild(createKdsZoneDishRow(entriesList[i], batchableMap));
+    }
+  }
+
+  return panel;
+}
+
+function createPaperBillCardElement(ord) {
+  var isDoneCard = ord.status === "done";
   var card = document.createElement("div");
   card.setAttribute("data-order-key", ord._key);
-  card.className = "order-card" +
-    themeClass +
-    (isPaper ? " is-paper-bill" : "") +
-    (isUnread ? " is-unread" : "") +
-    (isDoneCard ? " is-done" : "");
+  card.className = "order-card is-paper-bill" + (isDoneCard ? " is-done" : "");
 
-  if (isPaper) {
-    var paperBtnText = isDoneCard ? "↩ ย้อนกลับ" : "✓ เสร็จ";
-    var paperBtnHTML = isDoneCard
-      ? '<button type="button" class="btn-hold-action btn-hold-reopen" ' +
-          'onpointerdown="startHoldAction(this, \'' + ord._key + '\', \'pending\', \'' + paperBtnText + '\')" ' +
-          'onpointerup="cancelHoldAction(false)" ' +
-          'onpointerleave="cancelHoldAction(false)" ' +
-          'onpointercancel="cancelHoldAction(false)" ' +
-          'oncontextmenu="return false;">' +
-          '<span class="hold-progress-fill"></span>' +
-          '<span class="hold-btn-label">' + paperBtnText + '</span>' +
-        '</button>'
-      : '<button type="button" class="btn-hold-action btn-hold-complete" ' +
-          'onpointerdown="startHoldAction(this, \'' + ord._key + '\', \'done\', \'' + paperBtnText + '\')" ' +
-          'onpointerup="cancelHoldAction(false)" ' +
-          'onpointerleave="cancelHoldAction(false)" ' +
-          'onpointercancel="cancelHoldAction(false)" ' +
-          'oncontextmenu="return false;">' +
-          '<span class="hold-progress-fill"></span>' +
-          '<span class="hold-btn-label">' + paperBtnText + '</span>' +
-        '</button>';
+  var paperBtnText = isDoneCard ? "↩ ย้อนกลับ" : "✓ เสร็จ";
+  var paperBtnHTML = isDoneCard
+    ? '<button type="button" class="btn-hold-action btn-hold-reopen" ' +
+        'onpointerdown="startHoldAction(this, \'' + ord._key + '\', \'pending\', \'' + paperBtnText + '\')" ' +
+        'onpointerup="cancelHoldAction(false)" ' +
+        'onpointerleave="cancelHoldAction(false)" ' +
+        'onpointercancel="cancelHoldAction(false)" ' +
+        'oncontextmenu="return false;">' +
+        '<span class="hold-progress-fill"></span>' +
+        '<span class="hold-btn-label">' + paperBtnText + '</span>' +
+      '</button>'
+    : '<button type="button" class="btn-hold-action btn-hold-complete" ' +
+        'onpointerdown="startHoldAction(this, \'' + ord._key + '\', \'done\', \'' + paperBtnText + '\')" ' +
+        'onpointerup="cancelHoldAction(false)" ' +
+        'onpointerleave="cancelHoldAction(false)" ' +
+        'onpointercancel="cancelHoldAction(false)" ' +
+        'oncontextmenu="return false;">' +
+        '<span class="hold-progress-fill"></span>' +
+        '<span class="hold-btn-label">' + paperBtnText + '</span>' +
+      '</button>';
 
-    card.innerHTML =
-      '<div class="header-left-group">' +
-        '<span class="queue-num">#' + (ord._queueNo || 1) + '</span>' +
-        '<span class="customer-tag">' + (ord.customer || "บิลกระดาษ") + '</span>' +
-        '<span class="time-tag">' + (ord._timeLabel || "") + '</span>' +
-      '</div>' +
-      paperBtnHTML;
+  card.innerHTML =
+    '<div class="header-left-group">' +
+      '<span class="queue-num">#' + (ord._queueNo || 1) + '</span>' +
+      '<span class="customer-tag">' + (ord.customer || "บิลกระดาษ") + '</span>' +
+      '<span class="time-tag">' + (ord._timeLabel || "") + '</span>' +
+    '</div>' +
+    paperBtnHTML;
 
-    return card;
+  return card;
+}
+
+function createDoneOrderCardElement(ord) {
+  if (ord.isPaperBill) {
+    return createPaperBillCardElement(ord);
   }
 
-  if (isUnread) {
-    card.onclick = function() {
-      markOrderAsRead(ord._key);
-    };
-  }
-
-  var unreadBadgeHTML = isUnread
-    ? '<span class="ios-unread-badge" title="ออเดอร์ใหม่ยังไม่ได้อ่าน">ใหม่</span>'
-    : '';
+  var itemsList = Array.isArray(ord.items) ? ord.items : [];
+  var card = document.createElement("div");
+  card.setAttribute("data-order-key", ord._key);
+  card.className = "order-card is-done";
 
   var dishesHTML = "";
   for (var j = 0; j < itemsList.length; j++) {
@@ -1763,78 +1836,33 @@ function createOrderCardElement(ord, batchableMap) {
     var title = formatCleanDishTitle(it);
     var qty = it.qty || 1;
     var unit = getDisplayUnitWord(it);
-    var isItemDone = Boolean(it.done) || isDoneCard;
-    var hasNote = it.note && it.note.trim() !== "" && it.note.trim() !== "-";
-    var clickAttr = isDoneCard ? '' : ' onclick="toggleDishDone(\'' + ord._key + '\', ' + j + ', event)" title="แตะเพื่อขีดฆ่าเมนูที่ทำเสร็จแล้ว"';
-    var isBatchMatch = !isDoneCard && !isItemDone && batchableMap && Boolean(batchableMap[ord._key + "_" + j]);
-
-    dishesHTML +=
-      '<div class="dish-row' + (isItemDone ? ' is-item-done' : '') + '"' + clickAttr + '>' +
-        '<div class="dish-top-line">' +
-          '<div class="dish-left-check">' +
-            '<span class="dish-qty-inline">' + qty + '</span>' +
-            '<div class="dish-name">' + title + '<span class="dish-unit-inline">' + unit + '</span></div>' +
-          '</div>' +
-          (isBatchMatch ? '<span class="batch-match-tag" title="มีบิลอื่นสั่งเมนูนี้เหมือนกัน สามารถผัดรอบเดียวกันได้">ผัดร่วมได้</span>' : '') +
-        '</div>' +
-        (hasNote ? '<span class="dish-note">หมายเหตุ: ' + it.note + '</span>' : '') +
-      '</div>';
+    dishesHTML += '<div class="done-dish-row">' + qty + ' ' + title + ' (' + unit + ')</div>';
   }
-  var bodyHTML = '<div class="dish-list">' + dishesHTML + '</div>';
 
-  var queueLabel = 'ลำดับ #' + (ord._queueNo || 1);
-  var queueBadgeHTML = '<span class="queue-num">' + queueLabel + '</span>';
-
-  var playTriangleSVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
-  var stopSquareSVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"></rect></svg>';
-
-  var speakBtnHTML = isDoneCard
-    ? ''
-    : '<button type="button" class="btn-speak-order' + (isSpeakingThis ? ' is-speaking' : '') + '" onclick="speakOrderDetails(\'' + ord._key + '\', event)" title="อ่านรายการออเดอร์นี้" aria-label="อ่านรายการออเดอร์นี้">' +
-        (isSpeakingThis ? stopSquareSVG : playTriangleSVG) +
-      '</button>';
-
-  var defaultDoneText = "✓ ทำเสร็จแล้ว";
   var defaultReopenText = "↩ ย้อนกลับ";
-
-  var actionBtnHTML = isDoneCard
-    ? '<button type="button" class="btn-hold-action btn-hold-reopen" ' +
-        'onpointerdown="startHoldAction(this, \'' + ord._key + '\', \'pending\', \'' + defaultReopenText + '\')" ' +
-        'onpointerup="cancelHoldAction(false)" ' +
-        'onpointerleave="cancelHoldAction(false)" ' +
-        'onpointercancel="cancelHoldAction(false)" ' +
-        'oncontextmenu="return false;">' +
-        '<span class="hold-progress-fill"></span>' +
-        '<span class="hold-btn-label">' + defaultReopenText + '</span>' +
-      '</button>'
-    : '<button type="button" class="btn-hold-action btn-hold-complete" ' +
-        'onpointerdown="startHoldAction(this, \'' + ord._key + '\', \'done\', \'' + defaultDoneText + '\')" ' +
-        'onpointerup="cancelHoldAction(false)" ' +
-        'onpointerleave="cancelHoldAction(false)" ' +
-        'onpointercancel="cancelHoldAction(false)" ' +
-        'oncontextmenu="return false;">' +
-        '<span class="hold-progress-fill"></span>' +
-        '<span class="hold-btn-label">' + defaultDoneText + '</span>' +
-      '</button>';
+  var actionBtnHTML =
+    '<button type="button" class="btn-hold-action btn-hold-reopen" ' +
+      'onpointerdown="startHoldAction(this, \'' + ord._key + '\', \'pending\', \'' + defaultReopenText + '\')" ' +
+      'onpointerup="cancelHoldAction(false)" ' +
+      'onpointerleave="cancelHoldAction(false)" ' +
+      'onpointercancel="cancelHoldAction(false)" ' +
+      'oncontextmenu="return false;">' +
+      '<span class="hold-progress-fill"></span>' +
+      '<span class="hold-btn-label">' + defaultReopenText + '</span>' +
+    '</button>';
 
   card.innerHTML =
-    unreadBadgeHTML +
     '<div class="order-card-header">' +
       '<div class="header-left-group">' +
-        queueBadgeHTML +
+        '<span class="queue-num">ลำดับ #' + (ord._queueNo || 1) + '</span>' +
         '<div class="customer-tag">' + (ord.customer || "ไม่ระบุโต๊ะ") + '</div>' +
       '</div>' +
       '<div class="header-right-group">' +
-        speakBtnHTML +
         '<div class="time-tag">' + (ord._timeLabel || "") + '</div>' +
       '</div>' +
     '</div>' +
-    bodyHTML +
+    '<div class="done-dish-list">' + dishesHTML + '</div>' +
     '<div class="order-card-footer">' + actionBtnHTML + '</div>';
-
-  if (isUnread && unreadCardObserver) {
-    unreadCardObserver.observe(card);
-  }
 
   return card;
 }
@@ -1875,18 +1903,50 @@ function renderOrders() {
   grid.innerHTML = "";
 
   if (currentFilter === "active") {
-    if (activeTodayList.length === 0) {
-      grid.innerHTML =
-        '<div class="empty-state">' +
-          '<div class="empty-icon">✨</div>' +
-          '<div>ยังไม่มีรายการออเดอร์จ้า</div>' +
-        '</div>';
-    } else {
-      var batchableMap = computeBatchableDishKeys(activeTodayList);
-      for (var k = 0; k < activeTodayList.length; k++) {
-        grid.appendChild(createOrderCardElement(activeTodayList[k], batchableMap));
+    var riceEntries = [];
+    var noodleEntries = [];
+    var paperBills = [];
+
+    for (var k = 0; k < activeTodayList.length; k++) {
+      var actOrd = activeTodayList[k];
+      if (actOrd.isPaperBill) {
+        paperBills.push(actOrd);
+        continue;
+      }
+      var items = Array.isArray(actOrd.items) ? actOrd.items : [];
+      for (var m = 0; m < items.length; m++) {
+        var cat = detectDishCategory(items[m]);
+        var entryObj = {
+          order: actOrd,
+          item: items[m],
+          itemIndex: m
+        };
+        if (cat === "noodle") {
+          noodleEntries.push(entryObj);
+        } else {
+          riceEntries.push(entryObj);
+        }
       }
     }
+
+    var batchableMap = computeBatchableDishKeys(activeTodayList);
+
+    // โซนบน: ข้าว / ตามสั่ง
+    grid.appendChild(createKdsZonePanel("rice", "ข้าว / ตามสั่ง", riceEntries, batchableMap));
+
+    // โซนล่าง: ก๋วยเตี๋ยว / ราดหน้า
+    grid.appendChild(createKdsZonePanel("noodle", "ก๋วยเตี๋ยว / ราดหน้า", noodleEntries, batchableMap));
+
+    // บิลกระดาษ (ถ้ามี) + ปุ่มเพิ่มบิลกระดาษด้านล่างสุด
+    if (paperBills.length > 0) {
+      var paperStrip = document.createElement("div");
+      paperStrip.className = "paper-bills-strip";
+      for (var p = 0; p < paperBills.length; p++) {
+        paperStrip.appendChild(createPaperBillCardElement(paperBills[p]));
+      }
+      grid.appendChild(paperStrip);
+    }
+
     grid.appendChild(createAddPaperBillBottomButton());
     return;
   }
@@ -1941,8 +2001,8 @@ function renderOrders() {
     grid.appendChild(headerEl);
 
     if (isExpanded) {
-      for (var m = 0; m < groupOrders.length; m++) {
-        grid.appendChild(createOrderCardElement(groupOrders[m], null));
+      for (var n = 0; n < groupOrders.length; n++) {
+        grid.appendChild(createDoneOrderCardElement(groupOrders[n]));
       }
     }
   }
