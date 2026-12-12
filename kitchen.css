@@ -614,7 +614,7 @@ h1 {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 13px 16px;
+  padding: 12px 16px;
   color: #ffffff;
   border-radius: 4px 4px 0 0;
 }
@@ -633,12 +633,44 @@ h1 {
   letter-spacing: -0.01em;
 }
 
+.kds-zone-header-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .kds-zone-count {
   font-size: 15px;
   font-weight: 800;
   background: rgba(0, 0, 0, 0.2);
-  padding: 4px 12px;
+  padding: 5px 12px;
   border-radius: 4px;
+}
+
+/* ปุ่มพูดอ่านรายการทั้งหมดในโซน (วางข้างจำนวนรายการบนหัวข้อ) */
+.btn-speak-zone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 4px;
+  border: 1.5px solid rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.btn-speak-zone:active {
+  transform: scale(0.92);
+}
+
+.btn-speak-zone.is-speaking {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: var(--text-primary);
 }
 
 .kds-zone-body {
@@ -656,14 +688,14 @@ h1 {
   font-weight: 600;
 }
 
-/* แถวรายการแต่ละจานในโซน (คลีน ไม่มีกรอบสีอ่อนซ้อนข้างใน) */
+/* แถวรายการแต่ละจานในโซน */
 .kds-dish-row {
   position: relative;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 14px 16px;
+  gap: 14px;
+  padding: 15px 16px;
   background: #ffffff;
   border-bottom: 1px solid #e2e8f0;
   cursor: pointer;
@@ -701,33 +733,9 @@ h1 {
 }
 
 .kds-dish-row.is-item-done .kds-dish-title,
-.kds-dish-row.is-item-done .kds-dish-qty {
+.kds-dish-row.is-item-done .kds-dish-qty-unit {
   text-decoration: line-through;
   color: var(--text-secondary);
-}
-
-.kds-dish-left {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  min-width: 0;
-  flex: 1;
-}
-
-.kds-dish-qty {
-  font-size: 22px;
-  font-weight: 800;
-  min-width: 26px;
-  font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
-}
-
-.kds-zone-panel.zone-rice .kds-dish-qty {
-  color: var(--rice-head);
-}
-
-.kds-zone-panel.zone-noodle .kds-dish-qty {
-  color: var(--noodle-head);
 }
 
 .kds-dish-info {
@@ -740,7 +748,7 @@ h1 {
 
 .kds-dish-title-line {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   flex-wrap: wrap;
   gap: 8px;
 }
@@ -752,13 +760,24 @@ h1 {
   line-height: 1.35;
 }
 
-.kds-dish-unit {
-  font-size: 16.5px;
-  font-weight: 600;
-  color: var(--text-secondary);
+/* จำนวน + หน่วย อยู่ด้านหลังรายการอาหาร และขนาดตัวอักษรเท่ากับชื่ออาหาร */
+.kds-dish-qty-unit {
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.35;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
-/* ป้ายมาร์คเมนูที่ผัดร่วมกันได้ */
+.kds-zone-panel.zone-rice .kds-dish-qty-unit {
+  color: var(--rice-head);
+}
+
+.kds-zone-panel.zone-noodle .kds-dish-qty-unit {
+  color: var(--noodle-head);
+}
+
+/* ป้ายมาร์คเมนูที่ผัดร่วมกันได้ (แสดงเฉพาะรายการบนสุดที่เป็นตัวหลัก) */
 .batch-match-tag {
   display: inline-flex;
   align-items: center;
@@ -770,6 +789,7 @@ h1 {
   font-size: 13px;
   font-weight: 800;
   white-space: nowrap;
+  align-self: center;
 }
 
 /* ป้ายแดง "ใหม่" แจ้งเตือน 10 วินาที */
@@ -783,6 +803,7 @@ h1 {
   font-size: 12.5px;
   font-weight: 800;
   white-space: nowrap;
+  align-self: center;
   animation: iosBadgeBlink 1.1s ease-in-out infinite;
 }
 
@@ -797,59 +818,28 @@ h1 {
   color: #b91c1c;
 }
 
-/* ฝั่งขวาของแถว: บอกโต๊ะ + ลำดับออเดอร์ + ปุ่มพูด */
-.kds-dish-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
+/* ฝั่งขวาของแถว: แสดงเฉพาะชื่อโต๊ะและเวลา */
 .kds-origin-meta {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 2px;
   text-align: right;
+  flex-shrink: 0;
 }
 
 .kds-table-name {
-  font-size: 17.5px;
+  font-size: 18px;
   font-weight: 800;
   color: var(--text-primary);
   white-space: nowrap;
 }
 
-.kds-queue-sub {
+.kds-time-sub {
   font-size: 13.5px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-secondary);
   white-space: nowrap;
-}
-
-.btn-speak-mini {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 4px;
-  border: 1px solid var(--border);
-  background: var(--surface-alt);
-  color: #475569;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: all 0.15s ease;
-}
-
-.btn-speak-mini:active {
-  transform: scale(0.92);
-}
-
-.btn-speak-mini.is-speaking {
-  background: var(--accent-soft);
-  border-color: var(--accent-dark);
-  color: var(--accent-dark);
 }
 
 /* แถบบิลกระดาษและปุ่มเพิ่มบิลกระดาษ */
@@ -960,21 +950,6 @@ h1 {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-shrink: 0;
-}
-
-.queue-num {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.22);
-  color: #ffffff;
-  font-size: 15px;
-  font-weight: 800;
-  white-space: nowrap;
   flex-shrink: 0;
 }
 
@@ -1089,14 +1064,6 @@ h1 {
   gap: 10px;
 }
 
-.order-card.is-paper-bill .queue-num {
-  height: 26px;
-  padding: 0 9px;
-  font-size: 13px;
-  background: #e2dcd2;
-  color: #44403c;
-}
-
 .order-card.is-paper-bill .customer-tag {
   font-size: 16px;
   font-weight: 700;
@@ -1169,13 +1136,13 @@ h1 {
     font-size: 19px;
   }
   .kds-dish-row {
-    padding: 12px 12px;
+    padding: 13px 12px;
     gap: 8px;
   }
-  .kds-dish-title, .kds-dish-qty {
+  .kds-dish-title, .kds-dish-qty-unit {
     font-size: 18.5px;
   }
   .kds-table-name {
-    font-size: 16px;
+    font-size: 16.5px;
   }
 }
