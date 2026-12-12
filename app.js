@@ -3910,3 +3910,58 @@ function confirmAndSubmitOrder() {
 
   flushPendingOrders();
 }
+// ==================== ข้อ 1: เสียงเป็นเอกลักษณ์ตั้งแต่เข้าแอป ====================
+var hasPlayedWelcomeSound = false;
+var sharedAudioCtx = null;
+
+function playYayTaemWelcomeChime() {
+  if (hasPlayedWelcomeSound) return;
+  try {
+    var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    if (!sharedAudioCtx) {
+      sharedAudioCtx = new AudioContextClass();
+    }
+    if (sharedAudioCtx.state === 'suspended') {
+      sharedAudioCtx.resume();
+    }
+
+    hasPlayedWelcomeSound = true;
+    var now = sharedAudioCtx.currentTime;
+
+    // โน้ตเมโลดี้ 4 ตัว (C5 -> E5 -> G5 -> C6) สไตล์มาริมบา/ระฆังร้านอาหารอบอุ่น
+    var notes = [
+      { freq: 523.25, time: 0.00, dur: 0.22, vol: 0.16 }, // โด
+      { freq: 659.25, time: 0.11, dur: 0.22, vol: 0.16 }, // มี
+      { freq: 783.99, time: 0.22, dur: 0.24, vol: 0.18 }, // ซอล
+      { freq: 1046.50, time: 0.34, dur: 0.45, vol: 0.20 } // โดสูง
+    ];
+
+    for (var i = 0; i < notes.length; i++) {
+      var n = notes[i];
+      var osc = sharedAudioCtx.createOscillator();
+      var gain = sharedAudioCtx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(n.freq, now + n.time);
+
+      gain.gain.setValueAtTime(0.0001, now + n.time);
+      gain.gain.exponentialRampToValueAtTime(n.vol, now + n.time + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + n.time + n.dur);
+
+      osc.connect(gain);
+      gain.connect(sharedAudioCtx.destination);
+
+      osc.start(now + n.time);
+      osc.stop(now + n.time + n.dur + 0.03);
+    }
+  } catch (e) {}
+}
+
+// ดักจับการแตะหรือคลิกครั้งแรกเพื่อปลดล็อกและเล่นเสียงต้อนรับทันที
+['touchstart', 'pointerdown', 'click'].forEach(function(evtName) {
+  document.addEventListener(evtName, function onFirstUserInteraction() {
+    playYayTaemWelcomeChime();
+    document.removeEventListener(evtName, onFirstUserInteraction);
+  }, { passive: true, once: true });
+});
