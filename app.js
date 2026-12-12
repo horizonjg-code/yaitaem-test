@@ -4068,3 +4068,40 @@ function playYayTaemWelcomeChime() {
     document.removeEventListener(evtName, onFirstUserInteraction);
   }, { passive: true, once: true });
 });
+
+// ==================== ล็อกพื้นหลังอัตโนมัติเมื่อเปิดป๊อปอัป (กันเลื่อนทะลุบน iOS/iPadOS) ====================
+var lockedScrollY = 0;
+
+function syncBodyScrollLock() {
+  var modalIds = ['thaiModal', 'confirmOrderModal', 'adminLoginModal', 'adminPanelModal'];
+  var hasOpenModal = false;
+
+  for (var i = 0; i < modalIds.length; i++) {
+    var el = document.getElementById(modalIds[i]);
+    if (el && el.style.display === 'flex') {
+      hasOpenModal = true;
+      break;
+    }
+  }
+
+  if (hasOpenModal) {
+    if (!document.body.classList.contains('modal-open')) {
+      lockedScrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
+      document.body.style.top = '-' + lockedScrollY + 'px';
+      document.body.classList.add('modal-open');
+    }
+  } else {
+    if (document.body.classList.contains('modal-open')) {
+      document.body.classList.remove('modal-open');
+      document.body.style.top = '';
+      window.scrollTo(0, lockedScrollY);
+    }
+  }
+}
+
+['thaiModal', 'confirmOrderModal', 'adminLoginModal', 'adminPanelModal'].forEach(function(id) {
+  var target = document.getElementById(id);
+  if (!target || typeof MutationObserver === 'undefined') return;
+  var observer = new MutationObserver(syncBodyScrollLock);
+  observer.observe(target, { attributes: true, attributeFilter: ['style'] });
+});
