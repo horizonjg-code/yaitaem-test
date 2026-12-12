@@ -1,780 +1,427 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ระบบคิวครัว & แทรกบิลกระดาษ (KDS Queue)</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="จอครัว ร้านยายแต้ม">
+  <meta name="theme-color" content="#059642">
+  <title>จอครัว - ร้านยายแต้ม</title>
+  <link rel="manifest" href="manifest-kitchen.json">
+  <link rel="icon" type="image/png" href="images/kitchen-icon.png">
+  <link rel="apple-touch-icon" href="images/kitchen-icon.png">
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
   <style>
     :root {
-      --bg: #f4f6f9;
+      --bg: #f5f5f7;
       --surface: #ffffff;
-      --text: #18202c;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --primary: #0f766e;
-      --primary-soft: #ccfbf1;
-      --paper-bg: #eff6ff;
-      --paper-border: #3b82f6;
-      --paper-text: #1d4ed8;
-      --paper-badge: #dbeafe;
-      --danger: #dc2626;
-      --success: #16a34a;
-      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --surface-alt: #f2f2f7;
+      --text-primary: #1d1d1f;
+      --text-secondary: #6e6e73;
+      --accent: #06C755;
+      --accent-dark: #059642;
+      --accent-soft: #e6f9ee;
+      --orange-main: #ff9500;
+      --orange-dark: #c96a00;
+      --orange-soft: #fff5e6;
+      --border: #e5e5ea;
+      --radius-lg: 22px;
+      --radius-md: 15px;
+      --radius-sm: 10px;
     }
 
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
       user-select: none;
       -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
 
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
+    html, body {
+      overflow-x: hidden;
+      -webkit-text-size-adjust: 100%;
     }
 
-    .top-bar {
-      max-width: 1120px;
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      padding: 16px 16px 48px 16px;
+      background: var(--bg);
+      color: var(--text-primary);
+      font-size: 18px;
+      line-height: 1.4;
+      cursor: pointer;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1600px;
       margin: 0 auto;
+    }
+
+    /* แถบหัวข้อด้านบน */
+    .topbar {
+      position: relative;
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 0 76px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(21px, 2.6vw, 28px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .live-dot-only {
+      display: inline-block;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+      animation: pulseDot 1.6s infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    /* กลุ่มไอคอนมุมขวาบนแบบไร้กรอบ */
+    .corner-icons-group {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-icon-plain {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      color: #b0b0b6;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border-radius: 50%;
+      transition: color 0.15s ease, transform 0.15s ease;
+    }
+
+    .btn-icon-plain:hover {
+      color: var(--text-secondary);
+    }
+
+    .btn-icon-plain:active {
+      transform: scale(0.9);
+    }
+
+    .btn-icon-plain.is-open {
+      color: var(--text-primary);
+    }
+
+    @keyframes spinOnce {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .btn-icon-plain.is-spinning svg {
+      animation: spinOnce 0.55s ease;
+    }
+
+    /* กล่องแถบปรับเสียง แถบความเร็ว เปิดจอค้าง และ Auto-Play */
+    .settings-popover {
+      display: none;
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface-alt);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      margin-top: 2px;
+      text-align: left;
+    }
+
+    .settings-popover.is-visible {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .slider-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .slider-val-badge {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-dark);
+    }
+
+    .range-bar {
+      width: 100%;
+      accent-color: var(--accent-dark);
+      height: 6px;
+      cursor: pointer;
+    }
+
+    /* กลุ่มปุ่มเลือกเวลาเปิดจอค้างไว้ */
+    .awake-options-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .btn-awake-opt {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 4px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      cursor: pointer;
+      font-family: inherit;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .btn-awake-opt:active {
+      transform: scale(0.96);
+    }
+
+    .btn-awake-opt.is-selected {
+      background: var(--accent-soft);
+      border-color: var(--accent-dark);
+      color: #047a35;
+    }
+
+    /* แถวสวิตช์ Auto-Play อ่านเมนูอัตโนมัติ */
+    .settings-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .toggle-text-col {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toggle-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .toggle-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .switch-pill {
+      position: relative;
+      display: inline-block;
+      width: 50px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .switch-pill input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .switch-slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #d1d1d6;
+      transition: 0.2s;
+      border-radius: 999px;
+    }
+
+    .switch-slider:before {
+      position: absolute;
+      content: "";
+      height: 22px;
+      width: 22px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.2s;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    .switch-pill input:checked + .switch-slider {
+      background-color: var(--accent-dark);
+    }
+
+    .switch-pill input:checked + .switch-slider:before {
+      transform: translateX(22px);
+    }
+
+    /* ปุ่มล้างประวัติออเดอร์ที่ทำเสร็จแล้วในจอครัว */
+    .settings-clear-row {
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-clear-done {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid #ffccc7;
+      background: #fff2f0;
+      color: #cf1322;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .btn-clear-done:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn-clear-done:disabled {
+      border-color: #e5e5ea;
+      background: #ececf0;
+      color: #a1a1a6;
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .settings-version-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .version-code-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    /* แถวปุ่มเปิดเสียง และปุ่มรับแจ้งเตือนตอนปิดหน้าจอ */
+    .sound-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 700;
-      font-size: 1.05rem;
-    }
-
-    .sync-pill {
-      font-size: 0.78rem;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: #ecfeff;
-      color: #0e7490;
-      border: 1px solid #a5f3fc;
-    }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
+      justify-content: center;
       gap: 8px;
+      width: 100%;
     }
 
-    button {
-      font: inherit;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      border-radius: 10px;
-      padding: 8px 14px;
-      cursor: pointer;
+    .btn-sound {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      font-weight: 600;
-      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
-      touch-action: manipulation;
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s ease;
+      white-space: nowrap;
     }
 
-    button:active { transform: scale(0.98); }
-
-    .btn-add-paper {
-      background: #2563eb;
-      color: #fff;
-      border-color: #1d4ed8;
-    }
-    .btn-add-paper:hover { background: #1d4ed8; }
-
-    .btn-settings {
-      background: #f8fafc;
+    .btn-sound:active {
+      transform: scale(0.96);
     }
 
-    .filter-bar {
-      max-width: 1120px;
-      margin: 10px auto 0;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
+    .btn-sound.is-on {
+      background: var(--accent-soft);
+      border-color: var(--accent-dark);
+      color: #047a35;
     }
 
-    .tab-btn {
-      background: #f1f5f9;
-      border-color: transparent;
-      color: var(--muted);
+    .btn-sound.is-off {
+      background: #fff2f0;
+      border-color: #ffccc7;
+      color: #cf1322;
     }
 
-    .tab-btn.active {
-      background: var(--text);
-      color: #fff;
-    }
-
-    .container {
-      max-width: 1120px;
-      margin: 18px auto 48px;
-      padding: 0 16px;
-    }
-
-    .queue-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-      gap: 14px;
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
-      box-shadow: var(--shadow);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 12px;
-      position: relative;
-    }
-
-    /* การ์ดบิลกระดาษ โทนสีน้ำเงินแยกชัดเจน */
-    .card.paper-bill {
-      background: var(--paper-bg);
-      border: 2px solid var(--paper-border);
-    }
-
-    .card-top {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .seq-badge {
-      font-weight: 800;
-      font-size: 0.95rem;
-      padding: 4px 10px;
-      border-radius: 8px;
-      background: #e2e8f0;
-      color: #0f172a;
-    }
-
-    .card.paper-bill .seq-badge {
-      background: var(--paper-badge);
-      color: var(--paper-text);
-    }
-
-    .time-label {
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-
-    .paper-notice {
-      background: #dbeafe;
-      color: #1e3a8a;
-      border: 1px dashed #3b82f6;
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 0.9rem;
-      font-weight: 600;
-    }
-
-    .items-list {
-      margin: 0;
-      padding-left: 18px;
-      font-size: 0.92rem;
-    }
-
-    .items-list li { margin-bottom: 4px; }
-
-    /* ปุ่มกดค้าง 5 วินาที */
-    .hold-btn {
-      position: relative;
-      overflow: hidden;
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
-      font-size: 0.88rem;
-      z-index: 1;
-    }
-
-    .hold-btn .fill {
-      position: absolute;
-      left: 0;
-      top: 0;
-      bottom: 0;
-      width: 0%;
-      opacity: 0.28;
-      z-index: -1;
-      transition: none;
-    }
-
-    .hold-done {
-      border-color: #86efac;
-      color: #15803d;
-      background: #f0fdf4;
-    }
-    .hold-done .fill { background: var(--success); }
-
-    .hold-back {
-      border-color: #cbd5e1;
-      color: #334155;
-      background: #f8fafc;
-    }
-    .hold-back .fill { background: #475569; }
-
-    .hold-danger {
-      border-color: #fca5a5;
-      color: #b91c1c;
-      background: #fef2f2;
-    }
-    .hold-danger .fill { background: var(--danger); }
-
-    .card-actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    /* หน้าตั้งค่า / Modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.45);
-      display: none;
+    .btn-push-status {
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 16px;
-      z-index: 50;
-    }
-
-    .modal-backdrop.open { display: flex; }
-
-    .modal {
-      background: var(--surface);
-      border-radius: 16px;
-      width: 100%;
-      max-width: 460px;
-      padding: 20px;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
-    }
-
-    .modal h2 {
-      margin: 0 0 8px;
-      font-size: 1.15rem;
-    }
-
-    .modal p {
-      margin: 0 0 14px;
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
-
-    .modal-footer {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      margin-top: 16px;
-    }
-
-    .toast {
-      position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%) translateY(20px);
-      background: #0f172a;
-      color: #fff;
-      padding: 10px 18px;
+      gap: 6px;
+      padding: 9px 16px;
       border-radius: 999px;
-      font-size: 0.88rem;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease, transform 0.2s ease;
-      z-index: 100;
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    .empty-state {
-      text-align: center;
-      padding: 48px 16px;
-      color: var(--muted);
-      background: var(--surface);
-      border-radius: 14px;
-      border: 1px dashed var(--border);
-    }
-  </style>
-</head>
-<body>
-  <header>
-    <div class="top-bar">
-      <div class="brand">
-        <span>ครัว & คิวออเดอร์</span>
-        <span class="sync-pill" id="syncStatus">โหมดจำลองในเครื่อง (พร้อมเชื่อมต่อ Firebase /orders)</span>
-      </div>
-      <div class="header-actions">
-        <button class="btn-settings" id="openSettingsBtn">⚙️ ตั้งค่า</button>
-      </div>
-    </div>
-
-    <div class="filter-bar">
-      <button class="tab-btn active" data-filter="active">กำลังทำ (<span id="countActive">0</span>)</button>
-      <button class="tab-btn" data-filter="done">ทำเสร็จแล้ว (<span id="countDone">0</span>)</button>
-      <button class="btn-add-paper" id="addPaperBillBtn">＋ บิลกระดาษ</button>
-    </div>
-  </header>
-
-  <main class="container">
-    <div class="queue-grid" id="queueGrid"></div>
-  </main>
-
-  <!-- หน้าต่างตั้งค่า -->
-  <div class="modal-backdrop" id="settingsModal" aria-hidden="true">
-    <div class="modal">
-      <h2>⚙️ ตั้งค่าระบบคิว</h2>
-      <p>
-        รายการที่ทำเสร็จแล้วในวันนี้ (รวมบิลออนไลน์และบิลกระดาษ): <strong id="doneSummaryCount">0</strong> รายการ<br />
-        ปุ่มล้างรายการด้านล่างต้อง<strong>กดค้างต่อเนื่อง 5 วินาที</strong>เพื่อป้องกันการกดพลาด
-      </p>
-
-      <button
-        type="button"
-        class="hold-btn hold-danger"
-        id="clearDoneHoldBtn"
-        data-hold-label="🗑️ กดค้าง 5 วิ เพื่อล้างรายการที่ทำเสร็จแล้ว"
-      >
-        <span class="fill"></span>
-        <span class="label">🗑️ กดค้าง 5 วิ เพื่อล้างรายการที่ทำเสร็จแล้ว</span>
-      </button>
-
-      <div class="modal-footer">
-        <button type="button" id="closeSettingsBtn">ปิดหน้าต่าง</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="toast" id="toast"></div>
-
-  <script>
-    /**
-     * =========================================================================
-     * 1. เอฟเฟกต์เสียงเฉพาะตัวด้วย Web Audio API (ไม่มีเสียงตอนเข้าแอป)
-     * =========================================================================
-     */
-    const SoundFX = (() => {
-      let ctx = null;
-
-      function getContext() {
-        if (!ctx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) ctx = new AudioCtx();
-        }
-        if (ctx && ctx.state === 'suspended') {
-          ctx.resume().catch(() => {});
-        }
-        return ctx;
-      }
-
-      // เสียงตอน "เมนูเสร็จแล้ว" -> โทนใส สั้น กระชับ ให้ความรู้สึกปิดจบลงตัว
-      function playCompleted() {
-        const audio = getContext();
-        if (!audio) return;
-        const now = audio.currentTime;
-
-        const notes = [659.25, 880]; // E5 -> A5
-        notes.forEach((freq, idx) => {
-          const osc = audio.createOscillator();
-          const gain = audio.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(freq, now + idx * 0.065);
-
-          gain.gain.setValueAtTime(0.001, now + idx * 0.065);
-          gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.065 + 0.015);
-          gain.gain.exponentialRampToValueAtTime(0.0008, now + idx * 0.065 + 0.16);
-
-          osc.connect(gain);
-          gain.connect(audio.destination);
-
-          osc.start(now + idx * 0.065);
-          osc.stop(now + idx * 0.065 + 0.18);
-        });
-      }
-
-      // เสียงตอน "ย้อนกลับ" -> โทนถอยลงนุ่มๆ สั้น เบา แยกความรู้สึกชัดเจน
-      function playBack() {
-        const audio = getContext();
-        if (!audio) return;
-        const now = audio.currentTime;
-
-        const osc = audio.createOscillator();
-        const gain = audio.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(523.25, now); // C5
-        osc.frequency.exponentialRampToValueAtTime(349.23, now + 0.14); // ลงไป F4
-
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.exponentialRampToValueAtTime(0.12, now + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.16);
-
-        osc.connect(gain);
-        gain.connect(audio.destination);
-
-        osc.start(now);
-        osc.stop(now + 0.18);
-      }
-
-      return { playCompleted, playBack };
-    })();
-
-    /**
-     * =========================================================================
-     * 2. ตัวสร้างรหัสบิลกระดาษรายวัน (A, B, C ... Z, AA, AB ...)
-     * =========================================================================
-     */
-    function indexToPaperCode(indexZeroBased) {
-      let n = indexZeroBased;
-      let code = '';
-      while (n >= 0) {
-        code = String.fromCharCode(65 + (n % 26)) + code;
-        n = Math.floor(n / 26) - 1;
-      }
-      return code;
-    }
-
-    function getTodayKey() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    }
-
-    /**
-     * =========================================================================
-     * 3. โครงสร้างข้อมูลออเดอร์ (/orders) และโหมดจำลองข้อมูลเริ่มต้น
-     * =========================================================================
-     */
-    const STORAGE_KEY = 'kds_orders_v1';
-    const PAPER_SEQ_KEY = 'kds_paper_seq_v1';
-
-    let currentFilter = 'active';
-    let orders = loadInitialOrders();
-    let paperSeq = loadPaperSeq();
-
-    function loadInitialOrders() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) return JSON.parse(saved);
-      } catch (_) {}
-
-      const base = Date.now() - 1000 * 60 * 12;
-      return [
-        {
-          id: 'ord-101',
-          type: 'online',
-          orderNumber: 'ON-014',
-          items: ['กะเพราหมูกรอบ ไข่ดาว', 'ชาเย็น'],
-          status: 'active',
-          createdAt: base + 1000 * 60 * 1
-        },
-        {
-          id: 'ord-102',
-          type: 'online',
-          orderNumber: 'ON-015',
-          items: ['ข้าวผัดกุ้ง', 'ต้มยำน้ำข้น'],
-          status: 'active',
-          createdAt: base + 1000 * 60 * 4
-        },
-        {
-          id: 'ord-103',
-          type: 'online',
-          orderNumber: 'ON-016',
-          items: ['ผัดซีอิ๊วหมู'],
-          status: 'done',
-          createdAt: base - 1000 * 60 * 5
-        }
-      ];
-    }
-
-    function loadPaperSeq() {
-      const today = getTodayKey();
-      try {
-        const parsed = JSON.parse(localStorage.getItem(PAPER_SEQ_KEY) || '{}');
-        if (parsed.date === today && typeof parsed.count === 'number') {
-          return parsed;
-        }
-      } catch (_) {}
-      return { date: today, count: 0 };
-    }
-
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
-      localStorage.setItem(PAPER_SEQ_KEY, JSON.stringify(paperSeq));
-    }
-
-    // สร้างบิลกระดาษใหม่และแทรกตามเวลาปัจจุบัน (createdAt)
-    function createPaperBill() {
-      const today = getTodayKey();
-      if (paperSeq.date !== today) {
-        paperSeq = { date: today, count: 0 };
-      }
-
-      const letterCode = indexToPaperCode(paperSeq.count);
-      paperSeq.count += 1;
-
-      const newBill = {
-        id: 'paper-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-        type: 'paper',
-        paperCode: letterCode,
-        status: 'active',
-        createdAt: Date.now() // ใช้เวลาปัจจุบันแทรกคิวรวมกับ /orders
-      };
-
-      orders.push(newBill);
-      saveState();
-      render();
-      showToast(`เพิ่มบิลกระดาษ ${letterCode} แทรกคิวตามเวลาปัจจุบันแล้ว`);
-    }
-
-    /**
-     * =========================================================================
-     * 4. กลไกปุ่มกดค้างอย่างน้อย 5 วินาที (5000 ms)
-     * =========================================================================
-     */
-    const HOLD_DURATION_MS = 5000;
-
-    function attachLongPress5Sec(buttonEl, onComplete) {
-      let rafId = null;
-      let startTime = null;
-      let triggered = false;
-
-      const fillEl = buttonEl.querySelector('.fill');
-      const labelEl = buttonEl.querySelector('.label');
-      const defaultText = labelEl ? labelEl.textContent : buttonEl.textContent;
-
-      function resetVisual() {
-        if (rafId) cancelAnimationFrame(rafId);
-        rafId = null;
-        startTime = null;
-        if (fillEl) fillEl.style.width = '0%';
-        if (labelEl) labelEl.textContent = defaultText;
-      }
-
-      function tick(now) {
-        if (!startTime || triggered) return;
-        const elapsed = now - startTime;
-        const progress = Math.min(elapsed / HOLD_DURATION_MS, 1);
-        const remainingSec = Math.max(0.1, ((HOLD_DURATION_MS - elapsed) / 1000)).toFixed(1);
-
-        if (fillEl) fillEl.style.width = `${progress * 100}%`;
-        if (labelEl) labelEl.textContent = `กดค้างอีก ${remainingSec} วิ...`;
-
-        if (progress >= 1) {
-          triggered = true;
-          resetVisual();
-          onComplete();
-          return;
-        }
-        rafId = requestAnimationFrame(tick);
-      }
-
-      buttonEl.addEventListener('pointerdown', (e) => {
-        if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
-        triggered = false;
-        startTime = performance.now();
-        try { buttonEl.setPointerCapture(e.pointerId); } catch (_) {}
-        rafId = requestAnimationFrame(tick);
-      });
-
-      const cancelHold = () => {
-        if (!triggered && startTime !== null) {
-          resetVisual();
-        }
-        startTime = null;
-      };
-
-      buttonEl.addEventListener('pointerup', cancelHold);
-      buttonEl.addEventListener('pointercancel', cancelHold);
-      buttonEl.addEventListener('lostpointercapture', cancelHold);
-    }
-
-    /**
-     * =========================================================================
-     * 5. การเรียงลำดับคิวและการวาดหน้าจอ (Render)
-     * =========================================================================
-     */
-    function getSortedOrders() {
-      // เรียงตาม createdAt จากเก่าไปใหม่ เพื่อให้บิลกระดาษแทรกอยู่ระหว่างบิลออนไลน์ตามเวลาจริง
-      return [...orders].sort((a, b) => a.createdAt - b.createdAt);
-    }
-
-    function formatTime(ts) {
-      return new Date(ts).toLocaleTimeString('th-TH', {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit'
-      });
-    }
-
-    function render() {
-      const sortedAll = getSortedOrders();
-      const activeList = sortedAll.filter((o) => o.status === 'active');
-      const doneList = sortedAll.filter((o) => o.status === 'done');
-
-      document.getElementById('countActive').textContent = activeList.length;
-      document.getElementById('countDone').textContent = doneList.length;
-      document.getElementById('doneSummaryCount').textContent = doneList.length;
-
-      const visibleList = currentFilter === 'active' ? activeList : doneList;
-      const grid = document.getElementById('queueGrid');
-      grid.innerHTML = '';
-
-      if (visibleList.length === 0) {
-        grid.innerHTML = `
-          <div class="empty-state" style="grid-column: 1 / -1;">
-            ไม่มีรายการในหมวด "${currentFilter === 'active' ? 'กำลังทำ' : 'ทำเสร็จแล้ว'}"
-          </div>
-        `;
-        return;
-      }
-
-      visibleList.forEach((order) => {
-        // เลขลำดับคิวอ้างอิงจากลำดับรวมตามเวลาสร้าง
-        const overallIndex = sortedAll.findIndex((item) => item.id === order.id) + 1;
-        const isPaper = order.type === 'paper';
-
-        const card = document.createElement('article');
-        card.className = `card${isPaper ? ' paper-bill' : ''}`;
-
-        const titleBadge = isPaper
-          ? `ลำดับ #${overallIndex} • บิลกระดาษ ${order.paperCode}`
-          : `ลำดับ #${overallIndex} • ${order.orderNumber || 'บิลออนไลน์'}`;
-
-        const bodyHtml = isPaper
-          ? `<div class="paper-notice">📄 ดูรายการจากใบกระดาษ (รหัส ${order.paperCode})</div>`
-          : `<ul class="items-list">${(order.items || []).map((it) => `<li>${escapeHtml(it)}</li>`).join('')}</ul>`;
-
-        card.innerHTML = `
-          <div>
-            <div class="card-top">
-              <span class="seq-badge">${escapeHtml(titleBadge)}</span>
-              <span class="time-label">${formatTime(order.createdAt)}</span>
-            </div>
-            <div style="margin-top: 10px;">${bodyHtml}</div>
-          </div>
-          <div class="card-actions" id="actions-${order.id}"></div>
-        `;
-
-        grid.appendChild(card);
-
-        const actionsWrap = card.querySelector(`#actions-${order.id}`);
-
-        if (order.status === 'active') {
-          actionsWrap.style.gridTemplateColumns = '1fr';
-          const doneBtn = document.createElement('button');
-          doneBtn.type = 'button';
-          doneBtn.className = 'hold-btn hold-done';
-          doneBtn.innerHTML = `<span class="fill"></span><span class="label">✓ กดค้าง 5 วิ ทำเสร็จแล้ว</span>`;
-          attachLongPress5Sec(doneBtn, () => {
-            order.status = 'done';
-            saveState();
-            SoundFX.playCompleted();
-            render();
-            showToast(`ทำเสร็จแล้ว: ${isPaper ? 'บิลกระดาษ ' + order.paperCode : order.orderNumber}`);
-          });
-          actionsWrap.appendChild(doneBtn);
-        } else {
-          actionsWrap.style.gridTemplateColumns = '1fr';
-          const backBtn = document.createElement('button');
-          backBtn.type = 'button';
-          backBtn.className = 'hold-btn hold-back';
-          backBtn.innerHTML = `<span class="fill"></span><span class="label">↩ กดค้าง 5 วิ ย้อนกลับ</span>`;
-          attachLongPress5Sec(backBtn, () => {
-            order.status = 'active';
-            saveState();
-            SoundFX.playBack();
-            render();
-            showToast(`ย้อนกลับไปกำลังทำ: ${isPaper ? 'บิลกระดาษ ' + order.paperCode : order.orderNumber}`);
-          });
-          actionsWrap.appendChild(backBtn);
-        }
-      });
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    let toastTimer = null;
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      toast.textContent = msg;
-      toast.classList.add('show');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
-    }
-
-    // Event Listeners สำหรับตัวกรองและปุ่มบิลกระดาษ
-    document.querySelectorAll('.tab-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        currentFilter = btn.dataset.filter;
-        render();
-      });
-    });
-
-    document.getElementById('addPaperBillBtn').addEventListener('click', createPaperBill);
-
-    // หน้าต่างตั้งค่า + ปุ่มล้างรายการที่ทำเสร็จแล้ว (กดค้าง 5 วินาที)
-    const settingsModal = document.getElementById('settingsModal');
-    document.getElementById('openSettingsBtn').addEventListener('click', () => {
-      document.getElementById('doneSummaryCount').textContent = orders.filter((o) => o.status === 'done').length;
-      settingsModal.classList.add('open');
-      settingsModal.setAttribute('aria-hidden', 'false');
-    });
-
-    document.getElementById('closeSettingsBtn').addEventListener('click', () => {
-      settingsModal.classList.remove('open');
-      settingsModal.setAttribute('aria-hidden', 'true');
-    });
-
-    settingsModal.addEventListener('click', (e) => {
-      if (e.target === settingsModal) {
-        settingsModal.classList.remove('open');
-        settingsModal.setAttribute('aria-hidden', 'true');
-      }
-    });
-
-    attachLongPress5Sec(document.getElementById('clearDoneHoldBtn'), () => {
-      const removedCount = orders.filter((o) => o.status === 'done').length;
-      orders = orders.filter((o) => o.status !== 'done');
-      saveState();
-      SoundFX.playBack();
-      render();
-      showToast(`ล้างรายการที่ทำเสร็จแล้วเรียบร้อย (${removedCount} รายการ)`);
-    });
-
-    // เริ่มต้นแสดงผลทันทีโดยไม่เล่นเสียงเข้าแอป
-    render();
-  </script>
-</body>
-</html>
+      border: 1.5px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: in
