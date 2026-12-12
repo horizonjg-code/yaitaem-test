@@ -8,7 +8,7 @@ function buildVersionCodeFromDate(d) {
   return "YT-" + m + day + "-" + hh + mm + "-" + checkChar;
 }
 
-var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 13, 1, 27, 0));
+var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 13, 1, 42, 0));
 var FIREBASE_DB_URL = "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app";
 var FIREBASE_APP_CONFIG = {
   apiKey: "AIzaSyChKUrLj3VWLGnJpX2FhmDAbdwTHIUyHSM",
@@ -79,6 +79,8 @@ var isChimePlayingNow = false;
 var chimeDelayTimer = null;
 var lastChimeFinishedAt = 0;
 var CHIME_STAGGER_DELAY_MS = 2500;
+var lastCustomerChimeAt = {};
+var CUSTOMER_CHIME_COOLDOWN_MS = 3 * 60 * 1000;
 
 var activeHoldTimer = null;
 var activeHoldBtn = null;
@@ -703,7 +705,7 @@ function previewVoiceSetting(sampleText) {
   } catch (e) {}
 }
 
-// ==================== ระบบเสียงระฆังและคิวเสียงแจ้งเตือนทุกออเดอร์ ====================
+// ==================== ระบบเสียงระฆังและคิวเสียงแจ้งเตือนรายคน ====================
 function getOrCreateAudioContext() {
   var AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextClass) return null;
@@ -1108,10 +1110,29 @@ function scheduleNextIncomingChime() {
   }, waitMs);
 }
 
-function triggerIncomingOrderChime(newOrderKeys) {
-  if (!soundEnabled || !Array.isArray(newOrderKeys) || newOrderKeys.length === 0) return;
-  for (var i = 0; i < newOrderKeys.length; i++) {
-    incomingChimeQueue.push(newOrderKeys[i]);
+// แจ้งเตือนนับเป็นรายคน: ดัง 1 ครั้งต่อคน แต่ถ้าคนเดิมสั่งซ้ำหลังผ่านไป 3 นาที จะดังแจ้งเตือนใหม่ได้
+function triggerIncomingOrderChime(newlyArrivedOrders) {
+  if (!soundEnabled || !Array.isArray(newlyArrivedOrders) || newlyArrivedOrders.length === 0) return;
+
+  var nowMs = Date.now();
+  var keysToRing = [];
+
+  for (var i = 0; i < newlyArrivedOrders.length; i++) {
+    var ord = newlyArrivedOrders[i];
+    if (!ord || !ord._key) continue;
+    var custNorm = String(ord.customer || ord._key).trim().toLowerCase();
+    var lastAt = lastCustomerChimeAt[custNorm] || 0;
+
+    if ((nowMs - lastAt) >= CUSTOMER_CHIME_COOLDOWN_MS) {
+      lastCustomerChimeAt[custNorm] = nowMs;
+      keysToRing.push(ord._key);
+    }
+  }
+
+  if (keysToRing.length === 0) return;
+
+  for (var k = 0; k < keysToRing.length; k++) {
+    incomingChimeQueue.push(keysToRing[k]);
   }
   scheduleNextIncomingChime();
 }
@@ -1135,7 +1156,7 @@ function detectDishCategory(item) {
   return "rice";
 }
 
-// ==================== วิเคราะห์เมนูที่ผัดร่วมกันได้ (มาร์คเฉพาะรายการแรกที่อยู่ด้านบนสุด) ====================
+// ==================== วิเคราะห์เมนูข้าวที่ผัดร่วมกันได้ (ก๋วยเตี๋ยวไม่ใช้ฟังก์ชันนี้) ====================
 function extractDishCoreSignature(item) {
   var clean = formatCleanDishTitle(item);
   var core = clean
@@ -1145,7 +1166,7 @@ function extractDishCoreSignature(item) {
     .replace(/\s+/g, "")
     .trim();
 
-  var bases = ["ผัดกะเพรา", "กะเพรา", "ผัดพริกแกง", "พริกแกง", "ผัดคะน้า", "คะน้า", "ผัดซีอิ๊ว", "ราดหน้า", "ผัดผงกะหรี่", "ผัดพริกเผา", "ผัดน้ำมันหอย", "ทอดกระเทียม", "กระเทียม", "ข้าวผัด", "สุกี้", "คั่วไก่", "ก๋วยเตี๋ยว"];
+  var bases = ["ผัดกะเพรา", "กะเพรา", "ผัดพริกแกง", "พริกแกง", "ผัดคะน้า", "คะน้า", "ผัดผงกะหรี่", "ผัดพริกเผา", "ผัดน้ำมันหอย", "ทอดกระเทียม", "กระเทียม", "ข้าวผัด"];
   var matchedBase = "";
   var rest = core;
 
@@ -1201,16 +1222,16 @@ function canCookDishesTogether(sigA, sigB) {
   return aSubsetOfB || bSubsetOfA;
 }
 
-// รับรายการที่เรียงลำดับบนลงล่างแล้ว มาร์คเฉพาะรายการแรกที่อยู่ด้านบนสุดที่มีคู่ซ้ำด้านล่าง
-function computeTopBatchableDishKeys(sortedEntries) {
+// มาร์คเฉพาะรายการแรกที่อยู่ด้านบนสุดในโซนข้าวเท่านั้น
+function computeTopBatchableRiceKeys(sortedRiceEntries) {
   var batchableMap = {};
-  if (!showBatchTag || !Array.isArray(sortedEntries) || sortedEntries.length < 2) {
+  if (!showBatchTag || !Array.isArray(sortedRiceEntries) || sortedRiceEntries.length < 2) {
     return batchableMap;
   }
 
   var activeEntries = [];
-  for (var i = 0; i < sortedEntries.length; i++) {
-    var ent = sortedEntries[i];
+  for (var i = 0; i < sortedRiceEntries.length; i++) {
+    var ent = sortedRiceEntries[i];
     if (!ent || !ent.order || !ent.item || Boolean(ent.item.done)) continue;
     activeEntries.push({
       uid: ent.order._key + "_" + ent.itemIndex,
@@ -1223,7 +1244,6 @@ function computeTopBatchableDishKeys(sortedEntries) {
     for (var b = a + 1; b < activeEntries.length; b++) {
       if (activeEntries[a].orderKey === activeEntries[b].orderKey) continue;
       if (canCookDishesTogether(activeEntries[a].sig, activeEntries[b].sig)) {
-        // ติดป้ายเฉพาะตัวที่อยู่ด้านบน (index a) เท่านั้น ตัวล่าง (index b) ไม่ต้องติดซ้ำ
         batchableMap[activeEntries[a].uid] = true;
         break;
       }
@@ -1595,11 +1615,7 @@ function fetchOrdersFromFirebase() {
         newlyArrivedOrders.sort(function(a, b) {
           return (a.createdAt || 0) - (b.createdAt || 0);
         });
-        var newKeys = [];
-        for (var n = 0; n < newlyArrivedOrders.length; n++) {
-          newKeys.push(newlyArrivedOrders[n]._key);
-        }
-        triggerIncomingOrderChime(newKeys);
+        triggerIncomingOrderChime(newlyArrivedOrders);
       }
     })
     .catch(function() {});
@@ -1766,13 +1782,16 @@ function createKdsZoneDishRow(entry, batchableMap) {
   var unreadTagHTML = isUnread ? '<span class="row-unread-tag">ใหม่</span>' : '';
   var batchTagHTML = isBatchMatch ? '<span class="batch-match-tag">ผัดร่วมได้</span>' : '';
 
+  // บรรทัดที่ 1: ชื่อเมนู + ป้ายสถานะ | บรรทัดที่ 2: จำนวน + หน่วย คงที่ตลอดทุกจาน
   row.innerHTML =
     '<div class="kds-dish-info">' +
       '<div class="kds-dish-title-line">' +
         '<span class="kds-dish-title">' + title + '</span>' +
-        '<span class="kds-dish-qty-unit">' + qty + ' ' + unit + '</span>' +
         unreadTagHTML +
         batchTagHTML +
+      '</div>' +
+      '<div class="kds-dish-qty-line">' +
+        '<span class="kds-dish-qty-unit">' + qty + ' ' + unit + '</span>' +
       '</div>' +
       (hasNote ? '<div class="kds-dish-note">หมายเหตุ: ' + it.note + '</div>' : '') +
     '</div>' +
@@ -1800,22 +1819,21 @@ function createKdsZonePanel(zoneType, zoneTitle, entriesList, batchableMap) {
   }
 
   var isSpeakingZone = (speakingZoneType === zoneType && isSpeakingQueueActive);
-  var playTriangleSVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
+  var playTriangleSVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
   var stopSquareSVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"></rect></svg>';
 
-  var speakZoneBtnHTML = remainingCount > 0
-    ? '<button type="button" class="btn-speak-zone' + (isSpeakingZone ? ' is-speaking' : '') + '" onclick="speakZoneItems(\'' + zoneType + '\', event)" title="อ่านรายการ' + zoneTitle + 'ทั้งหมด" aria-label="อ่านรายการ' + zoneTitle + 'ทั้งหมด">' +
+  // รวมปุ่มเล่นเสียงเข้าไปอยู่ในปุ่มจำนวนรายการรวม
+  var countSpeakBtnHTML = remainingCount > 0
+    ? '<button type="button" class="btn-zone-count-speak' + (isSpeakingZone ? ' is-speaking' : '') + '" onclick="speakZoneItems(\'' + zoneType + '\', event)" title="แตะเพื่อฟังรายการ' + zoneTitle + 'ทั้งหมด">' +
         (isSpeakingZone ? stopSquareSVG : playTriangleSVG) +
+        '<span>' + remainingCount + ' รายการ</span>' +
       '</button>'
-    : '';
+    : '<button type="button" class="btn-zone-count-speak" disabled><span>0 รายการ</span></button>';
 
   panel.innerHTML =
     '<div class="kds-zone-header">' +
       '<span class="kds-zone-title">' + zoneTitle + '</span>' +
-      '<div class="kds-zone-header-right">' +
-        speakZoneBtnHTML +
-        '<span class="kds-zone-count">' + remainingCount + ' รายการ</span>' +
-      '</div>' +
+      countSpeakBtnHTML +
     '</div>' +
     '<div class="kds-zone-body"></div>';
 
@@ -1869,50 +1887,125 @@ function createPaperBillCardElement(ord) {
   return card;
 }
 
-function createDoneOrderCardElement(ord) {
-  if (ord.isPaperBill) {
-    return createPaperBillCardElement(ord);
+// ==================== การ์ดในหน้า "ทำเสร็จแล้ว": รวมรายการรายคนทั้งข้าวและก๋วยเตี๋ยวเพื่อคิดเงิน ====================
+function createCustomerSummaryBillCard(customerGroup) {
+  if (customerGroup.isPaperBill && customerGroup.orders.length === 1) {
+    return createPaperBillCardElement(customerGroup.orders[0]);
   }
 
-  var itemsList = Array.isArray(ord.items) ? ord.items : [];
+  var hasPending = customerGroup.pendingCount > 0;
   var card = document.createElement("div");
-  card.setAttribute("data-order-key", ord._key);
-  card.className = "order-card is-done";
+  card.className = "order-card" + (hasPending ? " has-pending-items" : "");
+
+  var statusPillHTML = hasPending
+    ? '<span class="bill-status-pill is-partial">กำลังทำอยู่ ' + customerGroup.pendingCount + ' รายการ</span>'
+    : '<span class="bill-status-pill">ครบแล้ว (' + customerGroup.totalCount + ' รายการ)</span>';
 
   var dishesHTML = "";
-  for (var j = 0; j < itemsList.length; j++) {
-    var it = itemsList[j];
+  for (var j = 0; j < customerGroup.allItems.length; j++) {
+    var entry = customerGroup.allItems[j];
+    var it = entry.item;
+    var isItemFinished = Boolean(it.done) || entry.orderStatus === "done";
     var title = formatCleanDishTitle(it);
     var qty = it.qty || 1;
     var unit = getDisplayUnitWord(it);
-    dishesHTML += '<div class="done-dish-row">' + title + ' ' + qty + ' ' + unit + '</div>';
+
+    dishesHTML +=
+      '<div class="done-dish-row ' + (isItemFinished ? 'is-finished' : 'is-still-cooking') + '">' +
+        '<span class="done-dish-text">' + title + ' ' + qty + ' ' + unit + '</span>' +
+        (isItemFinished
+          ? '<span class="done-status-badge">✓ เสร็จ</span>'
+          : '<span class="cooking-status-badge">กำลังทำอยู่</span>') +
+      '</div>';
   }
 
-  var defaultReopenText = "↩ ย้อนกลับ";
-  var actionBtnHTML =
-    '<button type="button" class="btn-hold-action btn-hold-reopen" ' +
-      'onpointerdown="startHoldAction(this, \'' + ord._key + '\', \'pending\', \'' + defaultReopenText + '\')" ' +
-      'onpointerup="cancelHoldAction(false)" ' +
-      'onpointerleave="cancelHoldAction(false)" ' +
-      'onpointercancel="cancelHoldAction(false)" ' +
-      'oncontextmenu="return false;">' +
-      '<span class="hold-progress-fill"></span>' +
-      '<span class="hold-btn-label">' + defaultReopenText + '</span>' +
-    '</button>';
+  // ปุ่มย้อนกลับสำหรับบิลที่ทำเสร็จแล้วในกลุ่มของลูกค้าคนนี้
+  var doneOrderKeys = customerGroup.doneOrderKeys;
+  var footerHTML = "";
+  if (doneOrderKeys.length === 1) {
+    var defaultReopenText = "↩ ย้อนกลับ";
+    footerHTML =
+      '<div class="order-card-footer">' +
+        '<button type="button" class="btn-hold-action btn-hold-reopen" ' +
+          'onpointerdown="startHoldAction(this, \'' + doneOrderKeys[0] + '\', \'pending\', \'' + defaultReopenText + '\')" ' +
+          'onpointerup="cancelHoldAction(false)" ' +
+          'onpointerleave="cancelHoldAction(false)" ' +
+          'onpointercancel="cancelHoldAction(false)" ' +
+          'oncontextmenu="return false;">' +
+          '<span class="hold-progress-fill"></span>' +
+          '<span class="hold-btn-label">' + defaultReopenText + '</span>' +
+        '</button>' +
+      '</div>';
+  }
 
   card.innerHTML =
     '<div class="order-card-header">' +
       '<div class="header-left-group">' +
-        '<div class="customer-tag">' + (ord.customer || "ไม่ระบุโต๊ะ") + '</div>' +
+        '<div class="customer-tag">' + customerGroup.customerName + '</div>' +
+        statusPillHTML +
       '</div>' +
       '<div class="header-right-group">' +
-        '<div class="time-tag">' + (ord._timeLabel || "") + '</div>' +
+        '<div class="time-tag">' + customerGroup.latestTimeLabel + '</div>' +
       '</div>' +
     '</div>' +
     '<div class="done-dish-list">' + dishesHTML + '</div>' +
-    '<div class="order-card-footer">' + actionBtnHTML + '</div>';
+    footerHTML;
 
   return card;
+}
+
+function buildCustomerBillingGroups(ordersForDate) {
+  var groupMap = {};
+  var orderedGroups = [];
+
+  for (var i = 0; i < ordersForDate.length; i++) {
+    var ord = ordersForDate[i];
+    if (!ord) continue;
+
+    var rawName = (ord.customer || "ไม่ระบุโต๊ะ").trim();
+    var groupKey = ord.isPaperBill ? ("paper_" + ord._key) : rawName.toLowerCase();
+
+    if (!groupMap[groupKey]) {
+      groupMap[groupKey] = {
+        customerName: rawName,
+        isPaperBill: Boolean(ord.isPaperBill),
+        latestTimeLabel: ord._timeLabel || "",
+        orders: [],
+        doneOrderKeys: [],
+        allItems: [],
+        doneCount: 0,
+        pendingCount: 0,
+        totalCount: 0
+      };
+      orderedGroups.push(groupMap[groupKey]);
+    }
+
+    var grp = groupMap[groupKey];
+    grp.orders.push(ord);
+    if (ord.status === "done") {
+      grp.doneOrderKeys.push(ord._key);
+    }
+
+    var items = Array.isArray(ord.items) ? ord.items : [];
+    for (var j = 0; j < items.length; j++) {
+      var isDoneItem = Boolean(items[j].done) || ord.status === "done";
+      grp.allItems.push({
+        item: items[j],
+        orderStatus: ord.status
+      });
+      grp.totalCount += 1;
+      if (isDoneItem) {
+        grp.doneCount += 1;
+      } else {
+        grp.pendingCount += 1;
+      }
+    }
+  }
+
+  // แสดงเฉพาะลูกค้าที่มีรายการทำเสร็จแล้วอย่างน้อย 1 รายการ (พร้อมโชว์รายการที่ยังกำลังทำอยู่ของคนนั้นด้วย)
+  return orderedGroups.filter(function(g) {
+    return g.doneCount > 0;
+  });
 }
 
 function createAddPaperBillBottomButton() {
@@ -1929,22 +2022,27 @@ function createAddPaperBillBottomButton() {
 function renderOrders() {
   var todayKey = getTodayDateKey();
   var activeTodayList = [];
-  var doneTodayList = [];
-  var allDoneList = [];
+  var ordersByDateMap = {};
+  var allDateKeys = [];
 
   for (var i = 0; i < allOrders.length; i++) {
     var ord = allOrders[i];
-    var isToday = ord._dateKey === todayKey;
-    if (ord.status === "done") {
-      allDoneList.push(ord);
-      if (isToday) doneTodayList.push(ord);
-    } else if (isToday) {
+    var dk = ord._dateKey || todayKey;
+    if (!ordersByDateMap[dk]) {
+      ordersByDateMap[dk] = [];
+      allDateKeys.push(dk);
+    }
+    ordersByDateMap[dk].push(ord);
+
+    if (dk === todayKey && ord.status !== "done") {
       activeTodayList.push(ord);
     }
   }
 
+  var todayCustomerGroups = buildCustomerBillingGroups(ordersByDateMap[todayKey] || []);
+
   document.getElementById("countActive").innerText = activeTodayList.length;
-  document.getElementById("countDone").innerText = doneTodayList.length;
+  document.getElementById("countDone").innerText = todayCustomerGroups.length;
   updateClearDoneButtonState();
 
   var grid = document.getElementById("ordersGrid");
@@ -1977,16 +2075,15 @@ function renderOrders() {
       }
     }
 
-    var riceBatchMap = computeTopBatchableDishKeys(riceEntries);
-    var noodleBatchMap = computeTopBatchableDishKeys(noodleEntries);
+    // ผัดร่วมได้ คำนวณเฉพาะโซนข้าวเท่านั้น ก๋วยเตี๋ยวส่ง null เพื่อไม่ให้ขึ้นป้าย
+    var riceBatchMap = computeTopBatchableRiceKeys(riceEntries);
 
     // โซนบน: ข้าว
     grid.appendChild(createKdsZonePanel("rice", "ข้าว", riceEntries, riceBatchMap));
 
-    // โซนล่าง: ก๋วยเตี๋ยว
-    grid.appendChild(createKdsZonePanel("noodle", "ก๋วยเตี๋ยว", noodleEntries, noodleBatchMap));
+    // โซนล่าง: ก๋วยเตี๋ยว (ไม่ใช้ป้ายผัดร่วมได้)
+    grid.appendChild(createKdsZonePanel("noodle", "ก๋วยเตี๋ยว", noodleEntries, null));
 
-    // บิลกระดาษ (ถ้ามี) + ปุ่มเพิ่มบิลกระดาษด้านล่างสุด
     if (paperBills.length > 0) {
       var paperStrip = document.createElement("div");
       paperStrip.className = "paper-bills-strip";
@@ -2000,34 +2097,18 @@ function renderOrders() {
     return;
   }
 
-  if (allDoneList.length === 0) {
-    grid.innerHTML =
-      '<div class="empty-state">' +
-        '<div class="empty-icon">✨</div>' +
-        '<div>ยังไม่มีรายการที่ทำเสร็จแล้วจ้า</div>' +
-      '</div>';
-    return;
-  }
-
-  var groupedMap = {};
-  var dateKeys = [];
-
-  for (var d = 0; d < allDoneList.length; d++) {
-    var dk = allDoneList[d]._dateKey || todayKey;
-    if (!groupedMap[dk]) {
-      groupedMap[dk] = [];
-      dateKeys.push(dk);
-    }
-    groupedMap[dk].push(allDoneList[d]);
-  }
-
-  dateKeys.sort(function(a, b) {
+  // ==================== แท็บ "ทำเสร็จแล้ว": รวมรายการรายคนทั้งข้าวและก๋วยเตี๋ยว ====================
+  allDateKeys.sort(function(a, b) {
     return b.localeCompare(a);
   });
 
-  for (var g = 0; g < dateKeys.length; g++) {
-    var groupDateKey = dateKeys[g];
-    var groupOrders = groupedMap[groupDateKey];
+  var hasAnyDoneGroups = false;
+  for (var g = 0; g < allDateKeys.length; g++) {
+    var groupDateKey = allDateKeys[g];
+    var customerGroupsForDay = buildCustomerBillingGroups(ordersByDateMap[groupDateKey] || []);
+    if (customerGroupsForDay.length === 0) continue;
+
+    hasAnyDoneGroups = true;
     var isTodayGroup = groupDateKey === todayKey;
     var isExpanded = isTodayGroup ? true : Boolean(expandedPastDates[groupDateKey]);
 
@@ -2043,17 +2124,25 @@ function renderOrders() {
     headerEl.innerHTML =
       '<div class="date-group-left">' +
         '<span>' + formatThaiDateHeading(groupDateKey) + '</span>' +
-        '<span class="date-group-count">' + groupOrders.length + ' ออเดอร์</span>' +
+        '<span class="date-group-count">' + customerGroupsForDay.length + ' โต๊ะ/คน</span>' +
       '</div>' +
       (arrowText ? '<span class="date-group-toggle-hint">' + arrowText + '</span>' : '');
 
     grid.appendChild(headerEl);
 
     if (isExpanded) {
-      for (var n = 0; n < groupOrders.length; n++) {
-        grid.appendChild(createDoneOrderCardElement(groupOrders[n]));
+      for (var n = 0; n < customerGroupsForDay.length; n++) {
+        grid.appendChild(createCustomerSummaryBillCard(customerGroupsForDay[n]));
       }
     }
+  }
+
+  if (!hasAnyDoneGroups) {
+    grid.innerHTML =
+      '<div class="empty-state">' +
+        '<div class="empty-icon">✨</div>' +
+        '<div>ยังไม่มีรายการที่ทำเสร็จแล้วจ้า</div>' +
+      '</div>';
   }
 }
 
