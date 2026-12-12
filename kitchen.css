@@ -1,167 +1,1175 @@
-<!DOCTYPE html>
-<html lang="th">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="จอครัว ร้านยายแต้ม">
-  <meta name="theme-color" content="#1e293b">
-  <title>จอครัว - ร้านยายแต้ม</title>
-  <link rel="manifest" href="manifest-kitchen.json">
-  <link rel="icon" type="image/png" href="images/kitchen-icon.png">
-  <link rel="apple-touch-icon" href="images/kitchen-icon.png">
-  <link rel="stylesheet" href="kitchen.css">
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
-</head>
-<body onselectstart="return false;" oncontextmenu="return false;">
-  <div class="container">
-    <div class="topbar">
-      <!-- ไอคอนมุมขวาบนแบบไร้กรอบ -->
-      <div class="corner-icons-group">
-        <button type="button" id="refreshCornerBtn" class="btn-icon-plain" onclick="manualRefreshOrders()" title="รีโหลดหน้าเว็บเพื่ออัปเดตล่าสุด" aria-label="รีโหลดหน้าเว็บเพื่ออัปเดตล่าสุด">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="23 4 23 10 17 10"></polyline>
-            <polyline points="1 20 1 14 7 14"></polyline>
-            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
-          </svg>
-        </button>
+:root {
+  --bg: #eef0f3;
+  --surface: #ffffff;
+  --surface-alt: #f7f8fa;
+  --text-primary: #14171c;
+  --text-secondary: #5c626d;
+  --accent: #06C755;
+  --accent-dark: #059642;
+  --accent-soft: #e8f8ef;
+  --unread-red: #dc2626;
+  --rice-head: #ea580c;
+  --noodle-head: #0284c7;
+  --orange-main: #d97706;
+  --orange-dark: #b45309;
+  --orange-soft: #fffbeb;
+  --paper-border: #d6c7b2;
+  --paper-bg: #faf8f5;
+  --border: #d5d9e0;
+  --kds-radius: 6px;
+}
 
-        <button type="button" id="settingsCornerBtn" class="btn-icon-plain" onclick="openSettingsModal()" title="ตั้งค่า" aria-label="ตั้งค่า">
-          <span id="settingsAlertDot" class="icon-alert-dot"></span>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-          </svg>
-        </button>
-      </div>
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
 
-      <div class="brand-row">
-        <h1>จอครัว - ร้านยายแต้ม</h1>
-        <span class="live-dot-only" title="เชื่อมต่อข้อมูลออเดอร์สด"></span>
-      </div>
+html, body {
+  overflow-x: hidden;
+  overflow-anchor: none;
+  -webkit-text-size-adjust: 100%;
+}
 
-      <div class="sound-row">
-        <button type="button" id="soundToggleBtn" class="btn-sound is-off" onclick="toggleKitchenSound()">
-          🔇 แตะหรือสไลด์เพื่อเปิดเสียง
-        </button>
-      </div>
-    </div>
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  margin: 0;
+  padding: 14px 14px 56px 14px;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-size: 19px;
+  line-height: 1.4;
+  cursor: pointer;
+}
 
-    <!-- ตัวกรอง 2 หัวข้อ: กำลังทำ / บิลรายคน -->
-    <div class="filter-bar">
-      <button type="button" class="filter-btn active" data-filter="active" onclick="setFilter('active', this)">กำลังทำ (<span id="countActive">0</span>)</button>
-      <button type="button" class="filter-btn" data-filter="done" onclick="setFilter('done', this)">บิลรายคน (<span id="countDone">0</span>)</button>
-    </div>
+body.modal-open {
+  overflow: hidden;
+  touch-action: none;
+}
 
-    <!-- พื้นที่แสดงผลหลัก (แบ่ง 2 โซนบน-ล่าง ข้าว / ก๋วยเตี๋ยว) -->
-    <div id="ordersGrid" class="orders-grid">
-      <div class="empty-state">
-        <div class="empty-icon">⏳</div>
-        <div>กำลังโหลดออเดอร์...</div>
-      </div>
-    </div>
-  </div>
+.container {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+}
 
-  <!-- หน้าต่างตั้งค่าจอครัว -->
-  <div id="settingsModalBackdrop" class="settings-modal-backdrop" onclick="onSettingsBackdropClick(event)">
-    <div class="settings-modal-card" onclick="event.stopPropagation()">
-      <div class="settings-modal-header">
-        <h2 class="settings-modal-title">ตั้งค่าจอครัว</h2>
-        <button type="button" class="btn-close-modal" onclick="closeSettingsModal()">ปิด</button>
-      </div>
+/* แถบหัวข้อด้านบนโทนเรียบคลีน ไม่แย่งสายตา */
+.topbar {
+  position: relative;
+  background: var(--surface);
+  border-radius: var(--kds-radius);
+  border: 1.5px solid var(--border);
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  text-align: center;
+}
 
-      <div class="settings-section-box">
-        <div class="slider-group">
-          <div class="slider-header">
-            <span>ความดังเสียง</span>
-            <span id="volumeLabel" class="slider-val-badge">100%</span>
-          </div>
-          <input type="range" id="volumeSlider" class="range-bar" min="30" max="100" step="10" value="100" oninput="onVolumeSliderInput(this.value)" onchange="previewChimeSetting()">
-        </div>
+.brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 0 76px;
+}
 
-        <div class="slider-group" style="padding-top: 10px; border-top: 1px solid var(--border);">
-          <div class="slider-header">
-            <span>ความเร็วเสียงอ่าน</span>
-            <span id="speedLabel" class="slider-val-badge">ปกติ (1.0x)</span>
-          </div>
-          <input type="range" id="speedSlider" class="range-bar" min="0.6" max="1.5" step="0.1" value="1.0" oninput="onSpeedSliderInput(this.value)" onchange="previewVoiceSetting('ทดสอบความเร็วเสียง')">
-        </div>
+h1 {
+  margin: 0;
+  font-size: clamp(21px, 2.6vw, 26px);
+  font-weight: 800;
+  color: #334155;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
 
-        <div class="settings-toggle-row" style="padding-top: 10px; border-top: 1px solid var(--border);">
-          <div class="toggle-text-col">
-            <span class="toggle-title">อ่านรายการอัตโนมัติ (Auto-Play)</span>
-            <span class="toggle-desc">เตือน 1 ครั้งแล้วพูดชื่อโต๊ะและเมนูต่อทันที</span>
-          </div>
-          <label class="switch-pill" aria-label="เปิดปิดอ่านรายการอัตโนมัติ">
-            <input type="checkbox" id="autoPlayToggle" onchange="onAutoPlayToggleChange(this.checked)">
-            <span class="switch-slider"></span>
-          </label>
-        </div>
+.live-dot-only {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  animation: pulseDot 1.8s infinite;
+  flex-shrink: 0;
+}
 
-        <div class="settings-toggle-row" style="padding-top: 10px; border-top: 1px solid var(--border);">
-          <div class="toggle-text-col">
-            <span class="toggle-title">เรียกชื่อคนตอนอ่านรวม</span>
-            <span class="toggle-desc">พูดชื่อลูกค้าต่อท้ายเมนูเมื่อกดอ่านรายการรวม</span>
-          </div>
-          <label class="switch-pill" aria-label="เปิดปิดการเรียกชื่อคนตอนอ่านรวม">
-            <input type="checkbox" id="speakZoneCustomerToggle" checked onchange="onSpeakZoneCustomerToggleChange(this.checked)">
-            <span class="switch-slider"></span>
-          </label>
-        </div>
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.85); }
+}
 
-        <div class="settings-toggle-row" style="padding-top: 10px; border-top: 1px solid var(--border);">
-          <div class="toggle-text-col">
-            <span class="toggle-title">แสดงป้ายผัดร่วมได้</span>
-            <span class="toggle-desc">มาร์คเมนูข้าวที่เหมือนกันให้ผัดพร้อมกันได้</span>
-          </div>
-          <label class="switch-pill" aria-label="เปิดปิดป้ายผัดร่วมได้">
-            <input type="checkbox" id="batchTagToggle" checked onchange="onBatchTagToggleChange(this.checked)">
-            <span class="switch-slider"></span>
-          </label>
-        </div>
-      </div>
+/* กลุ่มไอคอนมุมขวาบนแบบไร้กรอบ */
+.corner-icons-group {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 
-      <div class="settings-section-box">
-        <button type="button" id="pushEnableBtn" class="btn-push-status" onclick="enableBackgroundPushNotification()">
-          🔔 เปิดแจ้งเตือนตอนปิดหน้าจอ
-        </button>
-        <div id="pushGuideBanner" class="push-guide-banner"></div>
+.btn-icon-plain {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-radius: var(--kds-radius);
+  transition: color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+}
 
-        <div class="slider-group" style="padding-top: 10px; border-top: 1px solid var(--border);">
-          <div class="slider-header">
-            <span>เปิดจอค้างไว้</span>
-          </div>
-          <div class="awake-options-row" id="keepAwakeOptions">
-            <button type="button" class="btn-awake-opt is-selected" data-mins="0" onclick="setKeepAwakeMinutes(0)">ปิด</button>
-            <button type="button" class="btn-awake-opt" data-mins="5" onclick="setKeepAwakeMinutes(5)">5 นาที</button>
-            <button type="button" class="btn-awake-opt" data-mins="10" onclick="setKeepAwakeMinutes(10)">10 นาที</button>
-            <button type="button" class="btn-awake-opt" data-mins="30" onclick="setKeepAwakeMinutes(30)">30 นาที</button>
-          </div>
-        </div>
-      </div>
+.btn-icon-plain:hover {
+  color: var(--text-primary);
+  background: var(--surface-alt);
+}
 
-      <div class="settings-section-box">
-        <button type="button" id="clearDoneOrdersBtn" class="btn-clear-done"
-          onpointerdown="startClearDoneHold(this, event)"
-          onpointermove="checkClearDoneMove(this, event)"
-          onpointerup="cancelClearDoneHold(false, event)"
-          onpointercancel="cancelClearDoneHold(false, event)"
-          oncontextmenu="return false;"
-          disabled>
-          <span class="clear-hold-fill"></span>
-          <span class="clear-btn-label">ล้างรายการที่ทำเสร็จแล้ว</span>
-        </button>
+.btn-icon-plain:active {
+  transform: scale(0.92);
+}
 
-        <div class="settings-version-row" style="padding-top: 8px; border-top: 1px solid var(--border);">
-          <span>เวอร์ชันหน้าจอครัว</span>
-          <span id="appVersionBadge" class="version-code-badge">YT-1213-0156-H</span>
-        </div>
-      </div>
-    </div>
-  </div>
+.btn-icon-plain.is-open {
+  color: var(--text-primary);
+}
 
-  <script src="kitchen.js"></script>
-</body>
-</html>
+.icon-alert-dot {
+  display: none;
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--unread-red);
+  border: 1.5px solid #ffffff;
+}
+
+.icon-alert-dot.is-visible {
+  display: block;
+}
+
+@keyframes spinOnce {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.btn-icon-plain.is-spinning svg {
+  animation: spinOnce 0.55s ease;
+}
+
+/* หน้าต่างป๊อปอัปตั้งค่า */
+.settings-modal-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow: hidden;
+}
+
+.settings-modal-backdrop.is-visible {
+  display: flex;
+  animation: fadeBackdrop 0.18s ease;
+}
+
+@keyframes fadeBackdrop {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.settings-modal-card {
+  width: 100%;
+  max-width: 440px;
+  max-height: 90vh;
+  overflow-y: auto;
+  overflow-anchor: none;
+  background: #f2f4f7;
+  border-radius: 12px;
+  padding: 20px 18px 22px 18px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+  animation: popModalCard 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes popModalCard {
+  from { opacity: 0; transform: scale(0.95) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.settings-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 4px 6px 4px;
+}
+
+.settings-modal-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+.btn-close-modal {
+  background: #e2e5ea;
+  border: none;
+  border-radius: var(--kds-radius);
+  padding: 8px 18px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.btn-close-modal:active {
+  transform: scale(0.94);
+  background: #d1d5db;
+}
+
+.settings-section-box {
+  background: var(--surface);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.slider-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.slider-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.slider-val-badge {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  padding: 2px 12px;
+  min-width: 72px;
+  text-align: center;
+  border-radius: var(--kds-radius);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.range-bar {
+  width: 100%;
+  accent-color: var(--accent-dark);
+  height: 6px;
+  cursor: pointer;
+}
+
+.awake-options-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.btn-awake-opt {
+  background: var(--surface-alt);
+  border: 1.5px solid var(--border);
+  border-radius: var(--kds-radius);
+  padding: 9px 4px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  cursor: pointer;
+  font-family: inherit;
+  text-align: center;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-awake-opt.is-selected {
+  background: var(--accent-soft);
+  border-color: var(--accent-dark);
+  color: #047a35;
+}
+
+.settings-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.toggle-text-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.toggle-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.toggle-desc {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.switch-pill {
+  position: relative;
+  display: inline-block;
+  width: 52px;
+  height: 30px;
+  flex-shrink: 0;
+}
+
+.switch-pill input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.switch-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #d1d5db;
+  transition: 0.2s;
+  border-radius: 999px;
+}
+
+.switch-slider:before {
+  position: absolute;
+  content: "";
+  height: 24px;
+  width: 24px;
+  left: 3px;
+  bottom: 3px;
+  background-color: white;
+  transition: 0.2s;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.switch-pill input:checked + .switch-slider {
+  background-color: var(--accent-dark);
+}
+
+.switch-pill input:checked + .switch-slider:before {
+  transform: translateX(22px);
+}
+
+.btn-push-status {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 16px;
+  border-radius: var(--kds-radius);
+  border: 1.5px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s ease;
+}
+
+.btn-push-status:active {
+  transform: scale(0.98);
+}
+
+.btn-push-status.is-ready {
+  background: var(--accent-soft);
+  border-color: var(--accent-dark);
+  color: #047a35;
+}
+
+.btn-push-status.is-warn {
+  background: var(--orange-soft);
+  border-color: var(--orange-main);
+  color: var(--orange-dark);
+}
+
+.push-guide-banner {
+  display: none;
+  width: 100%;
+  background: var(--orange-soft);
+  border: 1.5px solid #ffd591;
+  border-radius: var(--kds-radius);
+  padding: 10px 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #874d00;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.push-guide-banner.is-visible {
+  display: block;
+}
+
+.btn-clear-done {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  padding: 13px 14px;
+  border-radius: var(--kds-radius);
+  border: 1.5px solid #ffccc7;
+  background: #fff2f0;
+  color: #cf1322;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: center;
+  touch-action: none;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.btn-clear-done .clear-hold-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 0%;
+  background: #cf1322;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.btn-clear-done.is-holding .clear-hold-fill {
+  width: 100%;
+  transition: width 3s linear;
+}
+
+.btn-clear-done .clear-btn-label {
+  position: relative;
+  z-index: 2;
+  transition: color 0.12s ease;
+}
+
+.btn-clear-done.is-holding .clear-btn-label {
+  color: #ffffff;
+}
+
+.btn-clear-done:disabled {
+  border-color: #e5e5ea;
+  background: #ececf0;
+  color: #a1a1a6;
+  cursor: default;
+  pointer-events: none;
+}
+
+.settings-version-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.version-code-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  padding: 2px 9px;
+  border-radius: 4px;
+}
+
+/* ปุ่มเปิดเสียงหลักโทนเรียบ */
+.sound-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.btn-sound {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 210px;
+  padding: 9px 20px;
+  border-radius: var(--kds-radius);
+  border: 1.5px solid var(--border);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn-sound:active {
+  transform: scale(0.96);
+}
+
+.btn-sound.is-on {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  color: #334155;
+}
+
+.btn-sound.is-off {
+  background: #fff2f0;
+  border-color: #dc2626;
+  color: #b91c1c;
+  animation: gentleAttention 2s infinite;
+}
+
+@keyframes gentleAttention {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.22); }
+  50% { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0); }
+}
+
+/* แถบตัวกรอง 2 หัวข้อใหญ่โทนเรียบไม่เด่น */
+.filter-bar {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.filter-btn {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--kds-radius);
+  padding: 12px 16px;
+  font-size: 17.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-family: inherit;
+  text-align: center;
+  transition: all 0.15s ease;
+}
+
+.filter-btn.active {
+  background: #475569;
+  border-color: #475569;
+  color: #ffffff;
+}
+
+/* พื้นที่จัดวาง 2 จอบน-ล่าง */
+.orders-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  overflow-anchor: none;
+}
+
+/* ==================== กล่องโซน KDS แยก ข้าว (บน) กับ ก๋วยเตี๋ยว (ล่าง) คลีนไร้กรอบซ้อน ==================== */
+.kds-zone-panel {
+  width: 100%;
+  background: #ffffff;
+  border-radius: var(--kds-radius);
+  border: 1.5px solid var(--border);
+  overflow: visible;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+}
+
+.kds-zone-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  color: #ffffff;
+  border-radius: 4px 4px 0 0;
+}
+
+.kds-zone-panel.zone-rice .kds-zone-header {
+  background: var(--rice-head);
+}
+
+.kds-zone-panel.zone-noodle .kds-zone-header {
+  background: var(--noodle-head);
+}
+
+.kds-zone-title {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+/* ปุ่มจำนวนรายการรวม (คลีน ไม่มีสามเหลี่ยม กดปุ่มนี้เพื่อฟังเสียงอ่านรวมได้ทันที) */
+.btn-zone-count-speak {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #ffffff;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1.5px solid rgba(255, 255, 255, 0.32);
+  padding: 6px 14px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s ease;
+}
+
+.btn-zone-count-speak:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.btn-zone-count-speak:disabled {
+  cursor: default;
+  border-color: transparent;
+}
+
+.btn-zone-count-speak.is-speaking {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: var(--text-primary);
+}
+
+.kds-zone-body {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border-radius: 0 0 4px 4px;
+}
+
+.kds-zone-empty {
+  padding: 28px 16px;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+/* แถวรายการแต่ละจานในโซน */
+.kds-dish-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 15px 16px;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  cursor: pointer;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+.kds-dish-row:last-child {
+  border-bottom: none;
+  border-radius: 0 0 4px 4px;
+}
+
+.kds-dish-row:active {
+  background: #f8fafc;
+}
+
+/* แจ้งเตือนขอบแดงสำหรับรายการใหม่ (แตะครั้งแรกเอาแดงออก แตะครั้งที่ 2 ขีดฆ่า) */
+.kds-dish-row.is-unread {
+  background: #fff5f5;
+  box-shadow: inset 5px 0 0 var(--unread-red);
+  animation: rowUnreadBlink 1.3s ease-in-out infinite;
+}
+
+@keyframes rowUnreadBlink {
+  0%, 100% {
+    background-color: #fff1f2;
+  }
+  50% {
+    background-color: #ffffff;
+  }
+}
+
+.kds-dish-row.is-item-done {
+  opacity: 0.42;
+  background: #f8fafc;
+}
+
+.kds-dish-row.is-item-done .kds-dish-title,
+.kds-dish-row.is-item-done .kds-dish-qty-unit {
+  text-decoration: line-through;
+  color: var(--text-secondary);
+}
+
+.kds-dish-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+/* บรรทัดที่ 1: แสดงชื่ออาหารและป้ายผัดร่วมได้ */
+.kds-dish-title-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kds-dish-title {
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+/* บรรทัดที่ 2: จำนวน + หน่วย ตามด้วยป้าย "ใหม่" ด้านหลังเสมอ */
+.kds-dish-qty-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kds-dish-qty-unit {
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.35;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.kds-zone-panel.zone-rice .kds-dish-qty-unit {
+  color: var(--rice-head);
+}
+
+.kds-zone-panel.zone-noodle .kds-dish-qty-unit {
+  color: var(--noodle-head);
+}
+
+/* ป้ายมาร์คเมนูที่ผัดร่วมกันได้ (แสดงเฉพาะรายการบนสุดในโซนข้าว) */
+.batch-match-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #92400e;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* ป้ายแดง "ใหม่" แจ้งเตือน 10 วินาที (อยู่หลังหน่วยนับ จาน/ชาม/ถุง/กล่อง เสมอ) */
+.row-unread-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--unread-red);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  animation: iosBadgeBlink 1.1s ease-in-out infinite;
+}
+
+@keyframes iosBadgeBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.65; }
+}
+
+.kds-dish-note {
+  font-size: 16px;
+  font-weight: 700;
+  color: #b91c1c;
+  margin-top: 2px;
+}
+
+/* ฝั่งขวาของแถว: แสดงเฉพาะชื่อโต๊ะและเวลา */
+.kds-origin-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.kds-table-name {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.kds-time-sub {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* แถบบิลกระดาษ (หากมีบิลเก่าค้างในฐานข้อมูล) */
+.paper-bills-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ==================== การ์ดบิลในหน้า "บิลรายคน" (แสดงทุกคนทันที + สีเทาไม่มีเส้นขีดฆ่า) ==================== */
+.date-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--kds-radius);
+  padding: 13px 16px;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.date-group-header.is-today-group {
+  border-color: var(--orange-main);
+  background: #fffcf7;
+}
+
+.date-group-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.date-group-count {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--orange-dark);
+  background: var(--orange-soft);
+  padding: 2px 10px;
+  border-radius: 4px;
+}
+
+.date-group-toggle-hint {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.order-card {
+  position: relative;
+  width: 100%;
+  background: var(--surface);
+  border-radius: var(--kds-radius);
+  border: 1.5px solid var(--border);
+  overflow: hidden;
+}
+
+.order-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 16px;
+  background: #64748b;
+  color: #ffffff;
+}
+
+.order-card.has-pending-items .order-card-header {
+  background: #334155;
+}
+
+.header-left-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.header-right-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.customer-tag {
+  font-size: 20px;
+  font-weight: 800;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bill-status-pill {
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.bill-status-pill.is-partial {
+  background: #f59e0b;
+  color: #14171c;
+}
+
+.time-tag {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.95);
+  background: rgba(0, 0, 0, 0.18);
+  padding: 4px 10px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.done-dish-list {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 16px;
+}
+
+.done-dish-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 4px;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 18.5px;
+  font-weight: 700;
+}
+
+.done-dish-row:last-child {
+  border-bottom: none;
+}
+
+/* รายการที่ทำเสร็จแล้วในหน้าบิลรายคน: เป็นตัวสีเทา ไม่ต้องมีขีดฆ่า */
+.done-dish-row.is-finished .done-dish-text {
+  color: #94a3b8;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.done-dish-row.is-still-cooking .done-dish-text {
+  color: var(--text-primary);
+}
+
+.cooking-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 4px;
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #92400e;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.done-status-badge {
+  font-size: 13px;
+  font-weight: 700;
+  color: #059642;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.order-card-footer {
+  display: flex;
+  background: #f8fafc;
+  border-top: 1px solid var(--border);
+}
+
+.btn-hold-action {
+  position: relative;
+  overflow: hidden;
+  flex: 1;
+  padding: 11px 14px;
+  border: none;
+  background: transparent;
+  font-size: 17px;
+  font-weight: 800;
+  cursor: pointer;
+  font-family: inherit;
+  touch-action: manipulation;
+}
+
+.btn-hold-complete {
+  color: var(--accent-dark);
+}
+
+.btn-hold-reopen {
+  color: var(--orange-dark);
+}
+
+.btn-hold-action .hold-progress-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 0%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.btn-hold-complete .hold-progress-fill {
+  background: var(--accent-dark);
+}
+
+.btn-hold-reopen .hold-progress-fill {
+  background: var(--orange-main);
+}
+
+.btn-hold-action.is-holding .hold-progress-fill {
+  width: 100%;
+  transition: width 0.5s linear;
+}
+
+.btn-hold-action .hold-btn-label {
+  position: relative;
+  z-index: 2;
+  transition: color 0.12s ease;
+}
+
+.btn-hold-action.is-holding .hold-btn-label {
+  color: #ffffff;
+}
+
+/* การ์ดบิลกระดาษแบบแถบสี่เหลี่ยมกะทัดรัด */
+.order-card.is-paper-bill {
+  background: var(--paper-bg);
+  border: 1.5px dashed var(--paper-border);
+  border-radius: var(--kds-radius);
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.order-card.is-paper-bill .customer-tag {
+  font-size: 16px;
+  font-weight: 700;
+  color: #44403c;
+}
+
+.order-card.is-paper-bill .time-tag {
+  font-size: 12.5px;
+  padding: 3px 8px;
+  background: #ede8e0;
+  color: #57534e;
+}
+
+.order-card.is-paper-bill .btn-hold-action {
+  flex: 0 0 auto;
+  padding: 7px 12px;
+  font-size: 14.5px;
+  border-radius: 4px;
+}
+
+.order-card.is-paper-bill.is-done {
+  opacity: 0.65;
+  background: #f8f9fa;
+  border-color: var(--border);
+}
+
+.empty-state {
+  width: 100%;
+  background: var(--surface);
+  border-radius: var(--kds-radius);
+  border: 1.5px solid var(--border);
+  padding: 64px 24px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 19px;
+}
+
+.empty-icon {
+  font-size: 46px;
+  margin-bottom: 10px;
+}
+
+@media (max-width: 560px) {
+  body {
+    padding: 10px 10px 48px 10px;
+    font-size: 17px;
+  }
+  .topbar {
+    padding: 14px 12px;
+  }
+  .brand-row {
+    padding: 0 68px;
+  }
+  h1 {
+    font-size: 18.5px;
+  }
+  .corner-icons-group {
+    top: 10px;
+    right: 10px;
+    gap: 2px;
+  }
+  .btn-icon-plain {
+    width: 34px;
+    height: 34px;
+  }
+  .kds-zone-header {
+    padding: 11px 14px;
+  }
+  .kds-zone-title {
+    font-size: 19px;
+  }
+  .kds-dish-row {
+    padding: 13px 12px;
+    gap: 8px;
+  }
+  .kds-dish-title, .kds-dish-qty-unit {
+    font-size: 18.5px;
+  }
+  .kds-table-name {
+    font-size: 16.5px;
+  }
+}
