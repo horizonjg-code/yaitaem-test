@@ -49,10 +49,10 @@
       </div>
     </div>
 
-    <!-- ตัวกรอง 2 หัวข้อ: กำลังทำ / ทำเสร็จแล้ว -->
+    <!-- ตัวกรอง 2 หัวข้อ: กำลังทำ / บิลรายคน -->
     <div class="filter-bar">
       <button type="button" class="filter-btn active" data-filter="active" onclick="setFilter('active', this)">กำลังทำ (<span id="countActive">0</span>)</button>
-      <button type="button" class="filter-btn" data-filter="done" onclick="setFilter('done', this)">ทำเสร็จแล้ว (<span id="countDone">0</span>)</button>
+      <button type="button" class="filter-btn" data-filter="done" onclick="setFilter('done', this)">บิลรายคน (<span id="countDone">0</span>)</button>
     </div>
 
     <!-- พื้นที่แสดงผลหลัก (แบ่ง 2 โซนบน-ล่าง ข้าว / ก๋วยเตี๋ยว) -->
@@ -102,6 +102,17 @@
 
         <div class="settings-toggle-row" style="padding-top: 10px; border-top: 1px solid var(--border);">
           <div class="toggle-text-col">
+            <span class="toggle-title">เรียกชื่อคนตอนอ่านรวม</span>
+            <span class="toggle-desc">พูดชื่อลูกค้าต่อท้ายเมนูเมื่อกดอ่านรายการรวม</span>
+          </div>
+          <label class="switch-pill" aria-label="เปิดปิดการเรียกชื่อคนตอนอ่านรวม">
+            <input type="checkbox" id="speakZoneCustomerToggle" checked onchange="onSpeakZoneCustomerToggleChange(this.checked)">
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+
+        <div class="settings-toggle-row" style="padding-top: 10px; border-top: 1px solid var(--border);">
+          <div class="toggle-text-col">
             <span class="toggle-title">แสดงป้ายผัดร่วมได้</span>
             <span class="toggle-desc">มาร์คเมนูข้าวที่เหมือนกันให้ผัดพร้อมกันได้</span>
           </div>
@@ -145,7 +156,7 @@
 
         <div class="settings-version-row" style="padding-top: 8px; border-top: 1px solid var(--border);">
           <span>เวอร์ชันหน้าจอครัว</span>
-          <span id="appVersionBadge" class="version-code-badge">YT-1213-0140-P</span>
+          <span id="appVersionBadge" class="version-code-badge">YT-1213-0156-H</span>
         </div>
       </div>
     </div>
