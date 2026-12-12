@@ -1487,10 +1487,10 @@
           paperCountToday += 1;
         }
       }
-      var paperNum = paperCountToday + 1;
+      var paperLetter = String.fromCharCode(65 + (paperCountToday % 26));
 
       var newOrderObj = {
-        customer: "บิลกระดาษ #" + paperNum,
+        customer: "บิลกระดาษ " + paperLetter,
         isPaperBill: true,
         status: "pending",
         orderDate: todayKey,
