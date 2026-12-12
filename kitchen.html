@@ -999,7 +999,7 @@
 
         <div class="settings-version-row">
           <span>เวอร์ชันหน้าจอครัว</span>
-          <span id="appVersionBadge" class="version-code-badge">YT-1212-1414-I</span>
+          <span id="appVersionBadge" class="version-code-badge">YT-1212-1420-O</span>
         </div>
       </div>
     </div>
@@ -1029,7 +1029,7 @@
       return "YT-" + m + day + "-" + hh + mm + "-" + checkChar;
     }
 
-    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 14, 14, 0));
+    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 14, 20, 0));
     var FIREBASE_DB_URL = "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app";
     var FIREBASE_APP_CONFIG = {
       apiKey: "AIzaSyChKUrLj3VWLGnJpX2FhmDAbdwTHIUyHSM",
@@ -1105,6 +1105,28 @@
     if (isNaN(speechRate) || speechRate < 0.6 || speechRate > 1.5) speechRate = 1;
 
     var autoPlayOrders = localStorage.getItem("yt_kitchen_autoplay") === "1";
+
+    // แจ้งสถานะหน้าจอและเสียงพูดไปยัง Service Worker เพื่อไม่ให้แบนเนอร์/เสียง Push แย่งดังตอนเปิดจอหรือกำลังพูดอยู่
+    function syncForegroundStateToServiceWorker() {
+      if (!("serviceWorker" in navigator)) return;
+      var payload = {
+        type: "KITCHEN_APP_STATE",
+        isVisible: !document.hidden,
+        isSpeakingOrChiming: Boolean(isChimePlayingNow || isSpeakingQueueActive),
+        soundEnabled: Boolean(soundEnabled),
+        updatedAt: Date.now()
+      };
+      try {
+        if (navigator.serviceWorker.controller) {
+          navigator.serviceWorker.controller.postMessage(payload);
+        }
+        navigator.serviceWorker.ready.then(function(reg) {
+          if (reg && reg.active) {
+            reg.active.postMessage(payload);
+          }
+        }).catch(function() {});
+      } catch (e) {}
+    }
 
     // ==================== ระบบรับแจ้งเตือนตอนปิดหน้าจอ (PWA Push) ====================
     function isRunningAsStandaloneApp() {
@@ -1182,6 +1204,7 @@
           if (swReg && typeof swReg.update === "function") {
             swReg.update().catch(function() {});
           }
+          syncForegroundStateToServiceWorker();
           return firebaseMessagingInstance.getToken({
             vapidKey: VAPID_PUBLIC_KEY,
             serviceWorkerRegistration: swReg
@@ -1227,6 +1250,7 @@
     // เมื่อเปิดหน้าจอครัวค้างไว้ ไม่ให้แสดงแบนเนอร์ Push ซ้อนทับเสียงพูดของแอป
     if (firebaseMessagingInstance) {
       firebaseMessagingInstance.onMessage(function() {
+        syncForegroundStateToServiceWorker();
         fetchOrdersFromFirebase();
       });
     }
@@ -1234,7 +1258,9 @@
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.addEventListener("message", function(event) {
         if (event.data && event.data.type === "PLAY_KITCHEN_CHIME") {
-          unlockAudioCore(true, false);
+          if (!isChimePlayingNow && !isSpeakingQueueActive) {
+            unlockAudioCore(true, false);
+          }
           fetchOrdersFromFirebase();
         }
       });
@@ -1258,6 +1284,7 @@
       updateKeepAwakeUI();
       updatePushButtonUI();
       updateClearDoneButtonState();
+      syncForegroundStateToServiceWorker();
 
       if (autoToggle) autoToggle.checked = autoPlayOrders;
       if (verBadge) verBadge.innerText = APP_VERSION;
@@ -1466,7 +1493,7 @@
       try {
         stopSpeakingNow();
 
-        var utter = new SpeechSynthesisUtterance(sampleText);
+        var utter = new SpeechSynthesisUtterance(normalizeThaiSpeechPronunciation(sampleText));
         utter.lang = "th-TH";
         utter.volume = 1.0;
         utter.rate = speechRate;
@@ -1548,6 +1575,7 @@
         soundEnabled = true;
         userManuallyMuted = false;
         updateSoundUI();
+        syncForegroundStateToServiceWorker();
 
         if (playedInThisCall || !shouldPlay) return;
         playedInThisCall = true;
@@ -1561,6 +1589,7 @@
             soundEnabled = true;
             userManuallyMuted = false;
             updateSoundUI();
+            syncForegroundStateToServiceWorker();
           }
           return;
         }
@@ -1601,10 +1630,12 @@
         stopChimeQueueNow();
         stopSpeakingNow();
         updateSoundUI();
+        syncForegroundStateToServiceWorker();
       }
     }
 
     document.addEventListener("visibilitychange", function() {
+      syncForegroundStateToServiceWorker();
       if (document.hidden) {
         hiddenSinceAt = Date.now();
       } else {
@@ -1623,6 +1654,7 @@
     });
 
     window.addEventListener("pageshow", function(ev) {
+      syncForegroundStateToServiceWorker();
       if (ev && ev.persisted) {
         needsWakeRefreshAndChime = true;
         fetchOrdersFromFirebase();
@@ -1678,6 +1710,7 @@
         speechPauseTimer = null;
       }
       isSpeakingQueueActive = false;
+      syncForegroundStateToServiceWorker();
       try {
         if ("speechSynthesis" in window) {
           window.speechSynthesis.cancel();
@@ -1696,6 +1729,7 @@
         clearTimeout(chimeLoopTimer);
         chimeLoopTimer = null;
       }
+      syncForegroundStateToServiceWorker();
     }
 
     function updateSoundUI() {
@@ -1739,6 +1773,7 @@
     function flushPendingAutoSpeakOrders() {
       if (!soundEnabled || !autoPlayOrders || pendingAutoSpeakKeys.length === 0) {
         pendingAutoSpeakKeys = [];
+        syncForegroundStateToServiceWorker();
         return;
       }
       var firstOrderKey = pendingAutoSpeakKeys[0];
@@ -1754,17 +1789,20 @@
       if (chimeRemainingRepeats <= 0) {
         isChimePlayingNow = false;
         chimeLoopTimer = null;
+        syncForegroundStateToServiceWorker();
         flushPendingAutoSpeakOrders();
         return;
       }
 
       isChimePlayingNow = true;
+      syncForegroundStateToServiceWorker();
       chimeRemainingRepeats -= 1;
 
       playSingleChimeOnce(function() {
         if (!soundEnabled || chimeRemainingRepeats <= 0) {
           isChimePlayingNow = false;
           chimeLoopTimer = null;
+          syncForegroundStateToServiceWorker();
           flushPendingAutoSpeakOrders();
           return;
         }
@@ -1802,13 +1840,24 @@
       return item.unitWord || "รายการ";
     }
 
+    // แก้คำอ่านภาษาไทยที่ TTS ออกเสียงเพี้ยน (เช่น "เผ็ด" พูดเป็น "เห็บ")
+    function normalizeThaiSpeechPronunciation(text) {
+      if (!text) return "";
+      return text
+        .toString()
+        .replace(/ไม่เผ็ด/g, "ไม่เผ็ดด")
+        .replace(/เผ็ด/g, "เผ็ดด")
+        .replace(/เผ็ดด+/g, "เผ็ดด");
+    }
+
     // แปลงชื่อเมนูสำหรับเสียงพูด (ตัดเครื่องหมาย + ออกให้พูดต่อเนื่องไปเลย)
     function formatSpeechDishTitle(item) {
       var clean = formatCleanDishTitle(item);
-      return clean
+      var joined = clean
         .replace(/\s*\+\s*/g, " ")
         .replace(/\s+/g, " ")
         .trim();
+      return normalizeThaiSpeechPronunciation(joined);
     }
 
     // แยกคำพูดเป็นท่อนๆ เพื่อเว้นจังหวะระหว่างชื่อโต๊ะและเมนูแต่ละรายการให้ฟังชัด
@@ -1827,7 +1876,9 @@
         var unit = getDisplayUnitWord(it);
         var line = title + " " + qty + " " + unit;
         if (it.note && it.note.trim() !== "" && it.note.trim() !== "-") {
-          var cleanNote = it.note.trim().replace(/\s*\+\s*/g, " ").replace(/\s+/g, " ");
+          var cleanNote = normalizeThaiSpeechPronunciation(
+            it.note.trim().replace(/\s*\+\s*/g, " ").replace(/\s+/g, " ")
+          );
           line += " หมายเหตุ " + cleanNote;
         }
         dishPhrases.push(line);
@@ -1904,6 +1955,7 @@
       if (speechQueue.length === 0) {
         isSpeakingQueueActive = false;
         speakingOrderKey = null;
+        syncForegroundStateToServiceWorker();
         renderOrders();
         return;
       }
@@ -1931,6 +1983,7 @@
       isSpeakingQueueActive = true;
       speakingOrderKey = job.orderKey;
       speechPhraseQueue = phrases;
+      syncForegroundStateToServiceWorker();
       renderOrders();
 
       speakNextPhraseInOrder();
@@ -2402,6 +2455,7 @@
     initSettingsUI();
     fetchOrdersFromFirebase();
     setInterval(function() {
+      syncForegroundStateToServiceWorker();
       if (!document.hidden) {
         fetchOrdersFromFirebase();
       }
