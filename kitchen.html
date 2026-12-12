@@ -27,9 +27,9 @@
       --orange-main: #ff9500;
       --orange-dark: #c96a00;
       --orange-soft: #fff5e6;
-      --paper-main: #d97706;
-      --paper-dark: #92400e;
-      --paper-soft: #fef3c7;
+      --paper-main: #b45309;
+      --paper-border: #e5d5c0;
+      --paper-bg: #faf8f5;
       --rice-main: #ea580c;
       --rice-bg: #fffaf5;
       --rice-border: #fed7aa;
@@ -64,6 +64,11 @@
       font-size: 19px;
       line-height: 1.45;
       cursor: pointer;
+    }
+
+    body.modal-open {
+      overflow: hidden;
+      touch-action: none;
     }
 
     .container {
@@ -197,6 +202,7 @@
       align-items: center;
       justify-content: center;
       padding: 16px;
+      overflow: hidden;
     }
 
     .settings-modal-backdrop.is-visible {
@@ -214,6 +220,7 @@
       max-width: 440px;
       max-height: 90vh;
       overflow-y: auto;
+      overflow-anchor: none;
       background: #f5f5f7;
       border-radius: 26px;
       padding: 20px 18px 22px 18px;
@@ -292,11 +299,14 @@
     .slider-val-badge {
       background: var(--surface-alt);
       border: 1px solid var(--border);
-      padding: 2px 10px;
+      padding: 2px 12px;
+      min-width: 72px;
+      text-align: center;
       border-radius: 999px;
       font-size: 14px;
       font-weight: 700;
       color: var(--accent-dark);
+      font-variant-numeric: tabular-nums;
     }
 
     .range-bar {
@@ -324,11 +334,7 @@
       cursor: pointer;
       font-family: inherit;
       text-align: center;
-      transition: all 0.15s ease;
-    }
-
-    .btn-awake-opt:active {
-      transform: scale(0.96);
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
 
     .btn-awake-opt.is-selected {
@@ -341,15 +347,16 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
       margin-top: 4px;
       background: var(--surface-alt);
       border-radius: 12px;
-      padding: 6px 10px;
+      padding: 8px 12px;
+      min-height: 48px;
     }
 
     .awake-stepper-hint {
-      font-size: 13px;
+      font-size: 13.5px;
       font-weight: 600;
       color: var(--text-secondary);
     }
@@ -357,13 +364,14 @@
     .awake-stepper-controls {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
+      flex-shrink: 0;
     }
 
     .btn-awake-step {
-      width: 32px;
+      width: 36px;
       height: 32px;
-      border-radius: 50%;
+      border-radius: 10px;
       border: 1.5px solid var(--border);
       background: var(--surface);
       color: var(--text-primary);
@@ -375,20 +383,12 @@
       justify-content: center;
       cursor: pointer;
       font-family: inherit;
+      touch-action: manipulation;
     }
 
     .btn-awake-step:active {
-      transform: scale(0.92);
       background: var(--accent-soft);
       border-color: var(--accent-dark);
-    }
-
-    .awake-stepper-val {
-      min-width: 56px;
-      text-align: center;
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--text-primary);
     }
 
     .settings-toggle-row {
@@ -666,38 +666,42 @@
       display: grid;
       grid-template-columns: 1fr;
       justify-content: center;
-      gap: 18px;
+      gap: 16px;
       align-items: start;
       width: 100%;
     }
 
-    /* ปุ่มเพิ่มบิลกระดาษ */
+    /* ปุ่มเพิ่มบิลกระดาษแบบแถบบางเรียบง่าย ไม่แย่งจุดเด่น */
     .btn-add-paper-bottom {
       grid-column: 1 / -1;
       width: 100%;
-      padding: 13px 16px;
-      border-radius: var(--radius-md);
-      border: 1.5px dashed var(--paper-main);
-      background: var(--paper-soft);
-      color: var(--paper-dark);
-      font-size: 16.5px;
-      font-weight: 800;
+      padding: 9px 14px;
+      border-radius: 12px;
+      border: 1px dashed #c7c7cc;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 14.5px;
+      font-weight: 700;
       cursor: pointer;
       font-family: inherit;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      transition: transform 0.15s ease, background 0.15s ease;
+      gap: 5px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-add-paper-bottom:hover {
+      background: rgba(0, 0, 0, 0.03);
+      color: var(--text-primary);
     }
 
     .btn-add-paper-bottom:active:not(:disabled) {
-      transform: scale(0.985);
-      background: #fde68a;
+      background: rgba(0, 0, 0, 0.06);
     }
 
     .btn-add-paper-bottom:disabled {
-      opacity: 0.6;
+      opacity: 0.5;
       cursor: wait;
     }
 
@@ -760,24 +764,24 @@
       transition: border-color 0.25s ease, box-shadow 0.25s ease, opacity 0.2s ease;
     }
 
-    /* สถานะออเดอร์ใหม่ที่ยังไม่ได้เลื่อนอ่าน: กระพริบขอบ + มีจุดแดง iOS มุมขวาบน */
+    /* สถานะออเดอร์ใหม่ที่ยังไม่ได้เลื่อนอ่านครบ + กดคลิก: กระพริบขอบ + มีจุดแดง iOS มุมขวาบน */
     .order-card.is-unread {
-      border-color: var(--accent-dark);
-      animation: unreadCardPulse 1.8s ease-in-out infinite;
+      border-color: var(--unread-red);
+      animation: unreadCardPulse 1.6s ease-in-out infinite;
     }
 
     @keyframes unreadCardPulse {
       0%, 100% {
-        border-color: var(--accent-dark);
-        box-shadow: 0 6px 22px rgba(5, 150, 66, 0.16);
+        border-color: var(--unread-red);
+        box-shadow: 0 6px 22px rgba(255, 59, 48, 0.18);
       }
       50% {
-        border-color: #8ce3b0;
-        box-shadow: 0 2px 10px rgba(5, 150, 66, 0.05);
+        border-color: #ffb3ae;
+        box-shadow: 0 2px 10px rgba(255, 59, 48, 0.04);
       }
     }
 
-    /* ป้ายจุดแดง iOS มุมขวาบนสำหรับออเดอร์ใหม่ที่ยังไม่ได้อ่าน */
+    /* ป้ายจุดแดง iOS มุมขวาบน */
     .ios-unread-badge {
       position: absolute;
       top: -9px;
@@ -797,7 +801,7 @@
       letter-spacing: 0.01em;
       border: 2.5px solid #ffffff;
       box-shadow: 0 3px 10px rgba(255, 59, 48, 0.42);
-      animation: iosBadgeBounce 1.6s ease-in-out infinite;
+      animation: iosBadgeBounce 1.5s ease-in-out infinite;
     }
 
     @keyframes iosBadgeBounce {
@@ -805,22 +809,51 @@
       50% { transform: scale(1.1); }
     }
 
-    /* การ์ดบิลกระดาษ */
+    /* การ์ดบิลกระดาษแบบแถบกะทัดรัด ไม่แย่งจุดเด่นจากออเดอร์หลัก */
     .order-card.is-paper-bill {
-      background: #fffdf7;
-      border: 2px dashed var(--paper-main);
-      box-shadow: 0 3px 16px rgba(217, 119, 6, 0.08);
+      background: var(--paper-bg);
+      border: 1px dashed var(--paper-border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
     }
 
     .order-card.is-paper-bill .queue-num {
-      background: var(--paper-main);
-      color: #ffffff;
+      height: 26px;
+      padding: 0 10px;
+      font-size: 13px;
+      background: #e7e2da;
+      color: #57534e;
+    }
+
+    .order-card.is-paper-bill .customer-tag {
+      font-size: 16px;
+      font-weight: 700;
+      color: #44403c;
+    }
+
+    .order-card.is-paper-bill .time-tag {
+      font-size: 12.5px;
+      padding: 3px 9px;
+      background: #f0ece6;
+    }
+
+    .order-card.is-paper-bill .btn-hold-action {
+      flex: 0 0 auto;
+      padding: 7px 14px;
+      font-size: 14px;
+      border-radius: 10px;
+      border-width: 1px;
     }
 
     .order-card.is-paper-bill.is-done {
-      opacity: 0.72;
+      opacity: 0.65;
       background: #fcfcfd;
-      border-color: #ffd8a8;
+      border-color: #e5e5ea;
     }
 
     /* การ์ดในหมวดทำเสร็จแล้ว */
@@ -855,12 +888,6 @@
       padding-bottom: 14px;
       margin-bottom: 14px;
       border-bottom: 1px solid var(--border);
-    }
-
-    .order-card.is-paper-bill .order-card-header {
-      border-bottom: none;
-      padding-bottom: 0;
-      margin-bottom: 14px;
     }
 
     .header-left-group {
@@ -946,7 +973,7 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .dish-row {
@@ -1045,7 +1072,7 @@
     }
 
     .dish-name {
-      font-size: 20.5px;
+      font-size: 21px;
       font-weight: 700;
       color: var(--text-primary);
       line-height: 1.45;
@@ -1103,32 +1130,34 @@
       gap: 8px;
     }
 
+    /* ปุ่มทำเสร็จแล้วแบบพื้นหลังสีขาวโล่งๆ ไม่แย่งความสนใจจากรายการอาหาร */
     .btn-hold-action {
       position: relative;
       overflow: hidden;
       flex: 1;
-      padding: 16px 14px;
+      padding: 14px 14px;
       border-radius: var(--radius-md);
-      font-size: 19px;
-      font-weight: 800;
+      font-size: 18px;
+      font-weight: 700;
       cursor: pointer;
       font-family: inherit;
       touch-action: manipulation;
     }
 
     .btn-hold-complete {
-      border: 2px solid var(--accent-dark);
-      background: var(--accent-soft);
-      color: #047a35;
+      border: 1.5px solid #d1d1d6;
+      background: var(--surface);
+      color: var(--accent-dark);
     }
 
     .btn-hold-complete.is-all-checked {
-      background: #c7f0d8;
+      border-color: var(--accent-dark);
+      background: var(--surface);
     }
 
     .btn-hold-reopen {
-      border: 2px solid var(--orange-main);
-      background: var(--orange-soft);
+      border: 1.5px solid #e5e5ea;
+      background: var(--surface);
       color: var(--orange-dark);
     }
 
@@ -1208,8 +1237,11 @@
       .order-card {
         padding: 18px 16px;
       }
+      .order-card.is-paper-bill {
+        padding: 9px 12px;
+      }
       .dish-name {
-        font-size: 18px;
+        font-size: 18.5px;
       }
       .dish-cat-pill {
         font-size: 13px;
@@ -1219,8 +1251,8 @@
         font-size: 19.5px;
       }
       .btn-hold-action {
-        font-size: 17.5px;
-        padding: 14px 12px;
+        font-size: 17px;
+        padding: 13px 12px;
       }
     }
   </style>
@@ -1331,7 +1363,6 @@
             <span class="awake-stepper-hint">ปรับเพิ่มลดทีละ 1 นาที</span>
             <div class="awake-stepper-controls">
               <button type="button" class="btn-awake-step" onclick="adjustKeepAwakeMinutes(-1)" aria-label="ลดเวลาเปิดจอค้าง 1 นาที">−</button>
-              <span id="keepAwakeStepVal" class="awake-stepper-val">ปิด</span>
               <button type="button" class="btn-awake-step" onclick="adjustKeepAwakeMinutes(1)" aria-label="เพิ่มเวลาเปิดจอค้าง 1 นาที">+</button>
             </div>
           </div>
@@ -1352,7 +1383,7 @@
 
         <div class="settings-version-row" style="padding-top: 8px; border-top: 1px solid var(--border);">
           <span>เวอร์ชันหน้าจอครัว</span>
-          <span id="appVersionBadge" class="version-code-badge">YT-1212-2147-I</span>
+          <span id="appVersionBadge" class="version-code-badge">YT-1212-2206-G</span>
         </div>
       </div>
     </div>
@@ -1369,7 +1400,7 @@
       return "YT-" + m + day + "-" + hh + mm + "-" + checkChar;
     }
 
-    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 21, 47, 0));
+    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 22, 6, 0));
     var FIREBASE_DB_URL = "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app";
     var FIREBASE_APP_CONFIG = {
       apiKey: "AIzaSyChKUrLj3VWLGnJpX2FhmDAbdwTHIUyHSM",
@@ -1402,8 +1433,8 @@
     var allOrders = [];
     var currentFilter = "active";
     var knownBatchIds = {};
-    var unreadOrderKeys = {};
-    var unreadReadTimers = {};
+    // เก็บสถานะออเดอร์ที่ยังไม่ได้อ่าน: { viewedFull: boolean, clicked: boolean }
+    var unreadOrderState = {};
     var unreadCardObserver = null;
     var expandedPastDates = {};
     var isFirstLoad = true;
@@ -1433,12 +1464,11 @@
     var screenWakeLockSentinel = null;
     var keepAwakeExpireTimer = null;
 
-    // คิวเสียงเตือนเข้าทุกออเดอร์พร้อมหน่วงเวลาเมื่อมาติดๆ กัน
     var incomingChimeQueue = [];
     var isChimePlayingNow = false;
     var chimeDelayTimer = null;
     var lastChimeFinishedAt = 0;
-    var CHIME_STAGGER_DELAY_MS = 2500; // หน่วง 2.5 วินาทีหากมีออเดอร์เข้ามาติดๆ กัน
+    var CHIME_STAGGER_DELAY_MS = 2500;
 
     var activeHoldTimer = null;
     var activeHoldBtn = null;
@@ -1453,7 +1483,53 @@
 
     var autoPlayOrders = localStorage.getItem("yt_kitchen_autoplay") === "1";
 
-    // ==================== ระบบติดตามการเลื่อนอ่านออเดอร์ใหม่ ====================
+    // ==================== ระบบติดตามจุดแดง: ต้องเลื่อนเห็นเต็มใบ + กดคลิกถึงจะหาย ====================
+    function isOrderUnread(orderKey) {
+      var st = unreadOrderState[orderKey];
+      if (!st) return false;
+      return !(st.viewedFull && st.clicked);
+    }
+
+    function tryClearUnreadBadgeIfSatisfied(orderKey) {
+      var st = unreadOrderState[orderKey];
+      if (!st) return;
+      if (st.viewedFull && st.clicked) {
+        delete unreadOrderState[orderKey];
+        var cardEl = document.querySelector('.order-card[data-order-key="' + orderKey + '"]');
+        if (cardEl) {
+          cardEl.classList.remove("is-unread");
+          var badgeEl = cardEl.querySelector(".ios-unread-badge");
+          if (badgeEl && badgeEl.parentNode) {
+            badgeEl.parentNode.removeChild(badgeEl);
+          }
+          if (unreadCardObserver) {
+            unreadCardObserver.unobserve(cardEl);
+          }
+        }
+      }
+    }
+
+    function markOrderCardClicked(orderKey) {
+      if (!unreadOrderState[orderKey]) return;
+      unreadOrderState[orderKey].clicked = true;
+      var cardEl = document.querySelector('.order-card[data-order-key="' + orderKey + '"]');
+      if (cardEl) {
+        var rect = cardEl.getBoundingClientRect();
+        var viewH = window.innerHeight || document.documentElement.clientHeight;
+        if (rect.top >= -8 && rect.bottom <= viewH + 8) {
+          unreadOrderState[orderKey].viewedFull = true;
+        }
+      }
+      tryClearUnreadBadgeIfSatisfied(orderKey);
+    }
+
+    function forceClearOrderUnread(orderKey) {
+      if (!unreadOrderState[orderKey]) return;
+      unreadOrderState[orderKey].viewedFull = true;
+      unreadOrderState[orderKey].clicked = true;
+      tryClearUnreadBadgeIfSatisfied(orderKey);
+    }
+
     function setupUnreadIntersectionObserver() {
       if (!("IntersectionObserver" in window)) return;
       if (unreadCardObserver) {
@@ -1463,47 +1539,16 @@
         for (var i = 0; i < entries.length; i++) {
           var entry = entries[i];
           var key = entry.target.getAttribute("data-order-key");
-          if (!key || !unreadOrderKeys[key]) continue;
+          if (!key || !unreadOrderState[key]) continue;
 
-          if (entry.isIntersecting && !document.hidden) {
-            if (!unreadReadTimers[key]) {
-              unreadReadTimers[key] = setTimeout((function(targetKey) {
-                return function() {
-                  markOrderAsRead(targetKey);
-                };
-              })(key), 1500);
-            }
-          } else {
-            if (unreadReadTimers[key]) {
-              clearTimeout(unreadReadTimers[key]);
-              delete unreadReadTimers[key];
-            }
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.92 && !document.hidden) {
+            unreadOrderState[key].viewedFull = true;
+            tryClearUnreadBadgeIfSatisfied(key);
           }
         }
       }, {
-        threshold: 0.55
+        threshold: [0.92, 1.0]
       });
-    }
-
-    function markOrderAsRead(orderKey) {
-      if (unreadReadTimers[orderKey]) {
-        clearTimeout(unreadReadTimers[orderKey]);
-        delete unreadReadTimers[orderKey];
-      }
-      if (!unreadOrderKeys[orderKey]) return;
-      delete unreadOrderKeys[orderKey];
-
-      var cardEl = document.querySelector('.order-card[data-order-key="' + orderKey + '"]');
-      if (cardEl) {
-        cardEl.classList.remove("is-unread");
-        var badgeEl = cardEl.querySelector(".ios-unread-badge");
-        if (badgeEl && badgeEl.parentNode) {
-          badgeEl.parentNode.removeChild(badgeEl);
-        }
-        if (unreadCardObserver) {
-          unreadCardObserver.unobserve(cardEl);
-        }
-      }
     }
 
     function syncForegroundStateToServiceWorker() {
@@ -1767,10 +1812,6 @@
       if (label) {
         label.innerText = textVal;
       }
-      var stepVal = document.getElementById("keepAwakeStepVal");
-      if (stepVal) {
-        stepVal.innerText = textVal;
-      }
       var btns = document.querySelectorAll("#keepAwakeOptions .btn-awake-opt");
       for (var i = 0; i < btns.length; i++) {
         var m = Number(btns[i].getAttribute("data-mins"));
@@ -1869,6 +1910,7 @@
       var backdrop = document.getElementById("settingsModalBackdrop");
       var btn = document.getElementById("settingsCornerBtn");
       if (!backdrop) return;
+      document.body.classList.add("modal-open");
       backdrop.classList.add("is-visible");
       if (btn) btn.classList.add("is-open");
       updateClearDoneButtonState();
@@ -1879,6 +1921,7 @@
       var backdrop = document.getElementById("settingsModalBackdrop");
       var btn = document.getElementById("settingsCornerBtn");
       cancelClearDoneHold(false);
+      document.body.classList.remove("modal-open");
       if (backdrop) backdrop.classList.remove("is-visible");
       if (btn) btn.classList.remove("is-open");
     }
@@ -2004,7 +2047,7 @@
       var deletePromises = doneOrders.map(function(ord) {
         doneKeyMap[ord._key] = true;
         delete knownBatchIds[ord._key];
-        delete unreadOrderKeys[ord._key];
+        delete unreadOrderState[ord._key];
         return fetch(FIREBASE_DB_URL + "/orders/" + ord._key + ".json", {
           method: "DELETE"
         }).catch(function() {});
@@ -2407,7 +2450,6 @@
       }
     }
 
-    // หน่วงจังหวะและเล่นเสียงเตือนสำหรับทุกออเดอร์ที่เข้าคิวไว้
     function scheduleNextIncomingChime() {
       if (!soundEnabled) {
         stopChimeQueueNow();
@@ -2493,12 +2535,19 @@
     function getDisplayUnitWord(item) {
       if (!item) return "รายการ";
       var opts = item.options || {};
-      var menuId = opts.menuId || "";
+      var menuId = (opts.menuId || "").toLowerCase();
       var rawTitle = item.menuLabel || item.menu || item.baseMenu || "";
       var orderType = opts.orderType || (rawTitle.indexOf("กลับบ้าน") !== -1 ? "กลับบ้าน" : "ทานที่ร้าน");
 
-      if (orderType === "กลับบ้าน" && (menuId === "radna" || rawTitle.indexOf("ราดหน้า") === 0)) {
-        return "ถุง";
+      if (orderType === "กลับบ้าน") {
+        // ราดหน้ากลับบ้าน -> ถุง
+        if (menuId === "radna" || rawTitle.indexOf("ราดหน้า") === 0) {
+          return "ถุง";
+        }
+        // ข้าวเปล่ากลับบ้าน -> ถุง
+        if (menuId === "plainrice" || menuId === "steamedrice" || /ข้าวเปล่า/.test(rawTitle)) {
+          return "ถุง";
+        }
       }
       return item.unitWord || "รายการ";
     }
@@ -2653,7 +2702,8 @@
       }
     }
 
-    function speakOrderDetails(orderKey) {
+    function speakOrderDetails(orderKey, ev) {
+      if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
       if (!("speechSynthesis" in window)) return;
 
       var targetOrder = null;
@@ -2665,7 +2715,7 @@
       }
       if (!targetOrder || targetOrder.status === "done" || targetOrder.isPaperBill) return;
 
-      markOrderAsRead(orderKey);
+      markOrderCardClicked(orderKey);
 
       if (!soundEnabled) unlockAudioCore(false, false);
       if (speakingOrderKey === orderKey && isSpeakingQueueActive) {
@@ -2778,7 +2828,7 @@
               if (!knownBatchIds[k]) {
                 knownBatchIds[k] = true;
                 if (!isFirstLoad && ord._dateKey === today && ord.status !== "done" && !ord.isPaperBill) {
-                  unreadOrderKeys[k] = true;
+                  unreadOrderState[k] = { viewedFull: false, clicked: false };
                   newlyArrivedOrders.push(ord);
                 }
               }
@@ -2861,7 +2911,8 @@
       }
     }
 
-    function toggleDishDone(orderKey, itemIndex) {
+    function toggleDishDone(orderKey, itemIndex, ev) {
+      if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
       var targetOrder = null;
       for (var i = 0; i < allOrders.length; i++) {
         if (allOrders[i]._key === orderKey) {
@@ -2874,7 +2925,7 @@
 
       var nextItemDone = !Boolean(targetOrder.items[itemIndex].done);
       targetOrder.items[itemIndex].done = nextItemDone;
-      markOrderAsRead(orderKey);
+      markOrderCardClicked(orderKey);
 
       renderOrders();
 
@@ -2896,7 +2947,7 @@
       if (!targetOrder) return;
 
       targetOrder.status = nextStatus;
-      markOrderAsRead(orderKey);
+      forceClearOrderUnread(orderKey);
 
       if (nextStatus === "done") {
         targetOrder.doneAt = Date.now();
@@ -2934,7 +2985,7 @@
     function createOrderCardElement(ord) {
       var isDoneCard = ord.status === "done";
       var isPaper = Boolean(ord.isPaperBill);
-      var isUnread = Boolean(unreadOrderKeys[ord._key]) && !isDoneCard && !isPaper;
+      var isUnread = isOrderUnread(ord._key) && !isDoneCard && !isPaper;
       var itemsList = Array.isArray(ord.items) ? ord.items : [];
       var isSpeakingThis = (!isDoneCard && !isPaper && speakingOrderKey === ord._key && isSpeakingQueueActive);
 
@@ -2949,56 +3000,92 @@
         (isUnread ? " is-unread" : "") +
         (isDoneCard ? " is-done" : "");
 
+      // บิลกระดาษแสดงแบบแถบกะทัดรัด ไม่แย่งจุดเด่นจากออเดอร์หลัก
+      if (isPaper) {
+        var paperBtnText = isDoneCard ? "↩ ย้อนกลับ" : "✓ เสร็จ";
+        var paperBtnHTML = isDoneCard
+          ? '<button type="button" class="btn-hold-action btn-hold-reopen" ' +
+              'onpointerdown="startHoldAction(this, \'' + ord._key + '\', \'pending\', \'' + paperBtnText + '\')" ' +
+              'onpointerup="cancelHoldAction(false)" ' +
+              'onpointerleave="cancelHoldAction(false)" ' +
+              'onpointercancel="cancelHoldAction(false)" ' +
+              'oncontextmenu="return false;">' +
+              '<span class="hold-progress-fill"></span>' +
+              '<span class="hold-btn-label">' + paperBtnText + '</span>' +
+            '</button>'
+          : '<button type="button" class="btn-hold-action btn-hold-complete" ' +
+              'onpointerdown="startHoldAction(this, \'' + ord._key + '\', \'done\', \'' + paperBtnText + '\')" ' +
+              'onpointerup="cancelHoldAction(false)" ' +
+              'onpointerleave="cancelHoldAction(false)" ' +
+              'onpointercancel="cancelHoldAction(false)" ' +
+              'oncontextmenu="return false;">' +
+              '<span class="hold-progress-fill"></span>' +
+              '<span class="hold-btn-label">' + paperBtnText + '</span>' +
+            '</button>';
+
+        card.innerHTML =
+          '<div class="header-left-group">' +
+            '<span class="queue-num">#' + (ord._queueNo || 1) + '</span>' +
+            '<span class="customer-tag">' + (ord.customer || "บิลกระดาษ") + '</span>' +
+            '<span class="time-tag">' + (ord._timeLabel || "") + '</span>' +
+          '</div>' +
+          paperBtnHTML;
+
+        return card;
+      }
+
+      if (isUnread) {
+        card.onclick = function() {
+          markOrderCardClicked(ord._key);
+        };
+      }
+
       var unreadBadgeHTML = isUnread
         ? '<span class="ios-unread-badge" title="ออเดอร์ใหม่ยังไม่ได้อ่าน">ใหม่</span>'
         : '';
 
-      var bodyHTML = "";
-      if (!isPaper) {
-        var dishesHTML = "";
-        for (var j = 0; j < itemsList.length; j++) {
-          var it = itemsList[j];
-          var title = formatCleanDishTitle(it);
-          var qty = it.qty || 1;
-          var unit = getDisplayUnitWord(it);
-          var isItemDone = Boolean(it.done) || isDoneCard;
-          var hasNote = it.note && it.note.trim() !== "" && it.note.trim() !== "-";
-          var clickAttr = isDoneCard ? '' : ' onclick="toggleDishDone(\'' + ord._key + '\', ' + j + ')" title="แตะเพื่อติ๊กเสร็จเฉพาะเมนูนี้"';
+      var dishesHTML = "";
+      for (var j = 0; j < itemsList.length; j++) {
+        var it = itemsList[j];
+        var title = formatCleanDishTitle(it);
+        var qty = it.qty || 1;
+        var unit = getDisplayUnitWord(it);
+        var isItemDone = Boolean(it.done) || isDoneCard;
+        var hasNote = it.note && it.note.trim() !== "" && it.note.trim() !== "-";
+        var clickAttr = isDoneCard ? '' : ' onclick="toggleDishDone(\'' + ord._key + '\', ' + j + ', event)" title="แตะเพื่อติ๊กเสร็จเฉพาะเมนูนี้"';
 
-          var dishCat = detectDishCategory(it);
-          var catRowClass = dishCat === "rice" ? " is-cat-rice" : (dishCat === "noodle" ? " is-cat-noodle" : "");
-          var catBadgeHTML = "";
-          if (dishCat === "rice") {
-            catBadgeHTML = '<span class="dish-cat-pill cat-rice">ข้าว</span>';
-          } else if (dishCat === "noodle") {
-            catBadgeHTML = '<span class="dish-cat-pill cat-noodle">ก๋วยเตี๋ยว</span>';
-          }
-
-          dishesHTML +=
-            '<div class="dish-row' + catRowClass + (isItemDone ? ' is-item-done' : '') + '"' + clickAttr + '>' +
-              '<div class="dish-top-line">' +
-                '<div class="dish-left-check">' +
-                  '<span class="dish-check-circle">✓</span>' +
-                  '<div class="dish-name">' + catBadgeHTML + title + '</div>' +
-                '</div>' +
-                '<span class="dish-qty-badge">' + qty + ' ' + unit + '</span>' +
-              '</div>' +
-              (hasNote ? '<div><span class="dish-note">หมายเหตุ: ' + it.note + '</span></div>' : '') +
-            '</div>';
+        var dishCat = detectDishCategory(it);
+        var catRowClass = dishCat === "rice" ? " is-cat-rice" : (dishCat === "noodle" ? " is-cat-noodle" : "");
+        var catBadgeHTML = "";
+        if (dishCat === "rice") {
+          catBadgeHTML = '<span class="dish-cat-pill cat-rice">ข้าว</span>';
+        } else if (dishCat === "noodle") {
+          catBadgeHTML = '<span class="dish-cat-pill cat-noodle">ก๋วยเตี๋ยว</span>';
         }
-        bodyHTML = '<div class="dish-list">' + dishesHTML + '</div>';
+
+        dishesHTML +=
+          '<div class="dish-row' + catRowClass + (isItemDone ? ' is-item-done' : '') + '"' + clickAttr + '>' +
+            '<div class="dish-top-line">' +
+              '<div class="dish-left-check">' +
+                '<span class="dish-check-circle">✓</span>' +
+                '<div class="dish-name">' + catBadgeHTML + title + '</div>' +
+              '</div>' +
+              '<span class="dish-qty-badge">' + qty + ' ' + unit + '</span>' +
+            '</div>' +
+            (hasNote ? '<div><span class="dish-note">หมายเหตุ: ' + it.note + '</span></div>' : '') +
+          '</div>';
       }
+      var bodyHTML = '<div class="dish-list">' + dishesHTML + '</div>';
 
       var queueLabel = 'ลำดับ #' + (ord._queueNo || 1);
       var queueBadgeHTML = '<span class="queue-num">' + queueLabel + '</span>';
 
-      // ปุ่มสามเหลี่ยมเล่นเสียง (Play Triangle)
       var playTriangleSVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
       var stopSquareSVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"></rect></svg>';
 
-      var speakBtnHTML = (isDoneCard || isPaper)
+      var speakBtnHTML = isDoneCard
         ? ''
-        : '<button type="button" class="btn-speak-order' + (isSpeakingThis ? ' is-speaking' : '') + '" onclick="speakOrderDetails(\'' + ord._key + '\')" title="อ่านรายการออเดอร์นี้" aria-label="อ่านรายการออเดอร์นี้">' +
+        : '<button type="button" class="btn-speak-order' + (isSpeakingThis ? ' is-speaking' : '') + '" onclick="speakOrderDetails(\'' + ord._key + '\', event)" title="อ่านรายการออเดอร์นี้" aria-label="อ่านรายการออเดอร์นี้">' +
             (isSpeakingThis ? stopSquareSVG : playTriangleSVG) +
           '</button>';
 
@@ -3015,7 +3102,7 @@
             '<span class="hold-progress-fill"></span>' +
             '<span class="hold-btn-label">' + defaultReopenText + '</span>' +
           '</button>'
-        : '<button type="button" class="btn-hold-action btn-hold-complete' + (allItemsChecked && !isPaper ? ' is-all-checked' : '') + '" ' +
+        : '<button type="button" class="btn-hold-action btn-hold-complete' + (allItemsChecked ? ' is-all-checked' : '') + '" ' +
             'onpointerdown="startHoldAction(this, \'' + ord._key + '\', \'done\', \'' + defaultDoneText + '\')" ' +
             'onpointerup="cancelHoldAction(false)" ' +
             'onpointerleave="cancelHoldAction(false)" ' +
