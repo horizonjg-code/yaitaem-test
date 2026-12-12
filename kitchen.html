@@ -960,7 +960,7 @@
 
         <div class="settings-version-row">
           <span>เวอร์ชันหน้าจอครัว</span>
-          <span id="appVersionBadge" class="version-code-badge">YT-1212-1256-G</span>
+          <span id="appVersionBadge" class="version-code-badge">YT-1212-1310-Z</span>
         </div>
       </div>
     </div>
@@ -990,7 +990,7 @@
       return "YT-" + m + day + "-" + hh + mm + "-" + checkChar;
     }
 
-    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 12, 56, 0));
+    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 13, 10, 0));
     var FIREBASE_DB_URL = "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app";
     var FIREBASE_APP_CONFIG = {
       apiKey: "AIzaSyChKUrLj3VWLGnJpX2FhmDAbdwTHIUyHSM",
@@ -1644,11 +1644,9 @@
         pendingAutoSpeakKeys = [];
         return;
       }
-      var keysToSpeak = pendingAutoSpeakKeys.slice();
+      var firstOrderKey = pendingAutoSpeakKeys[0];
       pendingAutoSpeakKeys = [];
-      for (var i = 0; i < keysToSpeak.length; i++) {
-        enqueueOrderSpeech(keysToSpeak[i], true);
-      }
+      enqueueOrderSpeech(firstOrderKey, true);
     }
 
     function advanceChimeQueue() {
@@ -1681,16 +1679,13 @@
 
     function triggerIncomingOrderChime(newOrderKeys) {
       if (!soundEnabled) return;
-      if (autoPlayOrders && Array.isArray(newOrderKeys) && newOrderKeys.length > 0) {
-        for (var i = 0; i < newOrderKeys.length; i++) {
-          if (pendingAutoSpeakKeys.indexOf(newOrderKeys[i]) === -1) {
-            pendingAutoSpeakKeys.push(newOrderKeys[i]);
-          }
-        }
-      }
       var nowMs = Date.now();
-      if (isChimePlayingNow || (nowMs - lastChimeBatchStartedAt) <= 5000) {
+      // ถ้ากำลังเล่นเสียงกระดิ่งอยู่ หรือกำลังพูดรายการออเดอร์ก่อนหน้าอยู่ (หรือเพิ่งดังไปไม่เกิน 10 วินาที) ให้ข้ามเสียงและคำพูดของออเดอร์ที่มาซ้อน
+      if (isChimePlayingNow || isSpeakingQueueActive || (nowMs - lastChimeBatchStartedAt) <= 10000) {
         return;
+      }
+      if (autoPlayOrders && Array.isArray(newOrderKeys) && newOrderKeys.length > 0) {
+        pendingAutoSpeakKeys = [newOrderKeys[0]];
       }
       lastChimeBatchStartedAt = nowMs;
       chimeRemainingRepeats = 3;
