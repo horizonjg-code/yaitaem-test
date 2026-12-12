@@ -767,7 +767,7 @@
 
         <div class="settings-version-row">
           <span>เวอร์ชันหน้าจอครัว</span>
-          <span id="appVersionBadge" class="version-code-badge">YT-1212-0937-W</span>
+          <span id="appVersionBadge" class="version-code-badge">YT-1212-0950-V</span>
         </div>
       </div>
     </div>
@@ -797,8 +797,8 @@
       return "YT-" + m + day + "-" + hh + mm + "-" + checkChar;
     }
 
-    // รหัสเวอร์ชันอัปเดตตามวัน-เดือน-เวลาของโค้ดชุดนี้ (2026-12-12 09:37 -> YT-1212-0937-W)
-    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 9, 37, 0));
+    // รหัสเวอร์ชันอัปเดตตามวัน-เดือน-เวลาของโค้ดชุดนี้ (2026-12-12 09:50 -> YT-1212-0950-J)
+    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 9, 50, 0));
     var FIREBASE_DB_URL = "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app";
 
     var allOrders = [];
@@ -813,10 +813,11 @@
     var speechQueue = [];
     var isSpeakingQueueActive = false;
 
-    // สถานะคิวเสียงเตือน 3 ครั้ง แบบรวมออเดอร์ที่เข้ามาใกล้กัน
+    // สถานะคิวเสียงเตือน 3 ครั้ง (ถ้าออเดอร์เข้าติดกันไม่เกิน 5 วินาที หรือระหว่างกำลังดัง จะรวมเป็น 3 ทีเดิมไม่เพิ่มรอบ)
     var chimeRemainingRepeats = 0;
     var chimeLoopTimer = null;
     var isChimePlayingNow = false;
+    var lastChimeBatchStartedAt = 0;
 
     var activeHoldTimer = null;
     var activeHoldBtn = null;
@@ -903,8 +904,8 @@
       } catch (e) {}
     }
 
-    // ==================== ระบบเสียงแจ้งเตือน & ปลดล็อกออโต้ ====================
-    function createFreshAudioContext() {
+    // ==================== ระบบเสียงแจ้งเตือน & ปลดล็อกตอนแตะจอครั้งแรก ====================
+    function getOrCreateAudioContext() {
       var AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return null;
       if (!audioCtx || audioCtx.state === "closed") {
@@ -913,17 +914,13 @@
       return audioCtx;
     }
 
-    function getAudioContext() {
-      return createFreshAudioContext();
-    }
-
-    function playChimeOnContext(ctx, onFinishedCallback) {
+    function scheduleThreeToneChime(ctx, onFinishedCallback) {
       if (!soundEnabled || speechVolume <= 0 || !ctx) {
         if (typeof onFinishedCallback === "function") onFinishedCallback();
         return;
       }
 
-      var now = ctx.currentTime + 0.03;
+      var now = ctx.currentTime + 0.04;
       var volScale = speechVolume;
       var notes = [
         { freq: 659.25, start: 0.00, dur: 0.42, vol: 0.30 * volScale },
@@ -962,32 +959,19 @@
       updateSoundUI();
 
       var shouldPlay = Boolean(playTestSound || !wasAlreadyEnabled);
-      var playedOnce = false;
-
-      function startChimeSafely(ctx) {
-        if (playedOnce || !shouldPlay) return;
-        playedOnce = true;
-        playChimeOnContext(ctx, null);
-      }
 
       try {
-        var ctx = createFreshAudioContext();
+        // สร้าง AudioContext สดภายในจังหวะที่นิ้วแตะหน้าจอโดยตรงเพื่อให้ iOS อนุญาตเสียงทันที
+        var ctx = getOrCreateAudioContext();
         if (ctx) {
-          if (ctx.state === "running") {
-            startChimeSafely(ctx);
-          } else if (typeof ctx.resume === "function") {
+          if (ctx.state !== "running" && typeof ctx.resume === "function") {
             ctx.resume().then(function() {
-              startChimeSafely(ctx);
+              if (shouldPlay) scheduleThreeToneChime(ctx, null);
             }).catch(function() {
-              startChimeSafely(ctx);
+              if (shouldPlay) scheduleThreeToneChime(ctx, null);
             });
-            setTimeout(function() {
-              if (!playedOnce && ctx.state === "running") {
-                startChimeSafely(ctx);
-              }
-            }, 80);
-          } else {
-            startChimeSafely(ctx);
+          } else if (shouldPlay) {
+            scheduleThreeToneChime(ctx, null);
           }
         }
       } catch (e) {}
@@ -997,24 +981,6 @@
           var dummyUtter = new SpeechSynthesisUtterance(" ");
           dummyUtter.volume = 0;
           window.speechSynthesis.speak(dummyUtter);
-        }
-      } catch (e) {}
-    }
-
-    // ลองเปิดเสียงอัตโนมัติตอนเข้าหน้าเว็บครั้งแรก (ทำงานได้บนเครื่องที่ไม่อนุญาตบล็อก Autoplay)
-    function tryAutoStartSound() {
-      if (soundEnabled || userManuallyMuted) return;
-      try {
-        var ctx = createFreshAudioContext();
-        if (!ctx) return;
-        if (ctx.state === "running") {
-          unlockAudioCore(true);
-        } else if (typeof ctx.resume === "function") {
-          ctx.resume().then(function() {
-            if (ctx.state === "running" && !soundEnabled && !userManuallyMuted) {
-              unlockAudioCore(true);
-            }
-          }).catch(function() {});
         }
       } catch (e) {}
     }
@@ -1031,7 +997,7 @@
       }
     }
 
-    function handleFirstScreenInteraction(ev) {
+    function handleFirstScreenGesture(ev) {
       if (!soundEnabled && !userManuallyMuted) {
         if (ev && ev.target && ev.target.closest && ev.target.closest("#soundToggleBtn")) {
           return;
@@ -1039,9 +1005,10 @@
         unlockAudioCore(true);
       }
     }
-    document.addEventListener("touchstart", handleFirstScreenInteraction, true);
-    document.addEventListener("pointerdown", handleFirstScreenInteraction, true);
-    document.addEventListener("click", handleFirstScreenInteraction, true);
+    // ใช้ touchend / click / pointerup เพื่อให้ iOS Safari ยอมรับว่าเป็นการสัมผัสสมบูรณ์และปล่อยเสียงออกทันที
+    document.addEventListener("touchend", handleFirstScreenGesture, true);
+    document.addEventListener("pointerup", handleFirstScreenGesture, true);
+    document.addEventListener("click", handleFirstScreenGesture, true);
 
     function stopSpeakingNow() {
       speechQueue = [];
@@ -1085,20 +1052,20 @@
       }
 
       try {
-        var ctx = getAudioContext();
+        var ctx = getOrCreateAudioContext();
         if (!ctx) {
           if (typeof onFinishedCallback === "function") onFinishedCallback();
           return;
         }
-        if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+        if (ctx.state !== "running" && typeof ctx.resume === "function") {
           ctx.resume().then(function() {
-            playChimeOnContext(ctx, onFinishedCallback);
+            scheduleThreeToneChime(ctx, onFinishedCallback);
           }).catch(function() {
             if (typeof onFinishedCallback === "function") onFinishedCallback();
           });
           return;
         }
-        playChimeOnContext(ctx, onFinishedCallback);
+        scheduleThreeToneChime(ctx, onFinishedCallback);
       } catch (e) {
         if (typeof onFinishedCallback === "function") onFinishedCallback();
       }
@@ -1124,22 +1091,23 @@
           chimeLoopTimer = null;
           return;
         }
-        // เว้นระยะห่างระหว่างรอบเสียงเตือน 3 ครั้งให้ชัดเจนขึ้น
+        // เว้นระยะห่างระหว่างรอบเสียงเตือน 3 ครั้งให้ชัดเจน
         chimeLoopTimer = setTimeout(function() {
           advanceChimeQueue();
         }, 750);
       });
     }
 
-    // เรียกเมื่อมีออเดอร์ใหม่เข้ามา: ตั้งรอบดัง 3 ครั้ง และถ้ารอบกำลังวิ่งอยู่จะรวมเข้ากับรอบที่เหลือเลยไม่บวกซ้อน
+    // ถ้าออเดอร์เข้ามาติดกันไม่เกิน 5 วินาที หรือเสียง 3 ทียังดังไม่จบ ให้ใช้รอบ 3 ทีเดิมจบเลยไม่เพิ่มรอบใหม่
     function triggerIncomingOrderChime() {
       if (!soundEnabled) return;
-      if (chimeRemainingRepeats < 3) {
-        chimeRemainingRepeats = 3;
+      var nowMs = Date.now();
+      if (isChimePlayingNow || (nowMs - lastChimeBatchStartedAt) <= 5000) {
+        return;
       }
-      if (!isChimePlayingNow) {
-        advanceChimeQueue();
-      }
+      lastChimeBatchStartedAt = nowMs;
+      chimeRemainingRepeats = 3;
+      advanceChimeQueue();
     }
 
     // ==================== หน่วยเรียกภาชนะ (ราดหน้ากลับบ้าน = ถุง) ====================
@@ -1702,7 +1670,6 @@
     }
 
     initSettingsUI();
-    tryAutoStartSound();
     fetchOrdersFromFirebase();
     setInterval(function() {
       if (!document.hidden) {
