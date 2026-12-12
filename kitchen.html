@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="จอครัว ร้านยายแต้ม">
   <title>จอครัว - ร้านยายแต้ม</title>
-    <link rel="icon" type="image/png" href="images/kitchen-icon.png">
+  <link rel="icon" type="image/png" href="images/kitchen-icon.png">
   <link rel="apple-touch-icon" href="images/kitchen-icon.png">
   <style>
     :root {
@@ -773,6 +773,7 @@
     var speakingOrderKey = null;
     var speechQueue = [];
     var isSpeakingQueueActive = false;
+    var cachedThaiVoice = null;
 
     var activeHoldTimer = null;
     var activeHoldBtn = null;
@@ -784,6 +785,50 @@
 
     var speechRate = Number(localStorage.getItem("yt_kitchen_rate") || "1");
     if (isNaN(speechRate) || speechRate < 0.6 || speechRate > 1.5) speechRate = 1;
+
+    function pickBestThaiVoice() {
+      if (!("speechSynthesis" in window)) return null;
+      var voices = window.speechSynthesis.getVoices() || [];
+      var thaiVoices = voices.filter(function(v) {
+        return v && typeof v.lang === "string" && v.lang.toLowerCase().indexOf("th") === 0;
+      });
+      if (thaiVoices.length === 0) return cachedThaiVoice;
+
+      var priorityPatterns = [
+        /premium/i,
+        /enhanced/i,
+        /คุณภาพสูง/,
+        /พรีเมียม/,
+        /natural/i,
+        /neural/i
+      ];
+
+      for (var p = 0; p < priorityPatterns.length; p++) {
+        for (var i = 0; i < thaiVoices.length; i++) {
+          if (priorityPatterns[p].test(thaiVoices[i].name || "")) {
+            cachedThaiVoice = thaiVoices[i];
+            return cachedThaiVoice;
+          }
+        }
+      }
+
+      cachedThaiVoice = thaiVoices[0];
+      return cachedThaiVoice;
+    }
+
+    function applyBestThaiVoice(utter) {
+      if (!utter) return;
+      var selectedVoice = pickBestThaiVoice();
+      if (selectedVoice) {
+        utter.voice = selectedVoice;
+      }
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = function() {
+        pickBestThaiVoice();
+      };
+    }
 
     function initSettingsUI() {
       var volSlider = document.getElementById("volumeSlider");
@@ -850,6 +895,7 @@
 
         var utter = new SpeechSynthesisUtterance(sampleText);
         utter.lang = "th-TH";
+        applyBestThaiVoice(utter);
         utter.volume = speechVolume;
         utter.rate = speechRate;
         window.speechSynthesis.speak(utter);
@@ -886,6 +932,7 @@
 
       try {
         if ("speechSynthesis" in window) {
+          pickBestThaiVoice();
           var dummyUtter = new SpeechSynthesisUtterance(" ");
           dummyUtter.volume = 0;
           window.speechSynthesis.speak(dummyUtter);
@@ -1082,6 +1129,7 @@
 
         var utter = new SpeechSynthesisUtterance(fullText);
         utter.lang = "th-TH";
+        applyBestThaiVoice(utter);
         utter.volume = speechVolume;
         utter.rate = speechRate;
 
