@@ -99,6 +99,17 @@
             <span class="switch-slider"></span>
           </label>
         </div>
+
+        <div class="settings-toggle-row" style="padding-top: 10px; border-top: 1px solid var(--border);">
+          <div class="toggle-text-col">
+            <span class="toggle-title">แสดงป้ายผัดร่วมได้</span>
+            <span class="toggle-desc">มาร์คเมนูที่เหมือนกันให้ผัดพร้อมกันได้</span>
+          </div>
+          <label class="switch-pill" aria-label="เปิดปิดป้ายผัดร่วมได้">
+            <input type="checkbox" id="batchTagToggle" checked onchange="onBatchTagToggleChange(this.checked)">
+            <span class="switch-slider"></span>
+          </label>
+        </div>
       </div>
 
       <div class="settings-section-box">
@@ -134,7 +145,7 @@
 
         <div class="settings-version-row" style="padding-top: 8px; border-top: 1px solid var(--border);">
           <span>เวอร์ชันหน้าจอครัว</span>
-          <span id="appVersionBadge" class="version-code-badge">YT-1212-2349-K</span>
+          <span id="appVersionBadge" class="version-code-badge">YT-1213-0125-D</span>
         </div>
       </div>
     </div>
