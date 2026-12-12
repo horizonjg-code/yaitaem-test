@@ -29,6 +29,12 @@
       --paper-main: #d97706;
       --paper-dark: #92400e;
       --paper-soft: #fef3c7;
+      --rice-main: #ea580c;
+      --rice-bg: #fff7ed;
+      --rice-border: #fdba74;
+      --noodle-main: #0284c7;
+      --noodle-bg: #f0f9ff;
+      --noodle-border: #7dd3fc;
       --border: #e5e5ea;
       --radius-lg: 22px;
       --radius-md: 15px;
@@ -281,7 +287,7 @@
       cursor: pointer;
     }
 
-    /* กลุ่มปุ่มเลือกเวลาเปิดจอค้างไว้ */
+    /* กลุ่มปุ่มเลือกเวลาเปิดจอค้างไว้ (ปิด / 5 / 10 / 30 นาที + ปุ่มปรับเพิ่มลดทีละนาที) */
     .awake-options-row {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -311,6 +317,60 @@
       background: var(--accent-soft);
       border-color: var(--accent-dark);
       color: #047a35;
+    }
+
+    .awake-stepper-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 4px;
+      background: var(--surface-alt);
+      border-radius: 12px;
+      padding: 6px 10px;
+    }
+
+    .awake-stepper-hint {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .awake-stepper-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-awake-step {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text-primary);
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .btn-awake-step:active {
+      transform: scale(0.92);
+      background: var(--accent-soft);
+      border-color: var(--accent-dark);
+    }
+
+    .awake-stepper-val {
+      min-width: 54px;
+      text-align: center;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
     }
 
     /* แถวสวิตช์ Auto-Play อ่านเมนูอัตโนมัติ */
@@ -832,9 +892,20 @@
       background: var(--surface-alt);
       border-radius: var(--radius-md);
       padding: 15px 16px;
-      border-left: 5px solid var(--accent-dark);
+      border-left: 6px solid var(--accent-dark);
       cursor: pointer;
       transition: opacity 0.15s ease, background 0.15s ease;
+    }
+
+    /* แยกสีรายการ ข้าว กับ ก๋วยเตี๋ยว ให้เห็นชัดเจนในบิลเดียวกัน */
+    .dish-row.is-cat-rice {
+      background: var(--rice-bg);
+      border-left-color: var(--rice-main);
+    }
+
+    .dish-row.is-cat-noodle {
+      background: var(--noodle-bg);
+      border-left-color: var(--noodle-main);
     }
 
     .dish-row:active {
@@ -854,6 +925,11 @@
 
     .dish-row.is-item-done .dish-qty-badge {
       background: #8e8e93;
+    }
+
+    .dish-row.is-item-done .dish-cat-pill,
+    .order-card.is-done .dish-cat-pill {
+      opacity: 0.65;
     }
 
     .dish-top-line {
@@ -888,6 +964,14 @@
       transition: all 0.15s ease;
     }
 
+    .dish-row.is-cat-rice .dish-check-circle {
+      border-color: var(--rice-main);
+    }
+
+    .dish-row.is-cat-noodle .dish-check-circle {
+      border-color: var(--noodle-main);
+    }
+
     .dish-row.is-item-done .dish-check-circle,
     .order-card.is-done .dish-check-circle {
       background: var(--accent-dark);
@@ -905,6 +989,32 @@
       font-weight: 700;
       color: var(--text-primary);
       line-height: 1.4;
+    }
+
+    /* ป้ายแท็กกำกับหมวด ข้าว / ก๋วยเตี๋ยว */
+    .dish-cat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 800;
+      margin-right: 7px;
+      vertical-align: 1px;
+      white-space: nowrap;
+    }
+
+    .dish-cat-pill.cat-rice {
+      background: #ffedd5;
+      color: #c2410c;
+      border: 1.5px solid var(--rice-border);
+    }
+
+    .dish-cat-pill.cat-noodle {
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1.5px solid var(--noodle-border);
     }
 
     .dish-qty-badge {
@@ -1045,6 +1155,10 @@
       .dish-name {
         font-size: 16px;
       }
+      .dish-cat-pill {
+        font-size: 12.5px;
+        padding: 1px 7px;
+      }
       .customer-tag {
         font-size: 18px;
       }
@@ -1145,16 +1259,24 @@
           </div>
           <div class="awake-options-row" id="keepAwakeOptions">
             <button type="button" class="btn-awake-opt is-selected" data-mins="0" onclick="setKeepAwakeMinutes(0)">ปิด</button>
-            <button type="button" class="btn-awake-opt" data-mins="3" onclick="setKeepAwakeMinutes(3)">3 นาที</button>
             <button type="button" class="btn-awake-opt" data-mins="5" onclick="setKeepAwakeMinutes(5)">5 นาที</button>
             <button type="button" class="btn-awake-opt" data-mins="10" onclick="setKeepAwakeMinutes(10)">10 นาที</button>
+            <button type="button" class="btn-awake-opt" data-mins="30" onclick="setKeepAwakeMinutes(30)">30 นาที</button>
+          </div>
+          <div class="awake-stepper-row">
+            <span class="awake-stepper-hint">ปรับเพิ่มลดทีละ 1 นาที</span>
+            <div class="awake-stepper-controls">
+              <button type="button" class="btn-awake-step" onclick="adjustKeepAwakeMinutes(-1)" aria-label="ลดเวลาเปิดจอค้าง 1 นาที">−</button>
+              <span id="keepAwakeStepVal" class="awake-stepper-val">ปิด</span>
+              <button type="button" class="btn-awake-step" onclick="adjustKeepAwakeMinutes(1)" aria-label="เพิ่มเวลาเปิดจอค้าง 1 นาที">+</button>
+            </div>
           </div>
         </div>
 
         <div class="settings-toggle-row" style="padding-top: 10px; border-top: 1px solid var(--border);">
           <div class="toggle-text-col">
             <span class="toggle-title">อ่านรายการอัตโนมัติ (Auto-Play)</span>
-            <span class="toggle-desc">เตือน 3 ครั้งแล้วพูดชื่อโต๊ะและเมนูต่อทันที</span>
+            <span class="toggle-desc">เตือน 1 ครั้งแล้วพูดชื่อโต๊ะและเมนูต่อทันที</span>
           </div>
           <label class="switch-pill" aria-label="เปิดปิดอ่านรายการอัตโนมัติ">
             <input type="checkbox" id="autoPlayToggle" onchange="onAutoPlayToggleChange(this.checked)">
@@ -1177,7 +1299,7 @@
 
         <div class="settings-version-row" style="padding-top: 8px; border-top: 1px solid var(--border);">
           <span>เวอร์ชันหน้าจอครัว</span>
-          <span id="appVersionBadge" class="version-code-badge">YT-1212-1756-I</span>
+          <span id="appVersionBadge" class="version-code-badge">YT-1212-2020-O</span>
         </div>
       </div>
     </div>
@@ -1194,7 +1316,7 @@
       return "YT-" + m + day + "-" + hh + mm + "-" + checkChar;
     }
 
-    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 17, 56, 0));
+    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 20, 20, 0));
     var FIREBASE_DB_URL = "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app";
     var FIREBASE_APP_CONFIG = {
       apiKey: "AIzaSyChKUrLj3VWLGnJpX2FhmDAbdwTHIUyHSM",
@@ -1252,8 +1374,7 @@
     var IDLE_WAKE_THRESHOLD_MS = 15 * 60 * 1000;
     var HARD_RELOAD_SLEEP_MS = 30 * 60 * 1000;
 
-    var keepAwakeMinutes = Number(localStorage.getItem("yt_kitchen_keep_awake_mins") || "0");
-    if ([0, 3, 5, 10].indexOf(keepAwakeMinutes) === -1) keepAwakeMinutes = 0;
+    var keepAwakeMinutes = Math.max(0, Math.min(120, Math.round(Number(localStorage.getItem("yt_kitchen_keep_awake_mins") || "0")) || 0));
     var screenWakeLockSentinel = null;
     var keepAwakeExpireTimer = null;
 
@@ -1261,6 +1382,7 @@
     var chimeLoopTimer = null;
     var isChimePlayingNow = false;
     var lastChimeBatchStartedAt = 0;
+    var CHIME_COOLDOWN_MS = 45000; // เว้นช่วง 45 วินาที หากมีออเดอร์แทรกติดๆ กันขณะกำลังยุ่งจะไม่ดังซ้ำ
     var pendingAutoSpeakKeys = [];
 
     var activeHoldTimer = null;
@@ -1527,11 +1649,16 @@
         });
     }
 
-    // ==================== จัดการเปิดจอค้างไว้ 3 / 5 / 10 นาที ====================
+    // ==================== จัดการเปิดจอค้างไว้ (5 / 10 / 30 นาที หรือปรับเพิ่มลดทีละนาที) ====================
     function updateKeepAwakeUI() {
+      var textVal = keepAwakeMinutes > 0 ? (keepAwakeMinutes + " นาที") : "ปิด";
       var label = document.getElementById("keepAwakeLabel");
       if (label) {
-        label.innerText = keepAwakeMinutes > 0 ? (keepAwakeMinutes + " นาที") : "ปิด";
+        label.innerText = textVal;
+      }
+      var stepVal = document.getElementById("keepAwakeStepVal");
+      if (stepVal) {
+        stepVal.innerText = textVal;
       }
       var btns = document.querySelectorAll("#keepAwakeOptions .btn-awake-opt");
       for (var i = 0; i < btns.length; i++) {
@@ -1585,7 +1712,8 @@
     }
 
     function setKeepAwakeMinutes(mins) {
-      keepAwakeMinutes = [0, 3, 5, 10].indexOf(Number(mins)) !== -1 ? Number(mins) : 0;
+      var parsed = Math.round(Number(mins) || 0);
+      keepAwakeMinutes = Math.max(0, Math.min(120, parsed));
       localStorage.setItem("yt_kitchen_keep_awake_mins", String(keepAwakeMinutes));
       updateKeepAwakeUI();
       if (keepAwakeMinutes > 0) {
@@ -1593,6 +1721,10 @@
       } else {
         releaseScreenWakeLock();
       }
+    }
+
+    function adjustKeepAwakeMinutes(delta) {
+      setKeepAwakeMinutes(keepAwakeMinutes + delta);
     }
 
     function formatSpeedLabel(rateVal) {
@@ -2211,18 +2343,85 @@
       });
     }
 
+    // นับจำนวนจาน/รายการที่ยังทำไม่เสร็จในครัวตอนนี้
+    function countUnfinishedKitchenDishes(excludeOrderKeysMap) {
+      var today = getTodayDateKey();
+      var unfinishedDishes = 0;
+      for (var i = 0; i < allOrders.length; i++) {
+        var ord = allOrders[i];
+        if (!ord || ord._dateKey !== today || ord.status === "done" || ord.isPaperBill) continue;
+        if (excludeOrderKeysMap && excludeOrderKeysMap[ord._key]) continue;
+        var items = Array.isArray(ord.items) ? ord.items : [];
+        for (var j = 0; j < items.length; j++) {
+          if (!Boolean(items[j].done)) {
+            unfinishedDishes += (Number(items[j].qty) || 1);
+          }
+        }
+      }
+      return unfinishedDishes;
+    }
+
+    // เล่นเสียงแจ้งเตือนครั้งเดียว และไม่ดังซ้ำเมื่อออเดอร์เข้ามาใกล้ๆ กันหรือคิวยังทำไม่ทัน
     function triggerIncomingOrderChime(newOrderKeys) {
       if (!soundEnabled) return;
       var nowMs = Date.now();
-      if (isChimePlayingNow || isSpeakingQueueActive || (nowMs - lastChimeBatchStartedAt) <= 10000) {
+
+      // 1. กำลังส่งเสียงเตือนหรือกำลังอ่านออเดอร์อยู่แล้ว -> ไม่ดังซ้ำ
+      if (isChimePlayingNow || isSpeakingQueueActive) {
         return;
       }
+
+      // 2. เพิ่งเตือนไปไม่นาน (ภายใน 45 วินาที) -> ออเดอร์มาติดๆ กัน ไม่ต้องดังซ้ำ
+      if (lastChimeBatchStartedAt > 0 && (nowMs - lastChimeBatchStartedAt) < CHIME_COOLDOWN_MS) {
+        return;
+      }
+
+      // 3. ตรวจสอบคิวงานค้างเดิม: หากมีรายการที่ยังทำไม่เสร็จค้างอยู่มากกว่า 2 รายการ (ทำเสร็จไม่ทันแน่ๆ) -> ไม่ต้องดังซ้ำ
+      var excludeMap = {};
+      if (Array.isArray(newOrderKeys)) {
+        for (var k = 0; k < newOrderKeys.length; k++) {
+          excludeMap[newOrderKeys[k]] = true;
+        }
+      }
+      var existingBacklogDishes = countUnfinishedKitchenDishes(excludeMap);
+      if (existingBacklogDishes > 2) {
+        return;
+      }
+
       if (autoPlayOrders && Array.isArray(newOrderKeys) && newOrderKeys.length > 0) {
         pendingAutoSpeakKeys = [newOrderKeys[0]];
       }
       lastChimeBatchStartedAt = nowMs;
-      chimeRemainingRepeats = 3;
+      chimeRemainingRepeats = 1; // เล่นครั้งเดียวพอ
       advanceChimeQueue();
+    }
+
+    // จำแนกประเภทเมนูเป็น "rice" (ข้าว) หรือ "noodle" (ก๋วยเตี๋ยว) เพื่อแสดงป้ายและสีแยกในบิลเดียวกัน
+    function detectDishCategory(item) {
+      if (!item) return "other";
+      var opts = item.options || {};
+      var menuId = (opts.menuId || "").toLowerCase();
+      var title = (item.menuLabel || item.menu || item.baseMenu || "").toLowerCase();
+      var combined = menuId + " " + title;
+
+      if (
+        menuId === "radna" ||
+        menuId === "padseeew" ||
+        menuId === "noodle" ||
+        /ราดหน้า|ผัดซีอิ๊ว|ก๋วยเตี๋ยว|เส้นใหญ่|เส้นหมี่|เส้นเล็ก|บะหมี่|หมี่กรอบ|วุ้นเส้น|เกาเหลา|โกยซีหมี่|คั่วไก่/.test(combined)
+      ) {
+        return "noodle";
+      }
+
+      if (
+        menuId === "rice" ||
+        menuId === "krapao" ||
+        /ข้าว|กะเพรา|กระเพรา|พริกแกง|คะน้า|หมูกระเทียม|ไข่เจียว|ไข่ดาว|ผัดผงกะหรี่|ผัดพริกเผา|ผัดน้ำมันหอย|ราดข้าว|กับข้าว/.test(combined)
+      ) {
+        return "rice";
+      }
+
+      return "other";
     }
 
     function getDisplayUnitWord(item) {
@@ -2689,12 +2888,21 @@
           var hasNote = it.note && it.note.trim() !== "" && it.note.trim() !== "-";
           var clickAttr = isDoneCard ? '' : ' onclick="toggleDishDone(\'' + ord._key + '\', ' + j + ')" title="แตะเพื่อติ๊กเสร็จเฉพาะเมนูนี้"';
 
+          var dishCat = detectDishCategory(it);
+          var catRowClass = dishCat === "rice" ? " is-cat-rice" : (dishCat === "noodle" ? " is-cat-noodle" : "");
+          var catBadgeHTML = "";
+          if (dishCat === "rice") {
+            catBadgeHTML = '<span class="dish-cat-pill cat-rice">🍚 ข้าว</span>';
+          } else if (dishCat === "noodle") {
+            catBadgeHTML = '<span class="dish-cat-pill cat-noodle">🍜 ก๋วยเตี๋ยว</span>';
+          }
+
           dishesHTML +=
-            '<div class="dish-row' + (isItemDone ? ' is-item-done' : '') + '"' + clickAttr + '>' +
+            '<div class="dish-row' + catRowClass + (isItemDone ? ' is-item-done' : '') + '"' + clickAttr + '>' +
               '<div class="dish-top-line">' +
                 '<div class="dish-left-check">' +
                   '<span class="dish-check-circle">✓</span>' +
-                  '<div class="dish-name">' + title + '</div>' +
+                  '<div class="dish-name">' + catBadgeHTML + title + '</div>' +
                 '</div>' +
                 '<span class="dish-qty-badge">' + qty + ' ' + unit + '</span>' +
               '</div>' +
