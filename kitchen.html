@@ -287,7 +287,7 @@
       color: #ffffff;
     }
 
-    /* กริดรายการบิลเข้าครัว */
+    /* กริดรายการบิลเข้าครัว (แถวเดียวทุกขนาดหน้าจอรวมถึง iPad/แท็บเล็ต) */
     .orders-grid {
       display: grid;
       grid-template-columns: 1fr;
@@ -767,7 +767,7 @@
 
         <div class="settings-version-row">
           <span>เวอร์ชันหน้าจอครัว</span>
-          <span id="appVersionBadge" class="version-code-badge">YT-1212-0932-R3</span>
+          <span id="appVersionBadge" class="version-code-badge">YT-1212-0937-W</span>
         </div>
       </div>
     </div>
@@ -797,8 +797,8 @@
       return "YT-" + m + day + "-" + hh + mm + "-" + checkChar;
     }
 
-    // อัปเดตรหัสเวอร์ชันตามวัน-เดือน-เวลาของโค้ดชุดนี้ (2026-12-12 09:32 -> YT-1212-0932-R)
-    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 9, 32, 0));
+    // รหัสเวอร์ชันอัปเดตตามวัน-เดือน-เวลาของโค้ดชุดนี้ (2026-12-12 09:37 -> YT-1212-0937-W)
+    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 9, 37, 0));
     var FIREBASE_DB_URL = "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app";
 
     var allOrders = [];
@@ -976,7 +976,6 @@
           if (ctx.state === "running") {
             startChimeSafely(ctx);
           } else if (typeof ctx.resume === "function") {
-            // เรียกเล่นทันทีในจังหวะ gesture และรอผล resume เป็นตัวสำรองหากยังไม่ทันดัง
             ctx.resume().then(function() {
               startChimeSafely(ctx);
             }).catch(function() {
@@ -986,7 +985,7 @@
               if (!playedOnce && ctx.state === "running") {
                 startChimeSafely(ctx);
               }
-            }, 60);
+            }, 80);
           } else {
             startChimeSafely(ctx);
           }
@@ -998,6 +997,24 @@
           var dummyUtter = new SpeechSynthesisUtterance(" ");
           dummyUtter.volume = 0;
           window.speechSynthesis.speak(dummyUtter);
+        }
+      } catch (e) {}
+    }
+
+    // ลองเปิดเสียงอัตโนมัติตอนเข้าหน้าเว็บครั้งแรก (ทำงานได้บนเครื่องที่ไม่อนุญาตบล็อก Autoplay)
+    function tryAutoStartSound() {
+      if (soundEnabled || userManuallyMuted) return;
+      try {
+        var ctx = createFreshAudioContext();
+        if (!ctx) return;
+        if (ctx.state === "running") {
+          unlockAudioCore(true);
+        } else if (typeof ctx.resume === "function") {
+          ctx.resume().then(function() {
+            if (ctx.state === "running" && !soundEnabled && !userManuallyMuted) {
+              unlockAudioCore(true);
+            }
+          }).catch(function() {});
         }
       } catch (e) {}
     }
@@ -1016,16 +1033,15 @@
 
     function handleFirstScreenInteraction(ev) {
       if (!soundEnabled && !userManuallyMuted) {
-        // ข้ามหากแตะปุ่ม toggleKitchenSound อยู่แล้ว เพื่อไม่ให้เบิ้ลซ้ำ
         if (ev && ev.target && ev.target.closest && ev.target.closest("#soundToggleBtn")) {
           return;
         }
         unlockAudioCore(true);
       }
     }
-    document.addEventListener("pointerdown", handleFirstScreenInteraction, { passive: true });
-    document.addEventListener("touchstart", handleFirstScreenInteraction, { passive: true });
-    document.addEventListener("click", handleFirstScreenInteraction, { passive: true });
+    document.addEventListener("touchstart", handleFirstScreenInteraction, true);
+    document.addEventListener("pointerdown", handleFirstScreenInteraction, true);
+    document.addEventListener("click", handleFirstScreenInteraction, true);
 
     function stopSpeakingNow() {
       speechQueue = [];
@@ -1686,6 +1702,7 @@
     }
 
     initSettingsUI();
+    tryAutoStartSound();
     fetchOrdersFromFirebase();
     setInterval(function() {
       if (!document.hidden) {
