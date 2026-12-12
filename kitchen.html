@@ -1233,7 +1233,6 @@
     var soundEnabled = false;
     var userManuallyMuted = false;
     var isUnlockInProgress = false;
-    var hasPlayedStartupJingle = false;
     var audioCtx = null;
     var speakingOrderKey = null;
     var speechQueue = [];
@@ -1826,7 +1825,7 @@
       } catch (e) {}
     }
 
-    // ==================== ระบบเสียงเอกลักษณ์ร้านค้า & เสียงปุ่มทำเสร็จ / ย้อนกลับ ====================
+    // ==================== ระบบเสียงปุ่มทำเสร็จ / ย้อนกลับ และเสียงระฆัง ====================
     function getOrCreateAudioContext() {
       var AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return null;
@@ -1834,54 +1833,6 @@
         audioCtx = new AudioContextClass();
       }
       return audioCtx;
-    }
-
-    // จิงเกิลเอกลักษณ์เปิดร้าน 4 โน้ต (C5 - E5 - G5 - C6) เล่นครั้งเดียวตอนเข้าแอป
-    function scheduleStoreWelcomeJingle(ctx) {
-      if (speechVolume <= 0 || !ctx) return;
-      var now = ctx.currentTime + 0.02;
-      var gainLevel = Math.min(1.8, calculateActualChimeGain(speechVolume) * 0.65);
-
-      var masterGain = ctx.createGain();
-      masterGain.gain.setValueAtTime(gainLevel, now);
-      masterGain.connect(ctx.destination);
-
-      var jingleNotes = [
-        { freq: 523.25, start: 0.00, dur: 0.22, vol: 0.36 }, // C5
-        { freq: 659.25, start: 0.13, dur: 0.24, vol: 0.40 }, // E5
-        { freq: 783.99, start: 0.26, dur: 0.26, vol: 0.44 }, // G5
-        { freq: 1046.50, start: 0.40, dur: 0.62, vol: 0.50 } // C6 (กังวานปิดท้าย)
-      ];
-
-      for (var i = 0; i < jingleNotes.length; i++) {
-        var n = jingleNotes[i];
-        var osc = ctx.createOscillator();
-        var harmOsc = ctx.createOscillator();
-        var noteGain = ctx.createGain();
-
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(n.freq, now + n.start);
-
-        harmOsc.type = "triangle";
-        harmOsc.frequency.setValueAtTime(n.freq * 2, now + n.start);
-
-        var harmGain = ctx.createGain();
-        harmGain.gain.setValueAtTime(0.14, now + n.start);
-
-        noteGain.gain.setValueAtTime(0.0001, now + n.start);
-        noteGain.gain.exponentialRampToValueAtTime(n.vol, now + n.start + 0.02);
-        noteGain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
-
-        osc.connect(noteGain);
-        harmOsc.connect(harmGain);
-        harmGain.connect(noteGain);
-        noteGain.connect(masterGain);
-
-        osc.start(now + n.start);
-        harmOsc.start(now + n.start);
-        osc.stop(now + n.start + n.dur + 0.03);
-        harmOsc.stop(now + n.start + n.dur + 0.03);
-      }
     }
 
     // เสียงกิมมิกตอนกด "ทำเสร็จแล้ว" (กระดิ่ง 2 โน้ตขาขึ้น) และ "ย้อนกลับ" (เสียงย้อนกลับ 3 จังหวะนุ่มๆ)
@@ -2013,7 +1964,7 @@
       }
     }
 
-    function unlockAudioCore(playSoundMode, requireRunningState) {
+    function unlockAudioCore(playChime, requireRunningState) {
       var playedInThisCall = false;
 
       function confirmUnlockedAndPlay(ctx) {
@@ -2022,17 +1973,9 @@
         updateSoundUI();
         syncForegroundStateToServiceWorker();
 
-        if (playedInThisCall || !playSoundMode) return;
+        if (playedInThisCall || !playChime) return;
         playedInThisCall = true;
-
-        if (playSoundMode === "welcome") {
-          if (hasPlayedStartupJingle) return;
-          hasPlayedStartupJingle = true;
-          scheduleStoreWelcomeJingle(ctx);
-        } else {
-          hasPlayedStartupJingle = true;
-          scheduleThreeToneChime(ctx, null);
-        }
+        scheduleThreeToneChime(ctx, null);
       }
 
       try {
@@ -2075,8 +2018,7 @@
 
     function toggleKitchenSound() {
       if (!soundEnabled) {
-        var mode = !hasPlayedStartupJingle ? "welcome" : "chime";
-        unlockAudioCore(mode, false);
+        unlockAudioCore(true, false);
       } else {
         soundEnabled = false;
         userManuallyMuted = true;
@@ -2115,7 +2057,7 @@
       }
     });
 
-    // เมื่อเข้าแอปครั้งแรก เล่นจิงเกิลเอกลักษณ์ร้านค้าแค่ 1 ครั้งเดียว หลังจากนั้นปลดล็อกเงียบ
+    // ปลดล็อกระบบเสียงเงียบๆ เมื่อแตะหน้าจอโดยไม่มีเสียงเปิดแอป
     function handleScreenGesture(ev) {
       var nowMs = Date.now();
       var wasIdleLongTime = (nowMs - lastUserInteractionAt) >= IDLE_WAKE_THRESHOLD_MS;
@@ -2145,8 +2087,7 @@
         return;
       }
       isUnlockInProgress = true;
-      var startupMode = !hasPlayedStartupJingle ? "welcome" : false;
-      unlockAudioCore(startupMode, true);
+      unlockAudioCore(false, true);
       setTimeout(function() {
         isUnlockInProgress = false;
       }, 300);
