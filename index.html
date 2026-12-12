@@ -1665,6 +1665,39 @@
     .admin-kitchen-btn:active {
       background: #dceaff;
     }
+    .admin-test-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(5, 150, 66, 0.35);
+      background: var(--accent-soft);
+      color: #047a35;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .admin-test-btn:active {
+      background: #d3f3e0;
+    }
+    .admin-test-btn:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+    .admin-test-feedback {
+      display: none;
+      margin-top: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #047a35;
+      background: #ffffff;
+      border: 1px solid rgba(5, 150, 66, 0.25);
+      border-radius: 8px;
+      padding: 6px 9px;
+    }
     .kitchen-status-dot {
       display: inline-block;
       width: 7px;
@@ -1782,6 +1815,24 @@
       overflow-y: auto;
       line-height: 1.5;
       font-family: monospace;
+    }
+    .admin-version-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .admin-version-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+      background: #ffffff;
+      border: 1px solid var(--border);
+      padding: 2px 9px;
+      border-radius: 999px;
     }
   </style>
 </head>
@@ -1920,6 +1971,22 @@
         </div>
       </div>
 
+      <!-- ย้ายขนาดมาอยู่เหนือรูปแบบการสั่ง -->
+      <div id="sizeSection">
+        <label class="section-title">ขนาด <span class="sub-hint">(กรุณาเลือก)</span></label>
+        <div class="size-row">
+          <label class="chip">
+            <input type="radio" name="portionSize" value="ธรรมดา" onchange="onPortionSizeChange()">
+            ธรรมดา
+          </label>
+          <label class="chip">
+            <input type="radio" name="portionSize" value="พิเศษ" onchange="onPortionSizeChange()">
+            พิเศษ
+          </label>
+        </div>
+        <div id="sizeInlineNotice" class="inline-notice"></div>
+      </div>
+
       <div id="orderTypeSection">
         <label class="section-title">รูปแบบการสั่ง <span class="sub-hint">(กรุณาเลือก)</span></label>
         <div class="order-type-row">
@@ -1947,21 +2014,6 @@
           </label>
         </div>
         <div id="takeawayPackInlineNotice" class="inline-notice"></div>
-      </div>
-
-      <div id="sizeSection">
-        <label class="section-title">ขนาด <span class="sub-hint">(กรุณาเลือก)</span></label>
-        <div class="size-row">
-          <label class="chip">
-            <input type="radio" name="portionSize" value="ธรรมดา" onchange="onPortionSizeChange()">
-            ธรรมดา
-          </label>
-          <label class="chip">
-            <input type="radio" name="portionSize" value="พิเศษ" onchange="onPortionSizeChange()">
-            พิเศษ
-          </label>
-        </div>
-        <div id="sizeInlineNotice" class="inline-notice"></div>
       </div>
 
       <div id="takeawaySection" class="context-panel">
@@ -2136,34 +2188,62 @@
           </div>
         </div>
 
-        <!-- 4. กลุ่มวัตถุดิบ + ปุ่ม เปิดทั้งหมด / ปิดทั้งหมด -->
+        <!-- 4. ทดสอบสุ่มส่งออเดอร์เข้าจอครัว -->
+        <div class="admin-card-sec">
+          <div class="admin-row-between">
+            <div>
+              <div class="admin-sec-label" style="margin-bottom:2px;">ทดสอบส่งออเดอร์เข้าครัว</div>
+              <div class="sub-hint">สุ่มทั้งข้าวและก๋วยเตี๋ยว 4–5 บิล (1–5 รายการ)</div>
+            </div>
+            <button type="button" id="btnSendTestOrders" class="admin-test-btn" onclick="sendRandomTestOrdersToKitchen()">
+              🎲 สุ่มส่ง 4–5 บิล
+            </button>
+          </div>
+          <div id="adminTestOrderFeedback" class="admin-test-feedback"></div>
+        </div>
+
+        <!-- 5. กลุ่มวัตถุดิบ + ปุ่ม เลือกทั้งหมด / ล้าง -->
         <div class="admin-card-sec">
           <div class="admin-row-between" style="margin-bottom:4px;">
             <div class="admin-sec-label" style="margin:0;">กลุ่มวัตถุดิบ</div>
             <div class="admin-btn-pair">
-              <button type="button" class="btn-mini-pill" onclick="resetAdminDraftToAllOpen()">เปิดทั้งหมด</button>
-              <button type="button" class="btn-mini-pill danger" onclick="clearAllAdminDraftSelections()">ปิดทั้งหมด</button>
+              <button type="button" class="btn-mini-pill" onclick="selectAllAdminIngredients()">เลือกทั้งหมด</button>
+              <button type="button" class="btn-mini-pill danger" onclick="clearAllAdminIngredients()">ล้าง</button>
             </div>
           </div>
           <div id="adminIngredientGroupContainer" class="admin-ing-wrap"></div>
         </div>
 
-        <!-- 5. รายการเมนูทั้งหมด -->
+        <!-- 6. รายการเมนูทั้งหมด + ปุ่ม เลือกทั้งหมด / ล้าง -->
         <div class="admin-card-sec">
-          <div class="admin-sec-label" style="margin-bottom:4px;">รายการเมนูทั้งหมด</div>
+          <div class="admin-row-between" style="margin-bottom:4px;">
+            <div class="admin-sec-label" style="margin:0;">รายการเมนูทั้งหมด</div>
+            <div class="admin-btn-pair">
+              <button type="button" class="btn-mini-pill" onclick="selectAllAdminMenus()">เลือกทั้งหมด</button>
+              <button type="button" class="btn-mini-pill danger" onclick="clearAllAdminMenus()">ล้าง</button>
+            </div>
+          </div>
           <div id="adminMenuListContainer"></div>
         </div>
 
-        <!-- 6. คู่มือชื่อไฟล์รูปภาพสำหรับอัปโหลดเพิ่ม -->
+        <!-- 7. คู่มือชื่อไฟล์รูปภาพสำหรับอัปโหลดเพิ่ม -->
         <div class="admin-card-sec">
           <div class="admin-sec-label">ชื่อไฟล์รูปภาพในโฟลเดอร์ images/</div>
           <div id="adminImgGuideList" class="admin-img-guide"></div>
         </div>
 
-        <!-- 7. รหัสผ่านหลังบ้าน -->
+        <!-- 8. รหัสผ่านหลังบ้าน -->
         <div class="admin-card-sec">
           <div class="admin-sec-label">รหัสผ่านหลังบ้าน</div>
           <input type="text" id="adminNewPassInput" class="admin-menu-name-input" placeholder="รหัสผ่านหลังบ้าน" oninput="markAdminSettingsDirty()">
+        </div>
+
+        <!-- 9. เวอร์ชันแอป (รูปแบบเดียวกับหน้าจอครัว) -->
+        <div class="admin-card-sec" style="margin-bottom: 2px;">
+          <div class="admin-version-footer">
+            <span>เวอร์ชันหน้าร้าน</span>
+            <span id="customerAppVersionBadge" class="admin-version-badge">YT-1212-2238-M</span>
+          </div>
         </div>
       </div>
 
@@ -2174,6 +2254,17 @@
   </div>
 
   <script>
+    function buildVersionCodeFromDate(d) {
+      var dateObj = d instanceof Date ? d : new Date();
+      var m = (dateObj.getMonth() + 1).toString().padStart(2, "0");
+      var day = dateObj.getDate().toString().padStart(2, "0");
+      var hh = dateObj.getHours().toString().padStart(2, "0");
+      var mm = dateObj.getMinutes().toString().padStart(2, "0");
+      var checkChar = String.fromCharCode(65 + ((dateObj.getHours() + dateObj.getMinutes()) % 26));
+      return "YT-" + m + day + "-" + hh + mm + "-" + checkChar;
+    }
+
+    var APP_VERSION = buildVersionCodeFromDate(new Date(2026, 11, 12, 22, 38, 0));
     var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzkvyDA_DmR77QLnwnXOC7-gEKd02AUkTiyqyTHqf3v7lS-rwPawmgYTsE-WQ8h77ygVQ/exec";
     var FIREBASE_DB_URL = "https://yaitaem-default-rtdb.asia-southeast1.firebasedatabase.app";
     var KITCHEN_SCREEN_URL = "https://horizonjg-code.github.io/yaitaem-test/kitchen.html";
@@ -2738,6 +2829,7 @@
     var isFlushingQueue = false;
     var currentPreviewImgUrl = "";
     var adminSyncTimer = null;
+    var isSendingTestOrders = false;
 
     // ==================== จัดการสถานะปุ่มบันทึกการตั้งค่า ====================
     function setAdminSaveButtonDirty(isDirty) {
@@ -2797,8 +2889,8 @@
 
       if (orderType === "กลับบ้าน") {
         if (packType === "สั่งเป็นกับข้าว") return "ถุง";
-        if (menuId === "radna") return "ถุง";
-        if (cat === "noodle" && menuId !== "rice") return "ถุง";
+        if (menuId === "radna" || menuId === "rice") return "ถุง";
+        if (cat === "noodle") return "ถุง";
         return "กล่อง";
       }
 
@@ -2819,8 +2911,8 @@
 
       if (orderType === "กลับบ้าน") {
         if (packType === "สั่งเป็นกับข้าว") return "ถุง";
-        if (menuObj.id === "radna") return "ถุง";
-        if (menuObj.cat === "noodle" && menuObj.id !== "rice") return "ถุง";
+        if (menuObj.id === "radna" || menuObj.id === "rice") return "ถุง";
+        if (menuObj.cat === "noodle") return "ถุง";
         return "กล่อง";
       }
       if (orderType === "ทานที่ร้าน") {
@@ -3151,6 +3243,167 @@
       window.open(KITCHEN_SCREEN_URL, '_blank', 'noopener');
     }
 
+    // ==================== ปุ่มทดสอบสุ่มส่งออเดอร์ 4-5 บิล (ทั้งข้าวและก๋วยเตี๋ยว, สุ่มชื่อคน, จำนวน 1-5) ====================
+    function sendRandomTestOrdersToKitchen() {
+      if (isSendingTestOrders) return;
+      if (typeof FIREBASE_DB_URL === "undefined" || FIREBASE_DB_URL.indexOf("http") !== 0) return;
+
+      isSendingTestOrders = true;
+      var btn = document.getElementById('btnSendTestOrders');
+      var fbEl = document.getElementById('adminTestOrderFeedback');
+      if (btn) btn.disabled = true;
+      if (fbEl) {
+        fbEl.style.display = "block";
+        fbEl.innerText = "กำลังสุ่มสร้างออเดอร์ทดสอบส่งเข้าจอครัว...";
+      }
+
+      var sampleCustomers = [
+        "โต๊ะ 1", "โต๊ะ 2", "โต๊ะ 3", "โต๊ะ 4", "โต๊ะ 5", "โต๊ะ 6",
+        "คุณสมชาย", "คุณนิด", "พี่แอน", "น้องมิ้นท์", "ลุงศักดิ์", "ป้าพร", "คุณบอส", "คุณกิ๊ฟ", "พี่เอก"
+      ];
+      // สลับลำดับชื่อคนไม่ให้ซ้ำกันในรอบเดียว
+      for (var s = sampleCustomers.length - 1; s > 0; s--) {
+        var rIdx = Math.floor(Math.random() * (s + 1));
+        var tmp = sampleCustomers[s];
+        sampleCustomers[s] = sampleCustomers[rIdx];
+        sampleCustomers[rIdx] = tmp;
+      }
+
+      var riceMenus = MENU_LIST.filter(function(m) {
+        return m.cat === "rice" && m.id !== "rice";
+      });
+      var noodleMenus = MENU_LIST.filter(function(m) {
+        return m.cat === "noodle" && m.id !== "rice";
+      });
+
+      var sampleNotes = ["-", "-", "-", "ไม่ใส่ผัก", "เผ็ดน้อย", "แยกน้ำ", "ไม่ใส่กระเทียมเจียว"];
+      var spicyList = ["เผ็ดปกติ", "เผ็ดมาก", "เผ็ดน้อย", "ไม่เผ็ด"];
+      var sizeList = ["ธรรมดา", "พิเศษ"];
+      var orderTypes = ["ทานที่ร้าน", "กลับบ้าน"];
+
+      function buildRandomTestDish(menuObj) {
+        var ings = Array.isArray(menuObj.ingredients)
+          ? menuObj.ingredients.filter(function(x) { return !x.isExtraSide; })
+          : [];
+        var chosenIngs = [];
+        if (ings.length > 0 && menuObj.maxMix !== 0 && !menuObj.optionalIngredient) {
+          chosenIngs.push(ings[Math.floor(Math.random() * ings.length)]);
+        }
+
+        var composedName = computeComposedDishName(menuObj, chosenIngs);
+        var noodleType = "";
+        if (menuObj.hasNoodle) {
+          var nOpts = menuObj.noodleOptions || DEFAULT_NOODLES;
+          noodleType = nOpts[Math.floor(Math.random() * nOpts.length)];
+        }
+
+        var orderType = orderTypes[Math.floor(Math.random() * orderTypes.length)];
+        var portionSize = sizeList[Math.floor(Math.random() * sizeList.length)];
+        var spicy = spicyList[Math.floor(Math.random() * spicyList.length)];
+        var qty = Math.floor(Math.random() * 5) + 1; // สุ่มจำนวน 1 - 5
+        var note = sampleNotes[Math.floor(Math.random() * sampleNotes.length)];
+
+        var params = {
+          menuId: menuObj.id,
+          composedMenuName: composedName,
+          ingredientIds: chosenIngs.map(function(x) { return x.id; }),
+          ingredientLabels: chosenIngs.map(function(x) { return x.label; }),
+          noodleType: noodleType,
+          kapraoVegs: [],
+          hasSpicy: Boolean(menuObj.spicy),
+          spicy: spicy,
+          addons: [],
+          packType: "",
+          hasSize: menuObj.hasSize !== false,
+          portionSize: portionSize,
+          orderType: orderType,
+          takeawayExtras: []
+        };
+
+        var dishCoreLabel = buildDishCoreLabel(params);
+        var orderTypeSuffix = buildOrderTypeSuffix(params);
+        var menuLabel = buildMenuBaseLabel(params);
+
+        var itemObj = {
+          baseMenu: composedName,
+          dishCoreLabel: dishCoreLabel,
+          orderTypeSuffix: orderTypeSuffix,
+          cat: menuObj.cat,
+          cook: menuObj.cook || "cook2",
+          qty: qty,
+          menuLabel: menuLabel,
+          menu: menuLabel,
+          note: note,
+          done: false,
+          options: params
+        };
+        itemObj.unitWord = getItemUnitWord(itemObj);
+        return itemObj;
+      }
+
+      var orderCount = Math.floor(Math.random() * 2) + 4; // สุ่ม 4 หรือ 5 ออเดอร์
+      var todayKey = getTodayDateKey();
+      var baseNow = Date.now();
+      var sendPromises = [];
+
+      for (var o = 0; o < orderCount; o++) {
+        var createdAtMs = baseNow + (o * 450);
+        var d = new Date(createdAtMs);
+        var timeStr = d.getHours().toString().padStart(2, '0') + ":" + d.getMinutes().toString().padStart(2, '0') + " น.";
+        var customerName = sampleCustomers[o % sampleCustomers.length];
+        var batchId = "test_" + createdAtMs + "_" + Math.floor(Math.random() * 10000);
+
+        var billItems = [];
+        // ใส่เมนูข้าว 1 รายการ และเมนูก๋วยเตี๋ยว 1 รายการสลับกันในออเดอร์ทดสอบ
+        var rMenu = riceMenus[Math.floor(Math.random() * riceMenus.length)];
+        var nMenu = noodleMenus[Math.floor(Math.random() * noodleMenus.length)];
+
+        if (o % 2 === 0) {
+          if (rMenu) billItems.push(buildRandomTestDish(rMenu));
+          if (nMenu) billItems.push(buildRandomTestDish(nMenu));
+        } else {
+          if (nMenu) billItems.push(buildRandomTestDish(nMenu));
+          if (rMenu && Math.random() > 0.35) billItems.push(buildRandomTestDish(rMenu));
+        }
+
+        var payload = {
+          batchId: batchId,
+          deviceId: getOrCreateDeviceId(),
+          orderDate: todayKey,
+          createdAt: createdAtMs,
+          time: timeStr,
+          customer: customerName,
+          isTestOrder: true,
+          telegramEnabled: false,
+          items: billItems
+        };
+
+        sendPromises.push(
+          fetch(FIREBASE_DB_URL + "/orders/" + batchId + ".json", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          })
+        );
+      }
+
+      Promise.all(sendPromises)
+        .then(function() {
+          if (fbEl) {
+            fbEl.innerText = "✓ ส่งออเดอร์ทดสอบ " + orderCount + " บิล (ข้าว + ก๋วยเตี๋ยว) เข้าจอครัวเรียบร้อยแล้ว!";
+          }
+        })
+        .catch(function() {
+          if (fbEl) {
+            fbEl.innerText = "ส่งออเดอร์ทดสอบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง";
+          }
+        })
+        .finally(function() {
+          isSendingTestOrders = false;
+          if (btn) btn.disabled = false;
+        });
+    }
+
     function syncAdminConfigFromServer() {
       fetch(SCRIPT_URL + "?action=get_admin_config&t=" + Date.now())
         .then(function(res) { return res.json(); })
@@ -3428,6 +3681,17 @@
       updateAdminTelegramToggleUI();
       checkKitchenFirebaseStatus();
 
+      var fbEl = document.getElementById('adminTestOrderFeedback');
+      if (fbEl) {
+        fbEl.style.display = "none";
+        fbEl.innerText = "";
+      }
+
+      var verBadge = document.getElementById('customerAppVersionBadge');
+      if (verBadge) {
+        verBadge.innerText = APP_VERSION;
+      }
+
       var currentReason = (adminConfig.closedReason || "").trim();
       document.getElementById('adminClosedReasonInput').value = currentReason || DEFAULT_CLOSED_REASON;
       document.getElementById('adminNewPassInput').value = adminConfig.password || "admin";
@@ -3633,11 +3897,7 @@
       setAdminSaveButtonDirty(false);
     }
 
-    function resetAdminDraftToAllOpen() {
-      draftAdminState.shopClosed = false;
-      draftAdminState.kaicheekOverride = null;
-      updateAdminShopToggleUI();
-
+    function getDefaultKaicheekTodayFlag() {
       var kaicheekMenu = null;
       for (var i = 0; i < MENU_LIST.length; i++) {
         if (MENU_LIST[i].id === "noodle-kaicheek") {
@@ -3645,10 +3905,16 @@
           break;
         }
       }
-      var defaultKaicheekToday = true;
       if (kaicheekMenu && Array.isArray(kaicheekMenu.allowedDays) && kaicheekMenu.allowedDays.length > 0) {
-        defaultKaicheekToday = kaicheekMenu.allowedDays.indexOf(new Date().getDay()) !== -1;
+        return kaicheekMenu.allowedDays.indexOf(new Date().getDay()) !== -1;
       }
+      return true;
+    }
+
+    // เลือกทั้งหมด / ล้าง สำหรับ "กลุ่มวัตถุดิบ"
+    function selectAllAdminIngredients() {
+      var defaultKaicheekToday = getDefaultKaicheekTodayFlag();
+      draftAdminState.kaicheekOverride = null;
 
       var ingChecks = document.querySelectorAll('#adminIngredientGroupContainer input[type="checkbox"]');
       for (var c = 0; c < ingChecks.length; c++) {
@@ -3661,6 +3927,47 @@
 
       var menuChecks = document.querySelectorAll('#adminMenuListContainer input[type="checkbox"]');
       for (var m = 0; m < menuChecks.length; m++) {
+        if (menuChecks[m].getAttribute('data-menu-id') === "noodle-kaicheek") {
+          menuChecks[m].checked = defaultKaicheekToday;
+        }
+      }
+
+      syncAdminDraftMenusFromIngredients();
+      updateAdminKaicheekVisibilityInModal(defaultKaicheekToday);
+      markAdminSettingsDirty();
+    }
+
+    function clearAllAdminIngredients() {
+      var ingChecks = document.querySelectorAll('#adminIngredientGroupContainer input[type="checkbox"]');
+      for (var i = 0; i < ingChecks.length; i++) {
+        ingChecks[i].checked = false;
+      }
+
+      var menuChecks = document.querySelectorAll('#adminMenuListContainer input[type="checkbox"]');
+      for (var m = 0; m < menuChecks.length; m++) {
+        if (menuChecks[m].getAttribute('data-menu-id') === "noodle-kaicheek") {
+          menuChecks[m].checked = false;
+        }
+      }
+
+      draftAdminState.kaicheekOverride = false;
+      syncAdminDraftMenusFromIngredients();
+      updateAdminKaicheekVisibilityInModal(false);
+      markAdminSettingsDirty();
+    }
+
+    // เลือกทั้งหมด / ล้าง สำหรับ "รายการเมนูทั้งหมด"
+    function selectAllAdminMenus() {
+      var defaultKaicheekToday = getDefaultKaicheekTodayFlag();
+      draftAdminState.kaicheekOverride = null;
+
+      var kaicheekIngChk = document.querySelector('#adminIngredientGroupContainer input[data-is-kaicheek="1"]');
+      if (kaicheekIngChk) {
+        kaicheekIngChk.checked = defaultKaicheekToday;
+      }
+
+      var menuChecks = document.querySelectorAll('#adminMenuListContainer input[type="checkbox"]');
+      for (var m = 0; m < menuChecks.length; m++) {
         menuChecks[m].removeAttribute('data-auto-closed');
         if (menuChecks[m].getAttribute('data-menu-id') === "noodle-kaicheek") {
           menuChecks[m].checked = defaultKaicheekToday;
@@ -3668,19 +3975,22 @@
           menuChecks[m].checked = true;
         }
       }
+
       updateAdminKaicheekVisibilityInModal(defaultKaicheekToday);
       markAdminSettingsDirty();
     }
 
-    function clearAllAdminDraftSelections() {
-      var ingChecks = document.querySelectorAll('#adminIngredientGroupContainer input[type="checkbox"]');
-      for (var i = 0; i < ingChecks.length; i++) {
-        ingChecks[i].checked = false;
-      }
+    function clearAllAdminMenus() {
       var menuChecks = document.querySelectorAll('#adminMenuListContainer input[type="checkbox"]');
       for (var j = 0; j < menuChecks.length; j++) {
         menuChecks[j].checked = false;
       }
+
+      var kaicheekIngChk = document.querySelector('#adminIngredientGroupContainer input[data-is-kaicheek="1"]');
+      if (kaicheekIngChk) {
+        kaicheekIngChk.checked = false;
+      }
+
       draftAdminState.kaicheekOverride = false;
       updateAdminKaicheekVisibilityInModal(false);
       markAdminSettingsDirty();
@@ -3850,7 +4160,7 @@
       return "";
     }
 
-    // ==================== ตรวจสอบสถานะเมนู & สุ่มเมนู + สุ่มเส้น ====================
+    // ==================== ตรวจสอบสถานะเมนู & สุ่มเมนู + สุ่มเส้น + สุ่มขนาด ====================
     function isMenuEnabledByAdmin(menuObj) {
       if (!menuObj) return false;
       if (!hasAnyAvailableIngredientForMenu(menuObj)) return false;
@@ -3931,6 +4241,16 @@
           randNoodle.checked = true;
           hideInlineNotice('noodleInlineNotice');
           updateDynamicMenuPreview();
+        }
+      }
+
+      // สุ่มขนาดอาหาร (ธรรมดา / พิเศษ) ให้อัตโนมัติด้วย
+      if (chosen.menu.hasSize !== false) {
+        var sizeRadios = document.querySelectorAll('input[name="portionSize"]');
+        if (sizeRadios.length > 0) {
+          var randSize = sizeRadios[Math.floor(Math.random() * sizeRadios.length)];
+          randSize.checked = true;
+          hideInlineNotice('sizeInlineNotice');
         }
       }
 
@@ -5624,7 +5944,6 @@
       deselectMenuToInitial(false, true);
     }
 
-    // สร้างชื่อเมนูส่วนหลัก (ไม่รวม ทานที่ร้าน / กลับบ้าน)
     function buildDishCoreLabel(params) {
       var parts = [params.composedMenuName];
       if (params.noodleType && params.menuId !== "suki") {
@@ -5698,6 +6017,14 @@
         noodleType = noodleEl.value;
       }
 
+      var hasSize = selectedMenuObj.hasSize !== false;
+      var sizeEl = document.querySelector('input[name="portionSize"]:checked');
+      if (hasSize && !sizeEl) {
+        showInlineNotice('sizeInlineNotice', 'กรุณาเลือกขนาด (ธรรมดา / พิเศษ) ก่อนจ้า', 'sizeSection');
+        return;
+      }
+      var portionSize = (hasSize && sizeEl) ? sizeEl.value : "ธรรมดา";
+
       var orderTypeEl = document.querySelector('input[name="orderType"]:checked');
       if (!orderTypeEl) {
         showInlineNotice('orderTypeInlineNotice', 'กรุณาเลือกรูปแบบการสั่ง\n(ทานที่ร้าน / กลับบ้าน) ก่อนจ้า', 'orderTypeSection');
@@ -5714,14 +6041,6 @@
         }
         packType = packEl.value;
       }
-
-      var hasSize = selectedMenuObj.hasSize !== false;
-      var sizeEl = document.querySelector('input[name="portionSize"]:checked');
-      if (hasSize && !sizeEl) {
-        showInlineNotice('sizeInlineNotice', 'กรุณาเลือกขนาด (ธรรมดา / พิเศษ) ก่อนจ้า', 'sizeSection');
-        return;
-      }
-      var portionSize = (hasSize && sizeEl) ? sizeEl.value : "ธรรมดา";
 
       var noteInputEl = document.getElementById('note');
       if (sanitizeProfanityInput(noteInputEl, 'noteInlineNotice', 'noteSection', 'หมายเหตุ')) {
@@ -6217,7 +6536,7 @@
 
     window.addEventListener("online", flushPendingOrders);
 
-    // ==================== ขั้นตอนยืนยันรายการก่อนส่งเข้าครัว (แสดงผลสำเร็จในหน้าต่างเดียวกัน) ====================
+    // ==================== ขั้นตอนยืนยันรายการก่อนส่งเข้าครัว ====================
     function openConfirmOrderModal() {
       hideAllInlineNotices();
       if (adminConfig.shopClosed) {
@@ -6355,7 +6674,6 @@
         }
       }
 
-      // ส่งบิลขึ้น Firebase เข้าจอครัวทันที
       if (typeof FIREBASE_DB_URL !== "undefined" && FIREBASE_DB_URL.indexOf("http") === 0) {
         fetch(FIREBASE_DB_URL + "/orders/" + batchId + ".json", {
           method: "PUT",
@@ -6395,7 +6713,6 @@
       renderCart();
       renderHistory();
 
-      // แสดงผลสำเร็จในหน้าต่างป๊อปอัปเดิม
       var reviewStep = document.getElementById('confirmReviewStep');
       var successStep = document.getElementById('confirmSuccessStep');
       var successMsg = document.getElementById('confirmSuccessMsg');
